@@ -2327,7 +2327,10 @@ the items the folder's nearest live ancestor with a citation rests on (its lates
 journaled as the step `inherited:<folder>:<basis>`; that citation already holds what its own
 ancestors' did, so the list does not grow with depth), and
 the planner's brief (`plannerBrief` in `lib/briefs/execute.mjs`) carries the text of its context
-file. Landing removes the effort's clean pinned trees, and preflight removes those no plan of an open
+file. Every planner's brief also lists the nodes compiled beneath its folder with their derived
+status, an approved or merged one's head included (`folderNodes`), as the tree stood when the plan
+began: whether a task was dispatched or is done is code's to say, never a planner's reading of the
+spec. Landing removes the effort's clean pinned trees, and preflight removes those no plan of an open
 execution journaled (`sweepTrees`); a dirty one is never forced, and preflight reports it. The review's steps:
 
 1. **Check.** The `spec-check` boundary closes the planner's dispatch — its write, or a settle that

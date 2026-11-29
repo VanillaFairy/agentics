@@ -88,9 +88,9 @@ chose (a delay, a weight, a count) is written `default <value>`, and a default i
 ## Input
 
 Your brief names the effort, the folder, the path of the `DESIGN.md` you write, why (a fresh
-sub-effort, a task promotion, or a return to answer), and the evidence. Read the spec of every
-folder above yours, and the tree files under the effort's `.state/` when the brief points you at
-them. Their Intent, Decisions, contracts and plan entries are settled context: you realise
+sub-effort, a task promotion, or a return to answer), the evidence, and the folder's nodes: whether
+each is done is that list, never the `.state/` files or a guess. Read the spec of every folder above
+yours. Their Intent, Decisions, contracts and plan entries are settled context: you realise
 decisions, you never make or change one. A decision you need that nobody made is a
 `needs_decision` return, never a guess.
 

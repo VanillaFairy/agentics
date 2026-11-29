@@ -7,9 +7,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
-  driftBrief, integrationBrief, investigatorBrief, plannerBrief, reviewerBrief, staleBrief,
+  driftBrief, folderNodes, integrationBrief, investigatorBrief, plannerBrief, reviewerBrief, staleBrief,
 } from '../../lib/briefs/execute.mjs'
-import { normalizeNode } from '../../lib/tree.mjs'
+import { deriveStatus, liveNodes, normalizeNode } from '../../lib/tree.mjs'
 
 const leaf = (extra = {}) => normalizeNode({
   id: 'api/parse', kind: 'leaf', title: 'Parse keys', rigor: 'tdd', expects: ['src/api/parse.js'],
@@ -294,6 +294,18 @@ test("a planner answering a producer is handed the spec and the producer's reque
   const text = plannerBrief(planner({ mode: 'answer', spec, request }))
   assert.ok(text.includes('planner_write'))
   for (const s of ['api/parse', 'needs_context', 'Which encoding do config files use?', spec.trim()]) assert.ok(text.includes(s), s)
+})
+
+test("a planner is handed each node beneath its folder with its derived status, a merged one's head included", () => {
+  const list = [{ id: '.', kind: 'composite', title: 'r' }, { id: 'api', kind: 'composite', title: 'api', author: 'planner' },
+    { id: 'api/done', kind: 'leaf', title: 'done' }, { id: 'api/new', kind: 'leaf', title: 'new' }, { id: 'web', kind: 'composite', title: 'web' }]
+  const nodes = liveNodes(list.map((node, i) => ({ kind: 'node', node, seq: i + 1 })))
+  const head = 'ab'.repeat(20)
+  const events = [{ kind: 'merged', node: 'api/done', head_sha: head, merged_sha: 'cd'.repeat(20), seq: 9 }]
+  const text = plannerBrief(planner({ mode: 'settle', nodes: folderNodes({ nodes, status: deriveStatus(nodes, events) }, 'api') }))
+  assert.ok(text.includes('`api/done` (leaf): merged at ' + head.slice(0, 8)), text)
+  assert.ok(text.includes('`api/new` (leaf): planned'))
+  assert.ok(!text.includes('`web`'), 'a node outside the folder is not its')
 })
 
 test('an unknown planner mode is refused', () => {

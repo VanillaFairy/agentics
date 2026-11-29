@@ -24,7 +24,7 @@ const CODE_OWNED = new Set([
   'Entries that run after this folder', 'Measured', 'Change', 'Round ', 'Decisions to realise', 'Your charge',
   'Findings to settle', 'The request', 'Evidence on its ground', 'Established already', 'To establish',
   'Nodes to rule', 'Not ruled', 'Rulings', 'Criteria that are not yours', 'Find', 'Material', 'Hits recorded',
-  'Calls run', 'Where the last round did not look', 'Evidence', 'Gotchas',
+  'Calls run', 'Where the last round did not look', 'Evidence', 'Gotchas', "The folder's nodes",
 ])
 
 /** The `## ` headings a builder's source writes: quoted literals, and the leaf brief's section names. */

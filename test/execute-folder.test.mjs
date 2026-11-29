@@ -17,7 +17,7 @@ import { approvalState, recordReviewed } from '../lib/approval.mjs'
 import { editedPlanKey, schedule, stoppedAt } from '../lib/boundaries/execution.mjs'
 import { escalated, parked, recordAll } from '../lib/boundaries/records.mjs'
 import { guidanceOf, leafBrief } from '../lib/brief.mjs'
-import { plannerBrief } from '../lib/briefs/execute.mjs'
+import { folderNodes, plannerBrief } from '../lib/briefs/execute.mjs'
 import { PLAN_AXIS, STANDING_AXES } from '../lib/briefs/probe.mjs'
 import { renderMessage } from '../lib/conversation.mjs'
 import { changedParts, recordCites, recordItems, sectionsOf, unitsOf } from '../lib/evidence.mjs'
@@ -202,11 +202,11 @@ const sessionKey = (rig) => sessionOf({ effort: E, execution: rig.stamp, node: '
 
 const guidance = (rig) => guidanceOf(rig.repo, { config: readConfig(rig.repo) })
 /** The prompt `plannerBrief` gives for p as the tree holds it now. */
-function briefFor(rig, { mode, why = '', spec = '', request = null, context = '', node = nodeOf(rig, 'p') }) {
+function briefFor(rig, { mode, why = '', spec = '', request = null, context = '', node = nodeOf(rig, 'p'), nodes = [] }) {
   assert.deepEqual(node.decisions, [], 'the fixture: p realises no decision, so its brief lists none')
   return plannerBrief({
     folder: { id: 'p', title: node.title, intent: node.intent, spec_path: specFile(rig), why },
-    mode, spec, decisions: [], request, guidance: guidance(rig), context,
+    mode, spec, decisions: [], request, guidance: guidance(rig), context, nodes,
   })
 }
 /** Prompts compare with their paths spelt alike: the spec path is native on one side and POSIX on the other. */
@@ -787,11 +787,12 @@ test("an answered needs_context leaves the asker's thread brief changed, so its 
 test("a decompose request is answered from the planner's answer brief, reviewed, prepared and compiled into the split", async (t) => {
   const w = planned(t, { steps: clean(SPLIT), writes: { 1: SPLIT } })
   const before = readSpec(w.rig)
+  const held = folderNodes(readTree(w.rig.repo, E), 'p')
   const ask = request('decompose', 'x is two functions: split it into x1 and x2')
   const out = await w.run({ request: ask })
   assert.equal(out.outcome, 'prepared')
   const [call] = plannerCalls(w.rig)
-  sameBrief(call.brief, briefFor(w.rig, { mode: 'answer', spec: before, request: { node: 'p/x', status: 'decompose', text: ask.text } }))
+  sameBrief(call.brief, briefFor(w.rig, { mode: 'answer', spec: before, request: { node: 'p/x', status: 'decompose', text: ask.text }, nodes: held }))
   assert.ok(call.brief.includes(ask.text) && call.brief.includes('decompose'))
   assert.deepEqual(call.carries, [])
   assert.equal(messages(w.rig).length, 0, 'an answer brief is no message')
@@ -825,11 +826,12 @@ test('a verify finding on a planner folder is replanned in its own spec and revi
   const w = planned(t, { steps: clean(answer), writes: { 1: answer } })
   const before = nodeOf(w.rig, 'p/x').seq
   const was = readSpec(w.rig)
+  const held = folderNodes(readTree(w.rig.repo, E), 'p')
   const ask = request('verify_finding', 'the suite fails on the empty input')
   const out = await w.run({ request: ask })
   assert.equal(out.outcome, 'prepared', 'a spec that changed answers a verify finding')
   const [call] = plannerCalls(w.rig)
-  sameBrief(call.brief, briefFor(w.rig, { mode: 'answer', spec: was, request: { node: 'p/x', status: 'verify_finding', text: ask.text } }))
+  sameBrief(call.brief, briefFor(w.rig, { mode: 'answer', spec: was, request: { node: 'p/x', status: 'verify_finding', text: ask.text }, nodes: held }))
   assert.equal(nodeOf(w.rig, 'p/x').seq, before, 'the fixture: p/x is as it was')
   assert.equal(escalations(w.rig, 'p/x').length, 0)
   assert.deepEqual(events(w.rig, 'replanned', (e) => e.node === 'p/x').map((e) => e.reason), ['spec_answered'],
@@ -853,12 +855,13 @@ test('a spec_changed park on a planner folder is re-derived from its spec as it 
   recordAll(w.rig.xc, [parked('p', 'spec_changed', 'the spec changed after work under it was dispatched')])
   assert.equal(readTree(w.rig.repo, E).status.get('p').status, 'parked', 'the fixture: p is parked')
   const was = readSpec(w.rig)
+  const held = folderNodes(readTree(w.rig.repo, E), 'p')
   const out = await w.run()
   assert.deepEqual(out, { outcome: 'prepared', survey: null })
   const [call] = plannerCalls(w.rig)
   assert.ok(call.brief.includes('spec_changed'))
   assert.ok(call.brief.includes(was.trim()), 'the prompt holds the spec as it stands')
-  sameBrief(call.brief, briefFor(w.rig, { mode: 'write', why: 'spec_changed', spec: was }))
+  sameBrief(call.brief, briefFor(w.rig, { mode: 'write', why: 'spec_changed', spec: was, nodes: held }))
   assert.equal(under(w.rig, 'survey:').length, 0, 'the ground is unknown, and a re-derivation is not surveyed')
   assert.equal(ledger(w.rig, 'prepared').length, 1)
 })

@@ -21,10 +21,10 @@ const NODES = [root(), { id: 'c', kind: 'composite', title: 'c', decisions: ['D1
   leaf('c/b', { expects: ['src/b.mjs'] }), { id: 'd', kind: 'composite', title: 'd', decisions: ['D1'] }, leaf('d/x', { expects: ['src/x.mjs'] }),
   leaf('top', { expects: ['src/top.mjs'] })]
 
-function world(t) {
+function world(t, nodes = NODES) {
   const r = repo()
   t.after(() => rmSync(r, { recursive: true, force: true }))
-  assert.equal(seedTree(r, E, NODES).ok, true)
+  assert.equal(seedTree(r, E, nodes).ok, true)
   const base = git(r, 'rev-parse', 'HEAD')
   git(r, 'branch', branchOf(E, '.'), base)
   git(r, 'branch', branchOf(E, 'c'), base)
@@ -318,6 +318,24 @@ test("a hand commit made before a leaf was cut stays adoptable, though the leaf'
   append(w.r, E, 'events', { kind: 'approved', node: 'c/a', execution: STAMP, head_sha: a1, review_rounds: 1, at_integration: false })
   const out = checkOf(w, { outside: [{ commits: [stray] }] })
   assert.equal(out.ok, true, JSON.stringify(out.refusals))
+})
+
+test("an approved cycle its batch never merged, merged by hand, is adoptable as its own done and as no other leaf's", (t) => {
+  const pair = [leaf('c/r', { rigor: 'tdd-pair', role: 'red', expects: ['test/r.test.mjs'] }),
+    leaf('c/g', { rigor: 'tdd-pair', role: 'green', expects: ['src/g.mjs'], deps: ['c/r'] })]
+  const w = world(t, [...NODES, ...pair])
+  const redWt = handBranch(w, branchOf(E, 'c/r'), branchOf(E, 'c'))
+  const red = commitIn(redWt, { 'test/r.test.mjs': 'r\n' }, 'red')
+  const greenWt = handBranch(w, branchOf(E, 'c/g'), branchOf(E, 'c/r'))
+  const green = commitIn(greenWt, { 'src/g.mjs': 'g\n' }, 'green')
+  append(w.r, E, 'events', [{ kind: 'approved', node: 'c/r', execution: STAMP, head_sha: red, review_rounds: 0, at_integration: false },
+    { kind: 'approved', node: 'c/g', execution: STAMP, head_sha: green, review_rounds: 0, at_integration: false }])
+  const fix = commitIn(greenWt, { 'src/g.mjs': 'fixed\n' }, 'hand fix')
+  git(w.wt, 'merge', '--no-ff', '--no-edit', branchOf(E, 'c/g'))
+  const out = checkOf(w, { done: [{ node: 'c/r', commits: [red] }, { node: 'c/g', commits: [green] }], outside: [{ commits: [fix] }] })
+  assert.equal(out.ok, true, JSON.stringify(out.refusals))
+  assert.deepEqual(out.unaccounted, [])
+  assert.deepEqual(kinds(checkOf(w, { done: [{ node: 'c/a', commits: [green] }] })), [['done[0]', 'claimed_twice']])
 })
 
 // ---------------------------------------------------------------- a cut git cannot place

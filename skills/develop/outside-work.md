@@ -20,7 +20,8 @@ folder with your Write tool, in your scratch directory:
 
 - `done`: a leaf finished by hand. `commits` when they sit straight on the folder's branch;
   `branch` when its own branch was merged into the folder's branch with `--no-ff`. A
-  fast-forwarded branch goes by its `commits`.
+  fast-forwarded branch goes by its `commits`. An approved cycle merged by hand goes as one
+  entry per member, each with its own `commits`; a hand fix on top of it is `outside`.
 - `outside`: commits on the folder's branch that belong to no leaf.
 - `handover`: a leaf a person started for agentics to finish, by the branch they worked on.
 - Every key is optional. Ids, shas and branch names only. `--folder` is the folder whose branch

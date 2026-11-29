@@ -1608,7 +1608,11 @@ What `act` records, every record naming no execution (`execution: ''`) and carry
   base, what the parent holds, what a hand refresh from the parent brought in), for `done`,
   `outside` and `done.branch` alike; those are the ground the folder stands on, not its work.
 - `claimed_twice`: a node or a commit named by two entries, or a commit a record already accounts
-  for (a `merged` event's `commits`, `merged_sha` or `head_sha`, an `outside` event's `commits`).
+  for (a `merged` event's `commits`, `merged_sha` or `head_sha`, an `outside` event's `commits`),
+  or one a head below holds off the first-parent line: a `merged` leaf's head or a child
+  composite's branch head, or an `approved` leaf's head beyond the first-parent commit that leaf was
+  cut from — unless the entry is a `done` of that leaf or of its cycle. An approved cycle a batch
+  never merged is the cycle's own work: merged by hand, it is adopted member by member.
 - `cycle_order`: a green or an audit whose predecessor is neither merged nor adopted in the batch.
 - `branch_exists`: a handover leaf's canonical branch exists at another head than the handed branch.
 

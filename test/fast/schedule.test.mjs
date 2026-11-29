@@ -140,6 +140,17 @@ test("a stale planner folder, under a park, a cleared stop or no stop, plans the
   assert.deepEqual(launched(effort([folder('.'), folder('x'), leaf('x/a')], [park], { stale: edited }), 'plan'), [], "the user's folder is the user's")
 })
 
+test("a leaf under a stale planner folder waits for the plan that replaces its node, launching or waiting for a slot", () => {
+  const nodes = [folder('.'), folder('x', { author: 'planner' }), folder('x/g', { kind: 'group' }), leaf('x/g/a'), leaf('b')]
+  const retried = [{ kind: 'escalated', node: 'x/g/a', reason: 'blocked' }, { kind: 'replanned', node: 'x/g/a', reason: 'retry_escalated' }]
+  const edited = { stale: (id) => id === 'x' }
+  assert.deepEqual(leafIds(effort(nodes, retried)), ['b', 'x/g/a'], 'the fixture: a spec as compiled launches the retried leaf')
+  const pass = effort(nodes, retried, edited)
+  assert.deepEqual(launched(pass, 'plan').map((l) => l.id), ['x'])
+  assert.deepEqual(leafIds(pass), ['b'])
+  assert.deepEqual(leafIds(effort(nodes, retried, { ...edited, maxParallel: 1, running: ['plan:q'] })), ['b'], 'no plan slot is free')
+})
+
 test("a stale planner folder is not integration-reviewed over the old graph", () => {
   const nodes = [folder('.'), folder('x', { author: 'planner' }), leaf('x/a')]
   const merged = [{ kind: 'dispatched', node: 'x/a' }, { kind: 'approved', node: 'x/a' }, { kind: 'merged', node: 'x/a' }]

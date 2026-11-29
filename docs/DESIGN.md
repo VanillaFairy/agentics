@@ -3327,7 +3327,9 @@ first step keyed by both (`editedPlanKey` in `lib/boundaries/execution.mjs`), so
 the plan a dead run left, whatever the text became under it. A plan that stops leaves a stop of its
 own, and one that prepares leaves nothing edited. A stale planner's folder
 ([Specs, approval and compile](#specs-approval-and-compile)) launches no integration review until its
-new plan is compiled.
+new plan is compiled, and no leaf beneath a folder whose plan is due launches, in the pass that
+launches the plan or while it waits for a slot: the leaf's compiled node is what that plan replaces,
+so a leaf the session retried after editing its entry (its `runs`, say) runs on the entry as edited.
 
 A merge-batch runs whenever approved children wait on an integration branch nobody is merging into,
 at the heads their approvals named; a leaf still running (a fix round after it failed on the

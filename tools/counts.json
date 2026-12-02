@@ -13,6 +13,7 @@
     "lib/programs/execute/leaf.mjs:ruleLoop:ruler",
     "lib/programs/execute/leaf.mjs:runLeaf:dynamic",
     "lib/programs/execute/read.mjs:readUnit:ruler",
+    "lib/programs/execute/recompose.mjs:recomposeFolder:planner",
     "lib/programs/investigate.mjs:investigate:analyst",
     "lib/programs/probe.mjs:probe:analyst",
     "lib/programs/probe.mjs:probe:analyst#2",
@@ -102,7 +103,7 @@
     }
   ],
   "shown": {
-    "lib_lines": 26402,
+    "lib_lines": 26841,
     "record_kinds": 34,
     "migrations": 11
   }

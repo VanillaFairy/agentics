@@ -110,13 +110,13 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     assert.equal(approvals(w.rig, 'v').length, 1)
   })
 
-  test('a verify finding under a folder the user wrote parks it needs_respec', T, async (t) => {
+  test('a verify finding under a folder the user wrote routes to its folder, stopping nothing', T, async (t) => {
     const w = world(t, { leaves: [leafEntry('v', { rigor: 'verify', expects: [], check: 'node check.mjs zz' })] })
     const out = await w.run('v')
-    assert.equal(out.outcome, 'stopped')
+    assert.equal(out.outcome, 'route')
+    assert.deepEqual([out.route.folder, out.route.request.status], ['.', 'verify_finding'])
     assert.equal(w.rig.calls.length, 0, 'nothing is dispatched')
-    assert.deepEqual(ofKind(w.rig, 'escalated', 'v').map((e) => e.reason), ['verify_finding'])
-    assert.deepEqual(ofKind(w.rig, 'parked', '.').map((e) => e.return), ['needs_respec'])
+    assert.deepEqual([...ofKind(w.rig, 'escalated', 'v'), ...ofKind(w.rig, 'parked', '.')], [])
     assert.equal(approvals(w.rig, 'v').length, 0)
   })
 

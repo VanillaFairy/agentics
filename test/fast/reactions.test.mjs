@@ -6,7 +6,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { growingOf, raiseDue } from '../../lib/reactions.mjs'
+import { VETO, causeOf, checkOf, growingOf, narrowedOf, ownedOf, planEditProblems, raiseDue, recomposedText, recompositionOf, vetoOf } from '../../lib/reactions.mjs'
+import { normalizeNode } from '../../lib/tree.mjs'
 import { num } from '../../lib/numbers.mjs'
 
 const failed = (thread, keys, extra = {}) => ({ thread, decision: { next: 'fix', failures: keys.map((k) => ({ check: k, claim: k })) }, ...extra })
@@ -70,4 +71,64 @@ test('an incomplete round and another unit\'s lines count for nothing, and only 
   ]
   assert.deepEqual(growingOf(ledger), [{ unit: 'a', open: 2, rounds: 3 }])
   assert.deepEqual(growingOf([...ledger, took('a', 'z2'), took('a', 'z3'), reviewed('a', 7, [])]), [])
+})
+
+const leaf = (id, extra = {}) => normalizeNode({ id, kind: 'leaf', title: id, intent: id, rigor: 'tdd', decisions: ['D1'], expects: ['src/' + id + '.js'],
+  acceptance: [{ text: id + ' works', check: 'node --test t/' + id + '.js', decisions: ['D1'] }], ...extra })
+const tree = (...leaves) => new Map([['.', normalizeNode({ id: '.', kind: 'composite' })], ['api', normalizeNode({ id: 'api', kind: 'composite' })], ...leaves.map((l) => [l.id, l])])
+
+test('a recomposition adds, rewrites in the fields it gives and retires tasks of its folder\'s plan, and refuses any other node', () => {
+  const nodes = tree(leaf('api/a', { goal: ['G1'] }), leaf('api/b'))
+  const made = recompositionOf(nodes, 'api', [
+    { op: 'replace', name: 'a', title: 'a, narrower', acceptance: [] },
+    { op: 'drop', name: 'b' },
+    { op: 'add', name: 'c', title: 'c', acceptance: [{ text: 'c works', check: 'node --test t/c.js' }], decisions: ['D1'], after: ['a'], takes_over: ['b'] },
+  ])
+  assert.deepEqual(made.problems, [])
+  assert.deepEqual(made.change, { added: ['api/c'], replaced: ['api/a'], dropped: ['api/b'] })
+  const a = made.batch.find((n) => n.id === 'api/a')
+  assert.equal(a.title, 'a, narrower')
+  assert.deepEqual([a.goal, a.acceptance], [['G1'], nodes.get('api/a').acceptance])
+  assert.deepEqual(made.batch.find((n) => n.id === 'api/c').deps, ['api/a'])
+  assert.equal(made.batch.find((n) => n.id === 'api/b').retired, true)
+  assert.deepEqual(made.takes.get('api/c'), ['api/b'])
+  assert.equal(recompositionOf(nodes, 'api', [{ op: 'replace', name: 'x' }, { op: 'add', name: 'a' }, { op: 'move', name: 'b' }]).problems.length, 3)
+})
+
+test('a recomposition is held to plan-edit checks 1 and 3: the user\'s specs byte-equal, built work taken over, an added task serving a check', () => {
+  const nodes = tree(leaf('api/a'), leaf('api/b'))
+  const events = [{ kind: 'dispatched', node: 'api/b', seq: 3 }]
+  const drop = (takes) => recompositionOf(nodes, 'api', [{ op: 'drop', name: 'b' },
+    { op: 'add', name: 'c', title: 'c', expects: takes ? ['src/api/b.js'] : ['src/c.js'], acceptance: [{ text: 'c', check: 'x' }], takes_over: ['b'] }])
+  assert.deepEqual(planEditProblems({ events, made: drop(true), hashes: [{ at: 'h', now: 'h' }] }), [])
+  assert.match(planEditProblems({ events, made: drop(false), hashes: [] })[0], /api\/b has work and no task takes it over/)
+  assert.match(planEditProblems({ events, made: drop(true), hashes: [{ at: 'h', now: 'k' }] })[0], /user's question, not a recomposition/)
+  const bare = recompositionOf(nodes, 'api', [{ op: 'add', name: 'c', title: 'c', acceptance: [{ text: 'HUMAN: looks right', check: '' }] }])
+  assert.match(planEditProblems({ events: [], made: bare, hashes: [] })[0], /names no check and no root criterion/)
+})
+
+test('the narrowed listing names each criterion of a rewritten or retired task that no standing task keeps byte-equal', () => {
+  const was = [leaf('api/a'), leaf('api/b')]
+  const after = [leaf('api/a', { acceptance: [{ text: 'a works sometimes', check: 'node --test t/a.js' }] }), leaf('api/c', { acceptance: was[1].acceptance })]
+  assert.deepEqual(narrowedOf(was, after), [{ entry: 'api/a', before: ['api/a works — check: `node --test t/api/a.js`'], after: ['a works sometimes — check: `node --test t/a.js`'] }])
+})
+
+test('a node stays the run\'s while its live revision is the one a standing recomposition wrote, and a veto ends that', () => {
+  const was = leaf('api/a')
+  const now = leaf('api/a', { title: 'rewritten' })
+  const r = { kind: 'recomposed', seq: 9, node: 'api', change: { added: ['api/c'], replaced: ['api/a'], dropped: ['api/b'] }, before: [was, leaf('api/b')], after: [now, leaf('api/c')] }
+  const nodes = tree(now, leaf('api/c'))
+  assert.deepEqual([...ownedOf(nodes, [r]).entries()].map(([id, o]) => [id, o.before && o.before.id]), [['api/c', null], ['api/a', 'api/a'], ['api/b', 'api/b']])
+  assert.deepEqual([...ownedOf(tree(was, leaf('api/c')), [r]).keys()], ['api/c', 'api/b'])
+  assert.equal(ownedOf(nodes, [r, { kind: 'item_closed', item: 9, why: VETO }]).size, 0)
+  const veto = vetoOf(r)
+  assert.deepEqual(veto.batch.map((n) => [n.id, Boolean(n.retired)]), [['api/a', false], ['api/b', false], ['api/c', true]])
+  assert.deepEqual(veto.batch[0], was)
+})
+
+test('a recomposition\'s veto item reads in the approved words', () => {
+  const r = { node: 'api', check: checkOf({ node: 'api/v', status: 'verify_finding' }), change: { added: ['x', 'y'], replaced: ['z'], dropped: [] } }
+  assert.equal(recomposedText(r), 'Tasks rewritten in api (your spec): 2 added, 1 replaced, 0 dropped, because the check of verify task api/v failed with no owner. ' +
+    'Every decision and criterion still has a task, and nothing built was thrown away. Veto restores your list and holds the folder on this question.')
+  assert.deepEqual(causeOf({ node: 'api/v', status: 'decompose', paths: ['b', 'a'] }, null), { kind: 'decompose', key: '', names: ['a', 'api/v', 'b'] })
 })

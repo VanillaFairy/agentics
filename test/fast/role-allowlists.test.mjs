@@ -22,7 +22,7 @@ const PINNED = {
     schemas: ['search'],
   },
   'doc-researcher': { kind: 'searcher', tools: ['WebSearch', 'mcp__search__fetch', 'mcp__search__hit'], commands: [], schemas: ['search'] },
-  planner: { kind: 'producer', tools: ['Edit', 'Glob', 'Grep', 'Read', 'Write'], commands: [], schemas: ['planner_write', 'planner_settle', 'planner_answer'] },
+  planner: { kind: 'producer', tools: ['Edit', 'Glob', 'Grep', 'Read', 'Write'], commands: [], schemas: ['planner_write', 'planner_settle', 'planner_answer', 'planner_recompose'] },
   implementer: {
     kind: 'producer', tools: ['Bash', 'Edit', 'Glob', 'Grep', 'Read', 'Write'],
     commands: ['<build>', '<typecheck>', '<lint>', '<test>', 'git add', 'git rm', 'git commit', 'git status', 'git diff', 'git log'], schemas: ['producer'],

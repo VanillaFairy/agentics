@@ -227,7 +227,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     assert.equal(kinds(rig, 'message', 'c').filter((m) => m.msg === 'premise_check').length, 1)
   })
 
-  test("a marked consumer whose read finds its premise gone, under a folder the user wrote, parks needs_respec with what is gone", T, async (t) => {
+  test("a marked consumer whose read finds its premise gone, under a folder the user wrote whose root states no form, parks needs_respec with what is gone", T, async (t) => {
     const w = driftWorld(t)
     const { rig } = w
     w.script({ [IMPL('q')]: [done()], [IMPL('s')]: [done()] }, reader('c', reading('c', 'gone', 'the api lost load()')))

@@ -141,13 +141,14 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     assert.deepEqual(faultsOf(w.rig), [])
   })
 
-  test('a leaf whose own task is past its budget, in a folder the user wrote, parks needs_respec, nothing sent', T, async (t) => {
+  test('a leaf whose own task is past its budget, in a folder the user wrote, routes a decompose to its folder, nothing sent', T, async (t) => {
     const w = enlarge(world(t, { leaves: [hugeLeaf('b')] }), 'b')
     w.rig.script({})
     const out = await w.run('b')
     assert.equal(w.rig.calls.length, 0, 'no producer is started')
-    assert.equal(out.outcome, 'stopped')
-    assert.deepEqual(stopsOn(w.rig).map((s) => [s.kind, s.return]), [['parked', 'needs_respec']])
+    assert.equal(out.outcome, 'route')
+    assert.deepEqual([out.route.folder, out.route.request.status], ['.', 'decompose'])
+    assert.deepEqual(stopsOn(w.rig), [])
     assert.deepEqual(faultsOf(w.rig), [])
   })
 

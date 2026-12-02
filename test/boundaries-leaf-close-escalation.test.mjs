@@ -146,15 +146,11 @@ describe('leaf-close and the decision', { concurrency: 4 }, () => {
     return { w, out }
   }
 
-  test("a verify leaf's failing check escalates verify_finding and parks the folder the user wrote needs_respec", SLOW, async (t) => {
+  test("a verify leaf's failing check under the folder the user wrote routes it to the run's rewrite of its tasks, stopping nothing", SLOW, async (t) => {
     const { w, out } = await verifyLeaf(t, 'v')
-    assert.equal(out.decision.next, 'stop')
-    const found = recs(w, 'escalated', 'v')
-    assert.equal(found.length, 1)
-    assert.equal(found[0].reason, 'verify_finding')
-    const parks = recs(w, 'parked', '.')
-    assert.equal(parks.length, 1)
-    assert.equal(parks[0].return, 'needs_respec')
+    assert.equal(out.decision.next, 'route')
+    assert.deepEqual([out.route.folder, out.route.request.status, out.route.request.node], ['.', 'verify_finding', 'v'])
+    assert.deepEqual([...recs(w, 'escalated', 'v'), ...recs(w, 'parked', '.')], [])
   })
 
   test("a verify leaf's failing check under a planner's folder routes the folder to its planner", SLOW, async (t) => {

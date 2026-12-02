@@ -105,13 +105,12 @@ describe('leaf-close before it measures', { concurrency: 4 }, () => {
     assert.equal(second.out.decision.reason, 'decompose')
   })
 
-  test('a route under a folder the user wrote parks the leaf', SLOW, async (t) => {
+  test('a request for a change of tasks under a folder the user wrote routes to its folder, parking nothing', SLOW, async (t) => {
     const { w, o } = tdd(t)
-    const { out, dispatch } = await run(w, { node: 'a', role: 'implementer', round: 1, base_sha: o.base_sha, ret: { status: 'decompose', text: 'two jobs' } })
-    assert.equal(out.decision.next, 'stop')
-    assert.equal(out.route, undefined)
-    assert.deepEqual(out.stops, [{ id: 'a', status: 'parked', reason: 'needs_respec', said: dispatch }])
-    assert.equal(recs(w, 'parked', 'a').length, 1)
+    const { out } = await run(w, { node: 'a', role: 'implementer', round: 1, base_sha: o.base_sha, ret: { status: 'decompose', text: 'two jobs' } })
+    assert.equal(out.decision.next, 'route')
+    assert.deepEqual([out.route.folder, out.route.request.status], ['.', 'decompose'])
+    assert.equal(recs(w, 'parked', 'a').length, 0)
     assert.equal(observed(w, 'a').length, 0)
   })
 

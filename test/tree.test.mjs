@@ -197,6 +197,9 @@ test('an autonomous replan preserves decisions: no new or changed defines, no ch
   const contract = addNodes(r, 'e1', [leaf('a', { provides: [{ name: 'api', paths: ['src/other.js'] }] })], { by: 'planner' })
   assert.match(contract.problems.map((p) => p.problem).join(), /contract/)
 
+  const added = addNodes(r, 'e1', [leaf('b', { expects: ['src/b.js'], provides: [{ name: 'other', paths: ['src/b.js'] }] })], { by: 'recomposition', dry: true })
+  assert.match(added.problems.map((p) => p.problem).join(), /a new node may provide a contract only from compile/)
+
   const dropped = addNodes(r, 'e1', [leaf('a', { decisions: [], acceptance: [{ text: 'x', check: 'y', decisions: [] }], provides: [{ name: 'api', paths: ['src/a.js'] }] })], { by: 'planner' })
   assert.match(dropped.problems.map((p) => p.problem).join(), /decision D1 was realised before this replan/)
 

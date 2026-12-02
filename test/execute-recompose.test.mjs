@@ -1,0 +1,113 @@
+// test/execute-recompose.test.mjs — the run's rewrite of a task list the user wrote: a task's
+// request under the root answered by the planner's entries, written as the second writer, listed for
+// veto, vetoed back to the user's list, kept by a later compile of the unchanged spec; and the park
+// that stays on a root whose sentences have no form, or a rewrite that narrows a criterion.
+//
+// Design: docs/DESIGN.md#reactions.
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+import { closeItem } from '../lib/answers.mjs'
+import { compileEffort } from '../lib/compile.mjs'
+import { itemsOf } from '../lib/items.mjs'
+import { append, readLog } from '../lib/ledger.mjs'
+import { planFolder } from '../lib/programs/execute/folder.mjs'
+import { ROOT_ID, specPath } from '../lib/store.mjs'
+import { readTree } from '../lib/tree.mjs'
+import { executionRig } from './harness/program-rig.mjs'
+
+const E = 'e1'
+
+const rootSpec = ({ forms = true } = {}) => [
+  '# Add a', '', '## Intent', '', 'A function `a` in src.', '', ...(forms ? ['Success criteria:', '', '- a returns 1 — check: `node --test test/a.test.mjs`', ''] : []),
+  '## Decisions', '', '| id | decision | why |', '|---|---|---|', '| D1 | `a` returns 1. | rule R1: Callers need it. |', '',
+  '## Design', '', 'One function in src/a.mjs.', '',
+  '## Plan', '',
+  '- **a** — task · realises: D1' + (forms ? ' · goal: G1' : '') + ' · rigor: tdd · expects: src/a.mjs, test/a.test.mjs',
+  '  Write a',
+  '  - [ ] a returns 1 — check: `node --test test/a.test.mjs`', '',
+  '## Open questions', '', '## Evidence', '', 'None yet.', '',
+].join('\n')
+
+const CRITERION = { text: 'a returns 1', check: 'node --test test/a.test.mjs' }
+const SPLIT = [
+  { op: 'drop', name: 'a' },
+  { op: 'add', name: 'a-core', title: 'Write the core of a', decisions: ['D1'], goal: ['G1'], acceptance: [CRITERION], expects: ['src/a.mjs', 'test/a.test.mjs'], rigor: 'tdd', takes_over: ['a'] },
+  { op: 'add', name: 'a-wire', title: 'Wire a', decisions: ['D1'], acceptance: [{ text: 'a is exported', check: 'node --test test/wire.test.mjs' }], expects: ['src/index.mjs'], after: ['a-core'], rigor: 'tdd' },
+]
+
+function world(t, { forms = true, entries = SPLIT, status = 'recomposed' } = {}) {
+  const rig = executionRig(t, { spec: rootSpec({ forms }) })
+  const seq = readTree(rig.repo, E).nodes.get('a').seq
+  rig.script({ ['planner|.|recompose:.:a:decompose:' + seq]: [{ output: { status, entries, proof: 'node --test test/a.test.mjs', text: 'a is two concerns' } }] })
+  const request = { node: 'a', status: 'decompose', text: 'a is two concerns: split it', paths: [] }
+  return { rig, run: () => planFolder(rig.ctx, rig.xc, { folder: ROOT_ID, request }) }
+}
+const tree = (rig) => readTree(rig.repo, E)
+const live = (rig) => [...tree(rig).nodes.keys()].filter((id) => id !== ROOT_ID).sort()
+const ofKind = (rig, kind) => tree(rig).events.filter((e) => e.kind === kind)
+const answered = (rig, answer) => append(rig.repo, E, 'ledger', { kind: 'answered', asked: 0, typed: true, nodes: [], answers: [{ question: '', answer }], by: 'user', at: 'now' }).seqs[0]
+
+test('a decompose under a folder the user wrote is the run\'s rewrite of its tasks: written as the second writer, listed for veto, the spec untouched', async (t) => {
+  const w = world(t)
+  const spec = readFileSync(specPath(w.rig.repo, E, ROOT_ID), 'utf8')
+  const out = await w.run()
+  assert.equal(out.outcome, 'prepared')
+  assert.deepEqual(live(w.rig), ['a-core', 'a-wire'])
+  assert.deepEqual(ofKind(w.rig, 'parked'), [])
+  assert.equal(readFileSync(specPath(w.rig.repo, E, ROOT_ID), 'utf8'), spec)
+  const [r] = ofKind(w.rig, 'recomposed')
+  assert.deepEqual(r.change, { added: ['a-core', 'a-wire'], replaced: [], dropped: ['a'] })
+  assert.deepEqual([r.cause.kind, r.cause.names, r.check, r.proof], ['decompose', ['a'], 'the fit of a', 'node --test test/a.test.mjs'])
+  assert.deepEqual(ofKind(w.rig, 'planned').filter((e) => e.by === 'recomposition').map((e) => e.node), ['a-core', 'a-wire'])
+  assert.deepEqual(tree(w.rig).nodes.get('a-core').goal, ['G1'])
+  const items = itemsOf(tree(w.rig), [], []).filter((i) => i.reason === 'recomposed')
+  assert.deepEqual(items.map((i) => [i.of, i.id, i.choices]), [['veto', r.seq, ['let it stand', 'veto it']]])
+  assert.match(items[0].text, /^Tasks rewritten in \. \(your spec\): 2 added, 0 replaced, 1 dropped, because the fit of a failed with no owner\./)
+})
+
+test('a later compile of the unchanged spec keeps the run\'s tasks, and a veto restores the user\'s list and parks the folder', async (t) => {
+  const w = world(t)
+  await w.run()
+  const before = tree(w.rig).nodes.get('a-core').seq
+  const compiled = compileEffort(w.rig.repo, E)
+  assert.equal(compiled.ok, true, JSON.stringify(compiled.problems))
+  assert.deepEqual([compiled.written, compiled.retired], [[], []])
+  assert.deepEqual(live(w.rig), ['a-core', 'a-wire'])
+  assert.equal(tree(w.rig).nodes.get('a-core').seq, before, 'no revision: what a mark owes stays owed')
+
+  const [r] = ofKind(w.rig, 'recomposed')
+  const closed = closeItem(w.rig.repo, E, { item: r.seq, answered: answered(w.rig, 'veto it') })
+  assert.equal(closed.ok, true, JSON.stringify(closed))
+  assert.deepEqual(live(w.rig), ['a'])
+  assert.deepEqual(ofKind(w.rig, 'parked').map((p) => [p.node, p.return]), [[ROOT_ID, 'needs_respec']])
+  assert.deepEqual(itemsOf(tree(w.rig), [], []).filter((i) => i.reason === 'recomposed'), [])
+  assert.deepEqual(compileEffort(w.rig.repo, E).written, [], 'the user\'s list compiles as it stands')
+})
+
+test('on a root with no sentence that states a form the request parks the task needs_respec, and no planner is asked', async (t) => {
+  const w = world(t, { forms: false })
+  const out = await w.run()
+  assert.equal(out.outcome, 'stopped')
+  assert.equal(w.rig.calls.length, 0)
+  assert.deepEqual(ofKind(w.rig, 'parked').map((p) => [p.node, p.return]), [['a', 'needs_respec']])
+  assert.deepEqual(ofKind(w.rig, 'recomposed'), [])
+})
+
+test('a rewrite that narrows a criterion, or one the checks refuse, writes nothing and parks the task with what stopped it', async (t) => {
+  const narrow = world(t, { entries: [{ op: 'replace', name: 'a', acceptance: [{ text: 'a returns a number', check: 'node --test test/a.test.mjs' }] }] })
+  await narrow.run()
+  assert.deepEqual(live(narrow.rig), ['a'])
+  const [park] = ofKind(narrow.rig, 'parked')
+  assert.deepEqual([park.node, park.return], ['a', 'needs_respec'])
+  assert.match(park.question, /narrows these criteria.*a returns 1/)
+
+  const orphan = world(t, { entries: [{ op: 'drop', name: 'a' }] })
+  append(orphan.rig.repo, E, 'events', { kind: 'dispatched', node: 'a', execution: orphan.rig.stamp, role: 'implementer', round: 1 })
+  await orphan.run()
+  assert.deepEqual(live(orphan.rig), ['a'])
+  assert.match(ofKind(orphan.rig, 'parked')[0].question, /a has work and no task takes it over/)
+  assert.deepEqual(readLog(orphan.rig.repo, E, 'events').entries.filter((e) => e.kind === 'recomposed'), [])
+})

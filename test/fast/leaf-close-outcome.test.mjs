@@ -141,14 +141,11 @@ test('needs_context parks the leaf needs_context under a folder the user wrote',
   assert.deepEqual(out.records, [parked('a', 'needs_context', '', 'd7')])
 })
 
-for (const status of ['decompose', 'unsplittable', 'premise_mismatch']) {
-  test(`${status} parks the leaf needs_respec under a folder the user wrote`, () => {
-    const out = po({ author: 'you', ret: routedReturn(status) })
-    assert.equal(out.next, 'route')
-    assert.equal(out.to, 'park')
-    assert.deepEqual(out.records, [parked('a', 'needs_respec', '', 'd7')])
-  })
-}
+test('a request for a change of tasks under a folder the user wrote routes to its recomposition, parking nothing', () => {
+  for (const status of ['decompose', 'unsplittable', 'premise_mismatch']) {
+    assert.deepEqual(po({ author: 'you', ret: routedReturn(status) }), { next: 'route', to: 'planner', records: [] }, status)
+  }
+})
 
 test('a route is the same from an implementer and from a test-author', () => {
   for (const role of ['implementer', 'test-author']) {

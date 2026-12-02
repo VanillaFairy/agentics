@@ -41,14 +41,14 @@ delete process.env.NODE_TEST_CONTEXT
 describe('the execute program', { concurrency: 4 }, () => {
   test('leaves held on faults never crowd out the pool', T, async (t) => {
     const w = world(t, { leaves: ['a', 'b', 'c', 'd'], config: { max_parallel: 2 } })
-    w.script({ [IMPL('a')]: [failed('host_error')], [IMPL('b')]: [failed('host_error')], [IMPL('c')]: [done()], [IMPL('d')]: [done()] })
+    w.script({ [IMPL('a')]: [failed('host_error'), failed('host_error')], [IMPL('b')]: [failed('host_error'), failed('host_error')], [IMPL('c')]: [done()], [IMPL('d')]: [done()] })
     const res = await w.run()
 
     assert.deepEqual(res.faults.map((f) => [f.id, f.channel]).sort(), [['a', 'host_error'], ['b', 'host_error']])
     assert.equal(statusOf(w.rig, 'c'), 'merged')
     assert.equal(statusOf(w.rig, 'd'), 'merged')
-    assert.equal(dispatchedOf(w.rig, 'a').length, 1, 'a dispatched once')
-    assert.equal(dispatchedOf(w.rig, 'b').length, 1, 'b dispatched once')
+    assert.equal(dispatchedOf(w.rig, 'a').length, 2, 'a taken up once more after its first fault, then held')
+    assert.equal(dispatchedOf(w.rig, 'b').length, 2, 'b taken up once more after its first fault, then held')
     assert.ok(res.coverage.unreached.some((l) => l.startsWith('a: held on a fault (host_error)')), JSON.stringify(res.coverage.unreached))
     assert.equal(res.coverage.complete, false)
   })

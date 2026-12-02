@@ -146,7 +146,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     assert.equal(statusOf(rig, 'q'), 'merged')
   })
 
-  test('a stale ruler that rejects holds every leaf it was to rule on a program fault', T, async (t) => {
+  test('a stale ruler that rejects is a program fault on every leaf it was to rule on, and none runs unruled', T, async (t) => {
     const w = world(t, { leaves: ['a'] })
     const { rig } = w
     moveBase(rig, 'src/a.txt')
@@ -154,7 +154,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     w.before.push((call) => { if (call.role.name === 'ruler') throw new Error('the runner threw on the ruler') })
     const res = await w.run()
 
-    assert.deepEqual(res.faults.map((f) => [f.id, f.channel]), [['a', 'program']])
+    assert.deepEqual(res.faults[0], { id: 'a', channel: 'program' })
     assert.equal(dispatchedOf(rig, 'a').length, 0, 'a never dispatched')
     assert.equal(callsOf(w, 'implementer').length, 0)
     assert.equal(res.coverage.complete, false)

@@ -513,8 +513,8 @@ and pass `--since <the first round's snapshot>` so only the changed lines are at
 ambiguities sit in text a settlement wrote; one that asks only for precision below this layer's
 level, or that a planned red criterion pins, is a misgraded note: recommend `discarded`, so the
 loop ends on the user's ruling rather than on another round. If the probe cannot
-run, say so, offer a self-review as the weaker instrument it is, and let the user decide. Never
-substitute one silently.
+run, start it once more; failing again, it is a failure you report, never a question: say so in
+one line, with what was tried; the gate stays shut. Never substitute a self-review.
 
 **The HARD GATE.** Then the user reads the folder's `DESIGN.md`, the file itself, not your summary
 of it. Nothing is approved until they have read it and chosen `Approve` in the question below: not

@@ -47,7 +47,7 @@ test('a failure the run has a next means for is retried by the run once, and the
   const failed = [{ kind: 'escalated', node: 'a', reason: retriable, seq: 2 }]
   assert.deepEqual(retriesDue(treeOf(['a'], failed)), [{ node: 'a', item: 2, reason: retriable }])
 
-  const retried = [...failed, { kind: 'replanned', node: 'a', reason: 'run_retry', by: 'run', item: 2, seq: 3 },
+  const retried = [...failed, { kind: 'replanned', node: 'a', reason: 'retry_escalated', by: 'run', item: 2, seq: 3 },
     { kind: 'escalated', node: 'a', reason: retriable, seq: 4 }]
   assert.deepEqual(retriesDue(treeOf(['a'], retried)), [], 'the run spent its next means; the failure is reported')
   assert.equal(itemsOf(treeOf(['a'], retried))[0].tried, 1, 'the item says what was tried')

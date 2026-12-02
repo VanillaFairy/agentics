@@ -333,8 +333,9 @@ Refresh the todo list (step 5) on each line. A re-armed watch prints again a lin
 stands: act on each once. Hold each line to `self-improve`'s signals: it decides when the plugin is the cause.
 
 - `<id> escalated <reason>` or `<id> parked <return>`: a stop of that node alone; the run goes on.
-  Read its text on the node's card (step 0). Settle it at once where step 4b or 4c makes it yours,
-  else ask the user at once until the answer settles it. A re-spec's approval and compile clears a park; an escalation whose cause is
+  Read its text on the node's card (step 0). Settle it at once where step 4b or 4c makes it yours.
+  A park that is not yours is a question: ask the user at once. An escalation is a failure, never a
+  question: the run already retried it once if it could (4b). A re-spec's approval and compile clears a park; an escalation whose cause is
   dealt with is cleared with `retry` (4b). The running program takes the node up at its next tick.
 - `host_stop <dispatch>: <cause> until <time>`: the host is unavailable; the run waits it out and
   resumes the call itself. Nothing to do.
@@ -399,10 +400,13 @@ dispatched; what it found is printed by
 | `outside_work` | an integration branch holds commits no record accounts for (the checkpoint's `branches`) | adopt them: read `outside-work.md` beside this skill and follow it (read it too when the user says work was done by hand), then relaunch; `--confirmed` never passes it |
 | `parked` | `--plan-only`: the plan is on disk and nothing was dispatched | show the plan (`lib/status.mjs show`); relaunch without `--plan-only` |
 
-**b. Escalations** — `{id, reason, said}`: its text is on the node's card (step 0), read from the
-return `said` names. A stop with a mechanical cause is yours: settle it as the table says, note
-what you ruled (below) and name it in your report. Every other stop, and `review_not_converging`
-or `not_converging` always, goes to the user: a decision, not information. Once a cause is dealt with, clear the stop, then relaunch (step 3):
+**b. Escalations** — `{id, reason, said}`: a failure of the run's own means, its text on the node's
+card (step 0), read from the return `said` names. A failure on built work the run has already
+retried once by itself (`status.mjs items` says `tried`). A failure is never put to the user as a
+question. Where the table makes its cause yours, settle it, note what you ruled (below) and name
+it in your report; every other failure is reported in the list with its choices (retry, hand it to
+me, drop the task), and the user takes it up when they choose. Once a cause is dealt with, clear
+the stop; `retry` starts the stopped run again by itself:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" retry --repo . --effort <e> --node <id>
@@ -413,7 +417,7 @@ node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" retry --repo . --effort <e> --node
 | `blocked`, `review_incomplete` | always — a transient, a judge's miss (a retry asks a fresh one): retry. A `detail` with shell lines (`cat`, `sed`, a script, a `cd`): note that it uses Read, Edit and Write and runs commands as one plain line, then retry |
 | `merge_no_progress` | a merge-batch was handed the same children at the same heads again after its whole outcome was taken up: read the leaf's records and the run's notes; a cause in the plugin goes to `self-improve`; then retry |
 | `command_not_in_runs` | always — the work runs a project command its entry's `runs` does not name (`detail`): add it there, have the edit ruled (`respec.md`), then retry; never retry first |
-| `session_write` | always — the leaf expects a file under `.claude/`, which the host keeps every agent from writing (`detail`): make it yourself on the branch in the worktree `detail` names, commit it, then retry |
+| `session_write` | always — the leaf expects a file under `.claude/`, which the host keeps every agent from writing (`detail`): make it yourself on the branch in the worktree `detail` names, commit it, record the commit (below), then retry |
 | `compile_refused`, `prepare_refused` | a planner-written folder's — retry: its planner is sent the refusals (`detail`) and revises, or returns `contract_changed`, which parks for the user. A problem in a spec the user wrote is a re-spec (`respec.md`) |
 | `unread_reference` | always — the producer could not read what `detail` names: when the node's brief now carries it, retry; else put the text in the entry or in a Design part its `cites` names, have the edit ruled (`respec.md`), then retry |
 | `fails_full_suite`, `verify_not_converging` | its failures are timeouts or load faults that pass alone: retry once; the same again is the user's |
@@ -427,6 +431,9 @@ node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" retry --repo . --effort <e> --node
 net over behaviour that already held, write `{nets: [{file, why}]}` with Write (`why` one line) and run
 `node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" net --repo . --effort <e> --node <id> --file <file>` before `retry`. It stands
 while the file keeps that content; with every file a net the leaf's criterion checks pin the change, and it lands `undiscriminated`. Refused `no_blob`: retry, and rule at its next stop.
+
+**A commit you make to clear a stop** is recorded as you make it, so no adopt dialog opens over it:
+`node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" own --repo . --effort <e> --folder <its folder> --node <id> --commit <sha>`.
 
 **Leave a note on the node** whenever you establish why it stopped, the user rules on it, or you
 touch its branch by hand, before you relaunch. One paragraph, plain words; the next session

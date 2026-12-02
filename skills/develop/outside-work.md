@@ -2,7 +2,8 @@
 
 Read when the user says work on an effort was done by hand, or a run stopped at `outside_work`.
 Work no execution did is adopted on the user's word; the folder's integration review then judges
-it with the rest.
+it with the rest. A commit you made to clear a named stop is never this: record it with
+`boundary.mjs own` as you make it (develop's 4b), and ask nobody.
 
 ## 1. The mapping
 

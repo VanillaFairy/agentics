@@ -1128,6 +1128,19 @@ on where the node was cleared is bought again, and what it held goes on where it
 (`closedItems` in `lib/tree.mjs`, which `deriveStatus` reads). A stop that is a decision of the
 user's is still released by its re-spec or `retry`, as before.
 
+**A failure goes to the run's next means, once, and is then reported; it is never a question**
+(L4). Each tick of an execution, before anything is scheduled, the program retries by itself
+every node escalated on a reason whose row in `NEXT_MEANS` (`lib/items.mjs`) covers the node's
+kind — a failure on built work, where a retry re-buys nothing — and that it has not retried since
+the node was last cleared by anyone else (`retriesDue`): a `replanned {reason: retry_escalated, by:
+run, item}`, `item` the escalation it spends its means on. The count lives on the item's own
+records, so the run's retry never resets it: the same failure back is reported, and the line says
+what was tried. A failure on a folder's design, or with no row, is reported at once with its
+choices. A failure no longer stops the run that met it for longer than its one retry, and an answer
+starts the run again: `retry` and `ceiling` start every stopped execution of the effort with the
+arguments it was given (`relaunchHolding`), so nobody types a command for what their word
+released.
+
 **The ceiling** is the one number that may hold work on cost, and it is the user's: a sentence of
 theirs, never a number of the plugin's (L2). The session records it with `boundary.mjs ceiling`
 ([Session calls](#session-calls)) as a `ceiling` record, the user's words in `text`: the effort at
@@ -1627,6 +1640,13 @@ tell from git what such work is, and does not guess. The user says what it is, t
 carry the user's word, and a folder review judges it afterwards: the trust model is the user's word,
 then review (L3), and the review is the folder's, because that is where the adopted leaves meet the
 rest of the folder.
+
+A commit the driving session makes to clear a named stop is not such work and asks nobody: the
+session records it as it makes it, `boundary.mjs own --folder <id> --node <stopped id> --commit
+<sha>` ([Session calls](#session-calls)), an `outside {commits, by: session, stop}` event on the
+folder that accounts for it as any `outside` event does, and that the drift ruler and the folder
+review read as work the run did not produce. Only a commit no record accounts for goes through the
+user's word below.
 
 The mapping the user's word covers has four shapes:
 
@@ -4463,8 +4483,8 @@ carries[], pid, deny_read[]?, left_out[]?}` (the runner's whole record, [The age
 {head_sha, review_rounds, at_integration}` ·
 `merged {into, merged_sha, head_sha, by?, commits?}` (`by` and `commits` only on a leaf adopted on the
 user's word, [Outside work](#outside-work); a `merged` without `by` is agentics' own) ·
-`outside {commits, by}` (commits on a folder's integration branch that belong to no leaf, adopted on the
-user's word) · `escalated {reason, detail, said?}` · `parked {return,
+`outside {commits, by, stop?}` (commits on a folder's integration branch that belong to no leaf, adopted on the
+user's word, or `by: session` with the `stop` the session's own commit cleared) · `escalated {reason, detail, said?}` · `parked {return,
 question, said?}` (`said` is the dispatch whose stored return holds the agent's own words;
 `detail` or `question` is a line the lib composed, or empty, and `saidOf` in `lib/store.mjs` reads
 either)
@@ -4972,7 +4992,7 @@ or still being released, is refused, and the taker waits.
 
 ### Session calls
 
-- **Owner:** `land`, `landAct`, `adoptAct`, `acceptDrift`, `retry`, `note`, `pauseRun`, `resumeRun` and `setCeiling` in `lib/boundary.mjs`, which holds those
+- **Owner:** `land`, `landAct`, `adoptAct`, `acceptDrift`, `retry`, `note`, `pauseRun`, `resumeRun`, `ownCommit` and `setCeiling` in `lib/boundary.mjs`, which holds those
   and their CLI alone, and `adopt` in `lib/adopt.mjs`, which `adoptAct` and the CLI call: any other
   verb exits 1 with `{error: program_failed}`.
 - **Restated in:** `skills/develop/SKILL.md`, its landing reference and its `outside-work.md`.
@@ -5065,12 +5085,17 @@ the session's, called as CLIs:
   reads the pause (`afterEnded` in `lib/programs/execute.mjs`), starting itself again when it stopped
   for a pause that is cleared. Whichever writes second sees the other's write, so a resume that
   lands while a paused run ends is never lost, and the claim refuses the second of two starts.
-- **retry** — `retry --node <id>…`: `{retried[], error}`; each `replanned {reason:
+- **retry** — `retry --node <id>…`: `{retried[], error, relaunched[]}`; each `replanned {reason:
   retry_escalated}` names the open execution holding the node (the latest open one whose root is
-  the node or above it), or `''`.
+  the node or above it), or `''`; `relaunched` the effort's stopped executions it started again
+  ([Items](#items)).
 - **note** — `note --node <id> (--text <t> | --text-file <path>)`: `{noted, error}`, `noted` the
   node a `noted` event was appended for, empty when the node is not live or the text is empty; the
   event names the holding execution the same way.
+- **own** — `own --folder <id> --node <id> --commit <sha>`: `{ok, commit, stop}`, an `outside
+  {commits, by: session, stop}` event on the folder for a commit the session made to clear the stop
+  standing on the node ([Outside work](#outside-work)). Refused: `no_stop` (the node has no stop of
+  its own), `outside_folder`, `unknown_commit`.
 - **ceiling** — `ceiling --scope effort|folder (--usd <n> | --tokens <n> | --none) [--folder <id>]
   (--text <t> | --text-file <path>)`, the user's sentence on spend ([Items](#items)): `{ok, ceiling,
   released[], relaunched[]}`, `ceiling` the record's seq, `released` the holds it closed, `relaunched`

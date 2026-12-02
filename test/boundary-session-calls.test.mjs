@@ -12,7 +12,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { acceptDrift, land, landAct, ruleNets, setCeiling } from '../lib/boundary.mjs'
+import { acceptDrift, land, landAct, ownCommit, ruleNets, setCeiling } from '../lib/boundary.mjs'
 import { itemsOf } from '../lib/items.mjs'
 import { append, readLog } from '../lib/ledger.mjs'
 import { configPath, dispatchKey, executionDir, executionRunId, returnPath, revParse, runJsonPath, writeJson } from '../lib/store.mjs'
@@ -89,6 +89,20 @@ test("ceiling refuses a folder's design in tokens, a number below one, and a cal
   assert.deepEqual(call(r, 'ceiling', '--scope', 'folder', '--usd', '134', '--text', 'hold one folder at $134'), { ok: true, ceiling: eventsOf(r, 'ceiling')[0].seq, released: [], relaunched: [] })
 })
 
+// ================================================================== own
+
+test("own records the session's commit against the stop it clears, and refuses one that clears no named stop", (t) => {
+  const r = seeded(t)
+  escalate(r, 'c/a', '')
+  const head = revParse(r, 'HEAD')
+  assert.equal(ownCommit(r, E, '.', 'b', 'HEAD').error.kind, 'no_stop')
+  assert.equal(ownCommit(r, E, 'c', 'c/a', 'nope').error.kind, 'unknown_commit')
+  const owned = call(r, 'own', '--folder', '.', '--node', 'c/a', '--commit', head)
+  assert.equal(owned.ok, true, JSON.stringify(owned))
+  assert.deepEqual(eventsOf(r, 'outside').map((e) => [e.node, e.commits, e.by, e.stop]),
+    [['.', [head], 'session', eventsOf(r, 'escalated')[0].seq]])
+})
+
 // ================================================================== retry
 
 test('retry clears the stop of each live node it names and of no other', (t) => {
@@ -96,7 +110,7 @@ test('retry clears the stop of each live node it names and of no other', (t) => 
   execution(r, OLDER, '.')
   escalate(r, 'c/a', OLDER)
   assert.equal(readTree(r, E).status.get('c/a').status, 'escalated')
-  assert.deepEqual(call(r, 'retry', '--node', 'c/a', '--node', 'nope'), { retried: ['c/a'], error: null })
+  assert.deepEqual(call(r, 'retry', '--node', 'c/a', '--node', 'nope'), { retried: ['c/a'], error: null, relaunched: [] })
   assert.notEqual(readTree(r, E).status.get('c/a').status, 'escalated')
   assert.deepEqual(eventsOf(r, 'replanned').map((e) => [e.node, e.reason, e.by]), [['c/a', 'retry_escalated', 'session']])
 })

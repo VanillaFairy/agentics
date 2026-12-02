@@ -4686,7 +4686,8 @@ fix, answers?}]}`, one per unit of the brief.
   `lib/run.mjs` (`run`, `ended`, and `fault` on the
   `program`, `git_hung` and `launch_failed` channels); the execute program (`fault` on a unit's node,
   and `hungRecords` in `lib/boundaries/records.mjs` the `git_hung` stop);
-  `journalLine` in `lib/verify.mjs`; `measure` in `lib/measure.mjs` (`measure-done`); `executionLog`
+  `journalLine` in `lib/verify.mjs`; `measure` in `lib/measure.mjs` (`measure-done`);
+  `tools/migrate-dial-to-rows.mjs` (`tiers_named`); `executionLog`
   and `runLog` in `lib/ledger.mjs` (where each record goes).
 - **Restated in:** `lib/resume.mjs` and `lib/status.mjs` (readers); `runState` in `lib/ledger.mjs`
   (reads a run's `ended`); `claim` and `callsOf` in `lib/run.mjs` (read `run`, and `returned`'s
@@ -4697,7 +4698,8 @@ fix, answers?}]}`, one per unit of the brief.
   `lib/boundaries/leaf-open.mjs` computes); `leafClose` in `lib/boundaries/leaf-close.mjs` (reads
   `dispatched`'s `deny_read`); `search` in
   `lib/programs/search/search.mjs` (reads `tool_used`, `dispatched` and `returned`);
-  `measure` in `lib/measure.mjs` (reads `verify-observed` by `key`).
+  `measure` in `lib/measure.mjs` (reads `verify-observed` by `key`); `namedRows` in `lib/tiers.mjs`,
+  through `lib/run.mjs` (reads `tiers_named`).
 
 An execution's records go through its log port: its node events (`dispatched`, `message` and the
 rest, [Node record and events](#node-record-and-events)) to the effort's event log, its
@@ -4718,7 +4720,9 @@ was {value, absent}}`, a command the session's commands file corrected on a resu
 `test_one` scope, `''` for the whole tree); `closed {status: done | migrated}`; `batch-started {target, pre, children, heads?, identity?}` (`heads` the units' heads, in order; `identity` the batch's `batchIdentity`, absent on a line from before it was recorded, which no batch reads back);
 `drift-ruled {node, contract, head_sha, ruling, why, said, adopted_seq?}` (`adopted_seq` the seq of the adopted record the ruling covers, [Landing and drift](#landing-and-drift)) and `stale-ruled {node, base_now,
 ruling, why, said}` (`said` the ruler's dispatch; the newest `stale-ruled` of a leaf is its anchor
-for the next moved base once it is `unaffected` or answered on disk); `fault {node, channel, detail}`, once per node and channel
+for the next moved base once it is `unaffected` or answered on disk); `tiers_named {rows{<row>: {model,
+effort}}, ground}`, the tier rows named for this execution, the latest read as named rows
+(`namedRows` in `lib/tiers.mjs`, [Model tier](#model-tier)); `fault {node, channel, detail}`, once per node and channel
 in a run (the faults after the latest `run` are what the schedule holds); `ended {result}`, one per
 run's end, where a watching session stops.
 
@@ -5499,6 +5503,15 @@ default, applies with `--yes`, and a second run changes nothing.
 `tools/migrate-contract-parks.mjs` clears the `contract_changed` parks an earlier version raised on
 an edit that left the contract as it was, read with a frozen copy of the contract reader those parks
 were raised under, so its meaning stays what it was whatever the live reader becomes.
+
+`tools/migrate-dial-to-rows.mjs`, run once after upgrading to the release where every tier comes from
+the tier table ([Model tier](#model-tier)), keeps each execution opened at the `low` or `max` dial on
+the tiers that dial gave it: for every execution with no `closed` record whose `execution.json`
+holds `dial: low` or `dial: max`, it appends one `tiers_named {rows, ground}` record holding, for
+every row of the table, the tier the dial's mapping gave it, kept frozen in the script, with
+`ground` naming the dial. The envelope's `dial` stays and nothing reads it; an execution opened at
+`normal` needs nothing. It writes by default and prints what it would write with `--dry`; a second
+run writes nothing.
 
 `tools/migrate-glob-literal.mjs`, run once after upgrading to 5.5.0, reports on stored evidence
 scopes now that the search glob dialect reads brackets literally; it writes nothing. Stored query

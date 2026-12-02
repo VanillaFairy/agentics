@@ -229,13 +229,16 @@ framework owns.
 
 Clause 1's source on every decision row is in force ([The user's word](#the-users-word)), and a
 detail the run chooses mid-run on its asker's return is a `veto` item listing it ([Items](#items)).
-*Not in force until step 5:* clause 4's rewrite of a task list; until then a change of tasks parks `needs_respec`.
+Clause 4 is in force: the run rewrites the task list of a spec the user wrote as node revisions, never
+in the spec, and lists each rewrite for veto ([Reactions](#reactions)); on a root with no success
+sentence that states a form, a change of tasks still parks `needs_respec`.
 *Until step 8:* clause 5's landing rule; until then the branch moves only on the user's explicit go,
 with no open escalation.
 
 *Enforced by:* the decision rows' sources (`SOURCES` in `lib/spec.mjs`), whose check refuses a row
 reading `answered` with no answer of the user's behind it, and `vetoRows` in `lib/items.mjs`, which
-lists every row they did not answer once for veto; `sortQuestions` in `lib/questions.mjs`, which lets
+lists every row they did not answer once for veto, and each rewrite of a task list the user wrote
+(`recompose` and `planEditProblems` in `lib/reactions.mjs`); `sortQuestions` in `lib/questions.mjs`, which lets
 the run decide only a detail that passes the countable B test, listed for veto, and asks everything
 else; `verifyAnswer` in `lib/host.mjs`, which `approve`, `land --action merge`
 (`landAct`) and `adopt --action act` (`adoptAct`) call, and which refuses unless the user's answer
@@ -1249,7 +1252,8 @@ records: the same text in a dialog, in the status and in the report, whichever s
 (`itemsOf` in `lib/items.mjs`; `lib/status.mjs items --repo . --effort <e>`). A stop is an item read
 by its kind, with no second record written for it: a `parked` node is a question, an `escalated` one
 a failure. Anything else is an `item` record — a hold on spend, a batch of details the run chose,
-a permission asked; later a look owed. An item's id is the seq of the record that opened it. The list reads holds first,
+a permission asked; later a look owed. A `recomposed` record, the run's rewrite of a task list the
+user wrote, is a `veto` item of its own, "let it stand" or "veto it" ([Reactions](#reactions)). An item's id is the seq of the record that opened it. The list reads holds first,
 then questions and permissions, then failures, veto rows and looks, oldest first; each line says
 its kind, its node, its reason, when it was opened, what the run already tried, and its choices: a
 question is answered by a re-spec; a failure is retried, handed to the user, or its task dropped.
@@ -2141,9 +2145,9 @@ asking the planner again — its split left the part as large as it was:
 
 | return | meaning | who acts |
 |---|---|---|
-| `decompose` | the task violates atomicity | the folder's planner, when it wrote the folder: it rewrites the folder's spec, the task split into entries that realise every decision it realised; a folder the user wrote parks the leaf `needs_respec` |
-| `unsplittable` | no permitted split exists | the same: the planner widens the entry or escalates; a folder the user wrote parks the leaf `needs_respec` |
-| `premise_mismatch` | the brief's premise does not match the code | the same: the planner re-derives the entry; a folder the user wrote parks the leaf `needs_respec` |
+| `decompose` | the task violates atomicity | the folder's planner, when it wrote the folder: it rewrites the folder's spec, the task split into entries that realise every decision it realised; under a folder the user wrote, the run rewrites its tasks ([Reactions](#reactions)) |
+| `unsplittable` | no permitted split exists | the same: the planner widens the entry or escalates; under a folder the user wrote, the run's rewrite |
+| `premise_mismatch` | the brief's premise does not match the code | the same: the planner re-derives the entry; under a folder the user wrote, the run's rewrite |
 | `needs_decision` | condition 6 failed | the user |
 | `contract_changed` | a `provides` contract cannot hold as written | the user — a contract is a decision |
 
@@ -2158,13 +2162,12 @@ a fault is a `program` fault on the asking leaf as well. The request stands whil
 at the revision its round was dispatched on and no retry voided its failed step: a relaunch rebuilds it from the
 round's close record and stored return (`routeOf` in `lib/boundaries/leaf-close.mjs`) and sends it
 to the planner again, never opening a round whose producer would have nothing to be told. A verify task's finding replans its folder
-the same way: the planner rewrites the folder's spec when the planner wrote it, and the folder
-parks `needs_respec` for the user when the user did. Under a planner's folder the finding is the
+the same way: the planner rewrites the folder's spec when the planner wrote it, and the run rewrites
+the folder's tasks when the user did ([Reactions](#reactions)). The finding is the
 route: leaf-close records no escalation of the leaf, so none outlives the planner's replan, and the
 leaf is measured again against the folder as replanned: an answer that changed the spec but not the
 verify leaf releases the leaf and voids its routed step (`replanned {reason: spec_answered}`), so it is never routed to the same
-plan again, and one that changed neither escalates `replan_not_converging`. Under a folder the user wrote the leaf is
-escalated `verify_finding` beside the park. Every spec the planner writes passes the autonomous
+plan again, and one that changed neither escalates `replan_not_converging`. Every spec the planner writes passes the autonomous
 review before compile builds from it.
 
 **A user-bound return parks the node.** An execution cannot talk to the user, so it keeps running
@@ -2195,7 +2198,49 @@ same wall.
 A surprise is the run's to react to wherever no decision of the user's moves, and every reaction
 is priced by the entries it rewrites, never by the folder. The kinds of surprise are a closed table
 of states code reads from the records; [Replanning](#replanning) holds the requests a producer or a
-verify task returns today, and a request under a folder the user wrote still parks `needs_respec`.
+verify task returns today.
+
+**The run rewrites a task list the user wrote** (L4.4). A request for a change of tasks — `decompose`,
+`unsplittable`, `premise_mismatch`, a verify task's finding, a read's `gone` at open, a leaf's own work
+past its budget — under a folder the user wrote routes to that folder like any other
+(`recomposeFolder` in `lib/programs/execute/recompose.mjs`, reached through `planFolder`). Its planner
+is asked once per request, read-only, in its own session (`recompose:<folder>:<asker>:<kind>:<rev>`,
+brief mode `recompose`, schema `planner_recompose`): it edits no file and returns entries — `add`,
+`replace` or `drop` a task of that folder's plan — with `proof`, the check that will show the rewrite
+helped. Code writes them (`recompose` in `lib/reactions.mjs`) through `addNodes` as the second writer,
+`by: recomposition`, `replanned {reason: recomposed}` voiding as any revision; never into the spec, so
+the approved text's hash never moves by the run's hand. Before anything is written the rewrite passes
+the three plan-edit checks: (1) the goal is untouched — every spec it rests on, the folder's and the
+root's, reads byte-equal to when the request was taken, and only tasks of the folder's plan are
+touched; (2) nothing left quietly — the tree's guard, every decision and root criterion realised
+before realised after, no new node providing a contract; (3) built work has somewhere to go — a task
+with a dispatch or a merge that it drops is taken over (`takes_over`) by an entry whose `expects`
+cover its files, one it replaces keeps covering them, and an added task names the check or root
+criterion it serves (`planEditProblems`). Then the listing of each criterion of a rewritten or retired
+task that no standing task keeps word for word, before and after (`narrowedOf`), the one question for
+the review of the changed sections: is anything narrowed. Until that review is a judge's, a listing
+that is not empty is the user's: nothing is written and the request parks as a question.
+
+Written, the rewrite is a `recomposed` record — the cause (the request's kind, the asker's asked key,
+the things named), the check that failed with no owner, the change, the entries before and after, the
+proof — and a `veto` item in the one list ([Items](#items)) in the approved words: "Tasks rewritten
+in <folder> (your spec): n added, m replaced, k dropped, because <check> failed with no owner. Every
+decision and criterion still has a task, and nothing built was thrown away. Veto restores your list
+and holds the folder on this question." Vetoing restores the user's list as theirs (`vetoRecomposition`,
+`replanned {reason: vetoed}`), retires what the rewrite added, and parks the folder `needs_respec` on
+the question it answered. A later compile of the user's unchanged spec keeps the run's tasks
+(`ownedOf`): a task the rewrite holds is left as written until the user writes or drops its entry,
+and a task it added, which no entry stands behind, is never retired by compile. The park stays —
+`needs_respec` on the asking task, or on the folder beside a verify task's `verify_finding` — on a root
+with no success sentence that states a form, and wherever the planner's return is refused, needs a
+decision or narrows a criterion.
+
+The readers of the tree that took a node's spec entry for granted read the rewrite too: a task it
+added cites the Design the entry of the task it was written for cites (`designCitedBy`); an approval
+that would write over or retire a task the run rewrote is a `recomposed:<id>` unit of the user's
+(`userBound`); the status links a rewritten task's record and counts a folder's rewrites open for veto;
+and a folder's integration review is handed the tasks the run rewrote, its `spec` anchor moving with
+the latest standing rewrite (`specAnchorOf`).
 
 **The ladder** a failure climbs is fixed before its first reaction and is the same for every cause.
 Its first two rungs are the raise ([Model tier](#model-tier)): fix rounds on the same session and
@@ -4834,7 +4879,10 @@ seq of the record it releases, an `item` or a stop; it voids nothing; `record` t
 closed it) · `ceiling {scope, unit,
 amount, folder, text, by: user, answered}` (node `''`, the user's sentence on spend, `answered` the typed answer that keeps it; [Items](#items)) · `mode {mode, text, by}`
 (node `''`, whether the run may count on the user being there; [Items](#items)) · `goal {head_sha,
-lines[{id, form, state, text}]}` (the goal test at a folder's suite gate, [The goal](#the-goal)). A boundary appends an event only while it is not
+lines[{id, form, state, text}]}` (the goal test at a folder's suite gate, [The goal](#the-goal)) · `recomposed
+{asker, cause{kind, key, names[]}, check, text, change{added[], replaced[], dropped[]}, before[], after[],
+proof, said}` (node the folder; the run's rewrite of its tasks, `before` and `after` whole node
+revisions, [Reactions](#reactions)). A boundary appends an event only while it is not
 already the node's word (`freshRecords` in `lib/boundaries/records.mjs`, [Boundaries](#boundaries)). A
 `judged` event an earlier version wrote, a contention or conflict ruler's, is read by nothing.
 
@@ -4849,9 +4897,11 @@ one read-only call — it writes no file, no lock and no `seq`. The payload:
 `.agentics`, whether or not `repo` is a linked worktree), `effort`, `about`, `seq_max`, `malformed`,
 `folders`, `nodes` and `cost`.
 
-`folders` is every folder that holds a spec, root first, each `{id, title, approval, blocking, spec:
-{path}}`: `title` and `blocking` (its open `blocking` questions) from `parseSpec`, `approval` from
-`approvalState`. `nodes` is every live node, the root’s subtree first and then any node the tree
+`folders` is every folder that holds a spec, root first, each `{id, title, approval, blocking,
+recomposed, spec: {path}}`: `title` and `blocking` (its open `blocking` questions) from `parseSpec`,
+`approval` from `approvalState`, `recomposed` the run's rewrites of its tasks open for veto; a node's
+`files.spec` carries `recomposed`, the seq of the record that wrote it, while the run's rewrite holds
+it. Both are additive and the format stays 4. `nodes` is every live node, the root’s subtree first and then any node the tree
 cannot reach, each `{id, label, parent, kind, author, title, intent, context, rigor, role, expects,
 deps, acceptance, status, event, stage, branch, worktree, commits, live, files, card}`: `label` is
 the node's own label, else the last segment of its id (the effort's name at the root); `author` is
@@ -5753,8 +5803,8 @@ record without `rulings` leaves the next review whole.
 
 ### Planner returns
 
-- **Owner:** the `planner_write` and `planner_settle` schemas in `lib/schemas.mjs`; `planOutcome`
-  and `settleOutcome` in `lib/boundaries/spec.mjs`.
+- **Owner:** the `planner_write`, `planner_settle` and `planner_recompose` schemas in `lib/schemas.mjs`;
+  `planOutcome` and `settleOutcome` in `lib/boundaries/spec.mjs`; `recompositionOf` in `lib/reactions.mjs`.
 - **Restated in:** `roles/planner.md`.
 
 Writing a spec: `{status: written | needs_decision | contract_changed | premise_mismatch |
@@ -5764,6 +5814,10 @@ needs_decision | blocked, dispositions[{finding, outcome: incorporated | discard
 nearest{quote, why_not}, from_answer}]` is a `needs_decision` return's questions, sorted by
 `sortQuestions` ([Items](#items)). Reading the user's answer to its question, in the same session:
 `planner_answer {state: settled | not_settled | different_point, reading, open, questions?}`.
+Rewriting the tasks of a folder the user wrote, in a session of its own: `planner_recompose {status:
+recomposed | needs_decision | blocked, entries[{op: add | replace | drop, name, title?, intent?,
+context?, decisions?, goal?, acceptance?[{text, check}], expects?, reads?, after?, rigor?, role?,
+takes_over?}], proof, text, questions?}` (`recompositionOf` in `lib/reactions.mjs`).
 Answering a leaf's request, in the same session — `needs_context` delivered as its message, any
 other (`decompose`, `unsplittable`, `premise_mismatch`, a verify leaf's
 finding, a ruler's question) as a brief of its own — the spec edited and the writing return; the
@@ -6016,6 +6070,15 @@ carries the park's question and, where the batch that drifted it kept its record
 range: nothing is bought again, and the node is read when it next opens. A dry run by default,
 `--yes` writes, and a second run finds nothing. It moves no stamp: the rulings, standing rulings and
 briefs of the rulers it replaces are left on disk, read by nothing.
+
+`tools/migrate-respec-parks.mjs`, run once after upgrading to the release where a change of tasks
+under a folder the user wrote is the run's rewrite ([Reactions](#reactions)), releases every
+`needs_respec` park still standing in an effort whose root states a form for every success sentence
+with an `item_closed {by: migration}`, never a `replanned`, and with it the `verify_finding`
+escalation of the verify task a folder's park names: the task runs again and its request goes to the
+rewrite. Under a root with a sentence that states no form the park stays and is listed. Archived
+efforts are read and never written. A dry run by default, `--yes` writes, `--store <dir>` reads a
+store directory and never writes it, and a second run finds only what stays.
 
 `tools/migrate-dial-to-rows.mjs`, run once after upgrading to the release where every tier comes from
 the tier table ([Model tier](#model-tier)), keeps each execution opened at the `low` or `max` dial on

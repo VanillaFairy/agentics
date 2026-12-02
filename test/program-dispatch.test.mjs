@@ -417,15 +417,14 @@ test('a relaunch replays every returned call and runs no step twice', async (t) 
 
 // --- host stops and slots --------------------------------------------------------------------
 
-test("a host stop sleeps waitFor's time, then resumes the call with the cut_off brief", async (t) => {
+test("a host stop sleeps waitFor's time, then hands the runner the call to renew in the thread's next session", async (t) => {
   const output = scoutOut({ hits: [hit('lib/after-the-stop.mjs', 4)] })
   const rig = rigFor(t, { script: { [KEY]: [{ status: 'stopped', cause: 'usage_limit', until: UNTIL }, { output }] } })
   const r = await dispatch(rig.ctx, spec())
   assert.deepEqual(rig.sleeps, [waitFor({ until: UNTIL, attempt: 0, now: rig.ctx.now() })])
   assert.equal(rig.calls.length, 2)
   assert.equal(rig.calls[1].dispatch, rig.calls[0].dispatch)
-  assert.equal(rig.calls[1].resume, true)
-  assert.equal(rig.calls[1].brief, CUT_OFF())
+  assert.equal(rig.calls[1].renewFor, 'host_stop')
   assert.equal(r.status, 'returned')
   assert.deepEqual(r.output, output)
 })

@@ -4161,10 +4161,11 @@ consumes changed (`shownOf`). It rules each leaf:
   the changed files and the return to give if the premise fails. No replan and no park.
 
 Code counts how many listed files the read saw. A file is seen when the read's session opened it
-with Read, or when the brief carried its whole text: created under the marks, its diff uncut, and its
-blob at the head the one that diff made (`handedOf` in `lib/reach.mjs`). Then the brief's copy is the
-file, and no Read is owed. The diff of a file that was there before is not the file: it shows the
-lines that moved, not the text around them the entry relies on, so being shown it is not looking.
+with Read, or when the brief carried its whole text: shown only as created under the marks, its diff
+uncut (`handedOf` in `lib/reach.mjs`). Then the brief's copy is the file as the landings left it,
+which a Read in the leaf's tree may not even hold (a moved base is not in it), and no Read is owed.
+The diff of a file that was there before is not the file: it shows the lines that moved, not the
+text around them the entry relies on, so being shown it is not looking.
 A read that saw none of the changed files its entry names, or left the leaf out, is `not_read`
 whatever it returned, and the producer is told to check as for `cannot_tell`. Each read is a `read`
 event: its state, what it named, `listed`, `seen`, its `key` (the paths it was shown or opened, with

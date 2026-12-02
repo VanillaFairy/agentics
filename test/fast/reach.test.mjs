@@ -87,15 +87,14 @@ test('a read that saw none of the changed files its entry names, or left the nod
   assert.equal(readState({ state: 'unaffected' }, [], []), 'not_read')
 })
 
-test('a read is handed whole only a file its brief shows as created, uncut, and as it stands at head', () => {
+test('a read is handed whole only a file its brief shows only as created, and uncut', () => {
   const made = ['diff --git a/src/n.mjs b/src/n.mjs', 'new file mode 100644', 'index 0000000..abc1234', '--- /dev/null', '+++ b/src/n.mjs',
     '@@ -0,0 +1,2 @@', '+one', '+two'].join('\n')
   const moved = ['diff --git a/src/m.mjs b/src/m.mjs', 'index 1111111..2222222 100644', '--- a/src/m.mjs', '+++ b/src/m.mjs',
     '@@ -1 +1 @@', '-old', '+new'].join('\n')
-  const atHead = new Map([['src/n.mjs', 'abc1234' + '0'.repeat(33)], ['src/m.mjs', '2222222' + '0'.repeat(33)]])
-  assert.deepEqual(handedOf(made + '\n' + moved + '\n', atHead), ['src/n.mjs'], 'a changed file shows its hunks, not its text')
-  assert.deepEqual(handedOf(made.split('\n').slice(0, -1).join('\n'), atHead), [], 'cut to fit the brief')
-  assert.deepEqual(handedOf(made, new Map([['src/n.mjs', 'def5678']])), [], 'changed again since')
+  assert.deepEqual(handedOf(made + '\n' + moved + '\n'), ['src/n.mjs'], 'a changed file shows its hunks, not its text')
+  assert.deepEqual(handedOf(made.split('\n').slice(0, -1).join('\n')), [], 'cut to fit the brief')
+  assert.deepEqual(handedOf(made + '\n' + moved.replaceAll('m.mjs', 'n.mjs')), [], 'changed again by a later landing')
 })
 
 test('the lines a unit carries: shared paths, its read with what it saw, and marks no read covers', () => {

@@ -876,8 +876,9 @@ the runner alone.
 ### Briefs and returns
 
 A leaf's producers are briefed by code (`leafBrief` in `lib/brief.mjs`) with their thread's brief,
-its evidence derived in a child the program awaits (`briefEvidence`), since every anchor check
-runs git; within one check each git answer (a diff, a rename, a query) is asked once however many
+its evidence derived on the offload worker (`briefEvidence`), since every anchor check
+runs git; within one check, recording or re-judge each git answer (a commit's diff, its renames
+over the whole tree, a query, which paths HEAD holds unchanged) is asked once however many items and
 spans name it, and a commit's blob once for the worker's life, held by its oid (`blobAt` in `lib/offload.mjs`),
 in the sections `Task`, `Acceptance criteria`, `Decisions realised`, `Expected files and reads`,
 `Evidence`, `Gotchas`, `Measures`, `Commands`, `Worktree` and `Repository guidance`: the node, the

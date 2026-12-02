@@ -381,6 +381,30 @@ test('an untracked file and a staged edit are anchored at a snapshot of their te
     ['snapshot:' + hashSpec(untracked), 'snapshot:' + hashSpec(staged)])
 })
 
+test('one batch anchors each span as recording it alone would: clean files at HEAD, edited and untracked ones at snapshots', () => {
+  const files = { 'src/a.js': numbered(30), 'src/b.js': numbered(30, 'bee'), 'src/c.js': numbered(30, 'sea') }
+  const edited = numbered(30, 'bee').replace('bee 3\n', 'bee three\n')
+  const untracked = numbered(12, 'new')
+  const items = [
+    fresh({ claim: 'clean', spans: [{ path: 'src/a.js', start: 1, end: 2, at: '' }] }),
+    fresh({ claim: 'edited', spans: [{ path: 'src/b.js', start: 1, end: 2, at: '' }, { path: 'src/c.js', start: 1, end: 2, at: '' }] }),
+    fresh({ claim: 'untracked', spans: [{ path: 'src/u.js', start: 1, end: 2, at: '' }] }),
+  ]
+  const world = () => {
+    const repo = gitRepo(files)
+    put(repo, { 'src/b.js': edited, 'src/u.js': untracked })
+    return repo
+  }
+  const anchors = (repo) => storedLines(repo).map((l) => l.item.spans.map((s) => s.at))
+  const batched = world()
+  assert.equal(recordItems(batched, RETURN, items, { now: NOW }).ok, true)
+  const alone = world()
+  for (const it of items) assert.equal(recordItems(alone, RETURN, [it], { now: NOW }).ok, true)
+  const head = git(batched, 'rev-parse', 'HEAD')
+  assert.deepEqual(anchors(batched), [[head], ['snapshot:' + hashSpec(edited), head], ['snapshot:' + hashSpec(untracked)]])
+  assert.deepEqual(anchors(alone).map((a) => a.map((at) => (at === git(alone, 'rev-parse', 'HEAD') ? head : at))), anchors(batched))
+})
+
 test('a CRLF working copy of an LF commit under core.autocrlf reads as unchanged, so it anchors at HEAD', () => {
   const repo = gitRepo()
   git(repo, 'config', 'core.autocrlf', 'true')

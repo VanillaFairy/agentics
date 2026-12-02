@@ -13,7 +13,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { hunksOf, liveItems, mapSpan, snapshotSpec } from '../lib/evidence.mjs'
+import { checkAnchors, hunksOf, liveItems, mapSpan, snapshotSpec } from '../lib/evidence.mjs'
 import {
   commit, git, gitRepo, lines, record, span, spanFixture, specFixture, stateOf, text, withLine, write,
 } from './harness/evidence-fixture.mjs'
@@ -123,6 +123,28 @@ test('a committed rename plus an edit outside the span stands', () => {
   write(repo, 'src/b.js', text(withLine(lines(30), 25, 'line twenty-five')))
   commit(repo)
   assert.equal(stateOf(repo, id).state, 'standing')
+})
+
+test('one check of spans at one commit reads each as a check of it alone: renamed, deleted, edited and untouched', () => {
+  const repo = gitRepo({
+    'src/a.js': text(lines(30, 'alpha')), 'src/c.js': text(lines(30, 'gamma')),
+    'src/d.js': text(lines(30, 'delta')), 'src/e.js': text(lines(30, 'epsilon')),
+  })
+  const ids = ['src/a.js', 'src/c.js', 'src/d.js', 'src/e.js'].map((p) => record(repo, span(p, 10, 14)))
+  git(repo, 'mv', 'src/a.js', 'src/b.js')
+  git(repo, 'rm', '-q', 'src/d.js')
+  const moved = withLine(lines(30, 'alpha'), 12, 'alpha twelve')
+  write(repo, 'src/b.js', text(moved))
+  commit(repo)
+  write(repo, 'src/c.js', text(withLine(lines(30, 'gamma'), 11, 'gamma eleven')))
+  write(repo, 'src/e.js', text(withLine(lines(30, 'epsilon'), 25, 'epsilon twenty-five')))
+
+  const together = checkAnchors(repo, ids)
+  assert.deepEqual(together, ids.map((id) => stateOf(repo, id)))
+  assert.deepEqual(together.map((s) => s.state), ['suspect', 'suspect', 'suspect', 'standing'])
+  assert.deepEqual(together.slice(0, 3).map((s) => s.changed[0].now), [
+    moved.slice(9, 14).join('\n'), withLine(lines(30, 'gamma'), 11, 'gamma eleven').slice(9, 14).join('\n'), '',
+  ])
 })
 
 test('a rename below git\'s similarity threshold is suspect', () => {

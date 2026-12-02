@@ -4510,7 +4510,14 @@ paths}`, the latest `checkout_changed` record among the node's calls, else null.
 unmeasured, by_model, per_leaf, per_folder}`, each entry of `by_model` (per model), `per_leaf` and
 `per_folder` (a folder's calls and every call below it) `{dispatches, tokens, usd, unmeasured}`.
 `usd` is the host's own figure, and a call with no `returned` counts as unmeasured once its run is
-not live. A snapshot asks each execution once whether its run is live and reads its records once, so
+not live. Two more fields hold what the executions' own logs do not: `programs {dispatches, tokens,
+usd, unmeasured, by_program}`, the calls of every run a session started for the effort outside an
+execution (a rule, a survey, a probe: each run whose `run.json` names the effort in `scope`); and
+`session {sessions, turns, tokens}`, what the driving sessions spent on it, or null when no run
+recorded one. A run records `session_read` when it starts and when it ends: what the session that
+started it has spent so far by its transcript (`sessionUsage` in `lib/host.mjs`), and per session
+the report takes its latest snapshot less its earliest (`sessionSpend`). The host's transcript
+holds tokens and no dollars, so the session's line is tokens. A snapshot asks each execution once whether its run is live and reads its records once, so
 its `cost` and every node's `live` read the same answer.
 
 `node lib/status.mjs node --repo <r> --effort <e> --node <id> [--json]` prints one entry of
@@ -4791,7 +4798,7 @@ usage, context, opened, cost_total, cost_usd, denials[]}`, a `cut_off` caused `o
 `process_gone`; `host_stop {dispatch, cause,
 until, said?}`; `checkout_changed {dispatch, paths[]}`; `thread_renewed {thread, gen, why}`; `tool_used
 {dispatch, thread, tool, input}`, one per host `WebSearch` call as the call streams; `message
-{thread, from, msg, payload, round}`; `step {key, value}`, a side effect the program journaled; `fault {node, channel, detail}` with `node` empty; and `ended {result: {status: done | failed | launch_failed, file, complete}}`. No
+{thread, from, msg, payload, round}`; `step {key, value}`, a side effect the program journaled; `session_read {session, turns, tokens}`, what the session that started the run has spent so far, `tokens` per model `{input, output, cache_read, cache_creation}`; `fault {node, channel, detail}` with `node` empty; and `ended {result: {status: done | failed | launch_failed, file, complete}}`. No
 field of a record is named `kind`: the log's port sets it, so a call's failure or stop class is its
 `cause`.
 

@@ -21,7 +21,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { append, seqMax } from '../lib/ledger.mjs'
+import { append, appendRun, seqMax } from '../lib/ledger.mjs'
 import { canonical, fnv1a } from '../lib/plan-digest.mjs'
 import { checkpointOf, costOf, efforts, renderTodos, snapshotOf, spendOf, todosOf } from '../lib/status.mjs'
 import { effortDir, effortStateDir, executionDir, executionRunId, posix, returnPath, runJsonPath, specPath, writeJson } from '../lib/store.mjs'
@@ -483,4 +483,41 @@ test('the status CLI refuses a value that is not a handle, and a flag it does no
   assert.deepEqual(refusal('watch', '--repo', '.', '--run', 'e1.2026\n'), [1, 'args_unreadable'])
   assert.deepEqual(refusal('list', '--repo', '.\n'), [1, 'args_unreadable'])
   assert.deepEqual(refusal('list', '--repo', '.', '--verbose', 'x'), [1, 'unknown_flag'])
+})
+
+// ------------------------------------------------------------------ cost outside an execution's own log
+
+/** A run a session started for effort `effort` (a rule, a survey), with one returned call. */
+function programRun(repo, run, program, effort, usd) {
+  mkdirSync(join(repo, '.agentics', '.state', 'runs', run), { recursive: true })
+  writeJson(runJsonPath(repo, run), { run, program, scope: { effort }, session: 's' })
+  appendRun(repo, run, [
+    { kind: 'dispatched', dispatch: 'p1', node: '.', role: 'ruler', round: 1, model: 'opus' },
+    { kind: 'returned', dispatch: 'p1', session: 's', status: 'returned', usage: usage(10, 5), cost_usd: usd },
+  ])
+}
+
+test('cost counts the runs a session started for the effort, apart from its executions and by program', () => {
+  const repo = effortWith([composite('.'), leaf('x')])
+  call(repo, X1, 'x', 'sonnet', { usage: usage(30, 10), cost_usd: 1 })
+  programRun(repo, '20260101-000001-rule', 'rule', E, 0.5)
+  programRun(repo, '20260101-000002-rule', 'rule', E, 0.25)
+  programRun(repo, '20260101-000003-survey', 'survey', E, 2)
+  programRun(repo, '20260101-000004-rule', 'rule', 'another-effort', 9)
+  const c = costOf(repo, E)
+  assert.equal(c.usd, 1, 'the executions\' own total is unchanged')
+  assert.deepEqual([c.programs.dispatches, c.programs.usd], [3, 2.75])
+  assert.deepEqual([c.programs.by_program.rule.usd, c.programs.by_program.survey.usd], [0.75, 2])
+})
+
+test('cost reads what the driving sessions spent between their first and last snapshot of the effort', () => {
+  const repo = effortWith([composite('.'), leaf('x')])
+  const snap = (turns, input) => ({ kind: 'session_read', session: 'S1', turns, tokens: { opus: { input, output: turns, cache_read: 0, cache_creation: 0 } } })
+  append(repo, E, 'state:' + X1, snap(40, 4000))
+  append(repo, E, 'state:' + X1, snap(10, 1000))
+  append(repo, E, 'state:' + X1, snap(25, 2500))
+  append(repo, E, 'state:' + X1, { kind: 'session_read', session: 'S2', turns: 7, tokens: { opus: { input: 70, output: 7, cache_read: 0, cache_creation: 0 } } })
+  const c = costOf(repo, E)
+  assert.deepEqual(c.session, { sessions: 2, turns: 30, tokens: { opus: { input: 3000, output: 30, cache_read: 0, cache_creation: 0 } } })
+  assert.equal(costOf(effortWith([composite('.')]), E).session, null, 'no snapshot is unmeasured, never zero')
 })

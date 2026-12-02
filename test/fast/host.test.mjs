@@ -11,7 +11,7 @@ import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import {
-  actorOf, answerOf, answerTo, answersIn, confirmAct, projectsDir, resolveCli, runProcess, sessionExists, terminalAct, terminalAnswer, transcriptOf,
+  actorOf, answerOf, answerTo, answersIn, confirmAct, projectsDir, resolveCli, runProcess, sessionExists, terminalAct, terminalAnswer, transcriptOf, usageOf,
   verifyAnswer,
 } from '../../lib/host.mjs'
 
@@ -398,4 +398,18 @@ test('runProcess is true only for a node process running a run.mjs', () => {
   assert.equal(runProcess(7, as('chrome.exe', 'chrome.exe /p/lib/run.mjs')), false)
   assert.equal(runProcess(7, { list: () => null }), false, 'a pid that is gone')
   assert.equal(runProcess(0, as('node', 'node run.mjs')), false)
+})
+
+// ------------------------------------------------------------------ what a session spent
+
+test('a transcript\'s usage counts each model turn once, at its last line, per model', () => {
+  const line = (id, model, input, output) => JSON.stringify({ type: 'assistant', message: { id, model, usage: { input_tokens: input, output_tokens: output, cache_read_input_tokens: 5, cache_creation_input_tokens: 1 } } })
+  const text = [
+    line('m1', 'opus', 10, 1), line('m1', 'opus', 10, 4), line('m2', 'sonnet', 3, 2), line('m3', 'opus', 20, 6),
+    JSON.stringify({ type: 'user', message: { content: 'hi' } }), 'not json "usage"', '',
+  ].join('\n')
+  assert.deepEqual(usageOf(text), {
+    turns: 3,
+    tokens: { opus: { input: 30, output: 10, cache_read: 10, cache_creation: 2 }, sonnet: { input: 3, output: 2, cache_read: 5, cache_creation: 1 } },
+  })
 })

@@ -572,3 +572,15 @@ test('a consolidation round is held to the breaks it declares and the audit held
   assert.deepEqual(failing({ mutations: [bites, survives] }), ['mutation'])
   assert.deepEqual(failing({ suite: 'not_run', mutations: [bites] }), ['suite'])
 })
+
+// ------------------------------------------------------------------ the majors an approval leaves
+
+test('an approving review keeps the majors that did not block, for the folder to rule', () => {
+  const major = { id: 'M', severity: 'major', claim: 'nothing ends the stage', evidence: 'e', failure_scenario: 'it moves away' }
+  const plain = reviewExit({ yardstick: false, findings: [major, { ...major, id: 'N', severity: 'note' }, { ...major, id: 'R', remedy: 'retire' }] })
+  assert.equal(plain.next, 'approve')
+  assert.deepEqual(plain.majors, [{ id: 'M', claim: major.claim, failure_scenario: major.failure_scenario }])
+  const yardstick = reviewExit({ yardstick: true, findings: [major] })
+  assert.equal(yardstick.next, 'fix')
+  assert.deepEqual(yardstick.majors, [], 'a major that blocks is open, not left')
+})

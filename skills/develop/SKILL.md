@@ -486,7 +486,8 @@ carries that caveat on every finding — say so.
 
 **g. What was built.** `implemented` per task: rigor and role (a `red` task's tests are required to
 fail), rounds, `salvaged` — adopted from an earlier run, not done now; say which; `undiscriminated`
-— no test of it discriminates, its `nets` ruled by the user; say so.
+— no test of it discriminates, its `nets` ruled by the user; say so; `majors` — findings its review
+let merge, handed to its folder's review; name each.
 
 ### Reporting — binding
 

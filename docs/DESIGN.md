@@ -3576,6 +3576,9 @@ the same way, and a fallback is no longer a separate path but the empty prior.
     earlier reviewer's miss counts against it; when the stopping review left only such misses open,
     the retry goes on with that fresh reviewer at the same round, never to a producer round with
     nothing to fix.
+  - A major that does not block is not lost. The review record keeps the round's as `majors`
+    (`reviewExit`), the folder's integration review is handed the ones its leaves were approved
+    with, and the execution's result names them on each leaf.
   - Each finding names its `remedy`: `code` (the default), `tests`, or `retire` — a test that
     should go or merge into another, whatever severity the reviewer gave it never blocking here or
     at integration (`retires` in `lib/verdict.mjs`). The review record keeps a round's `retire`
@@ -3657,7 +3660,9 @@ the same way, and a fallback is no longer a separate path but the empty prior.
   The brief carries what a person did as its own section, "Work agentics did not produce": each
   adopted leaf with its commits, and the commits that belong to no leaf; and "Leaves with no
   discriminating test": each leaf `undiscriminated` names (`lib/verdict.mjs`), its nets and their
-  whys, for the reviewer to judge whether its criterion checks pin the change. It carries "The specs
+  whys, for the reviewer to judge whether its criterion checks pin the change; and "Majors its
+  leaves were approved with" (`majorsUnder`), to judge each against the merged code and report as
+  its own finding where it still holds. It carries "The specs
   of its sub-efforts", the yardstick for what the folder's entry for each child claims: each child
   with a spec of its own as its Intent, Decisions and Plan in a fence, under the absolute path of the
   full spec, which holds its Design and Evidence (`childSpecs` and `specSections`; the store is
@@ -5196,14 +5201,14 @@ directory; `sessions` every session the search's thread ran in; `rounds` each ro
   session's commands, `{setup, build, typecheck, lint, suite, suite_fast, test_one, absent, replace}`, read on a
   resume too, [Gotchas](#gotchas)); `pace` and `base_ref` shape a new execution only. Returns `{effort, root,
   execution, checkpoint {reason, detail, seq}, nodes_n, implemented[{id, rigor, role, rounds,
-  review_rounds, at_integration, salvaged, nets, undiscriminated}], escalations[{id, reason, said}], parked[{id, return,
+  review_rounds, at_integration, salvaged, nets, undiscriminated, majors[{id, claim, failure_scenario}]}], escalations[{id, reason, said}], parked[{id, return,
   said}], faults[{id, channel}], blocked[{blocked_by, leaves_n}], integration{branch, head_sha,
   reviews[{target, said}]}, drift[{node, contract}], cleanup_n, stopped: '' | budget | pause,
   paused, notes, coverage}`: `root` is the folder it ran, `paused` the seq of the session's pause the
   run stopped for (0 when it did not, a `--pause` flag's stop included), `checkpoint` null when none stopped the run, and
   `implemented[].role` the node's role (`none` outside a cycle), `nets` the test files whose
   regression nets stand in its approved measurement and `undiscriminated` whether they leave no file
-  of it to discriminate (`approvedNets`). A preflight refusal returns the
+  of it to discriminate (`approvedNets`), `majors` the findings its approving review let merge. A preflight refusal returns the
   same shape with `error {kind, message}`, `checkpoint` null and the unreached line `preflight
   refused (<kind>): nothing was dispatched`. A stop's text is its `said` dispatch's return, or the
   node's card. `coverage.unreached` names every stopped node and counts the rest.

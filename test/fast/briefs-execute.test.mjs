@@ -401,3 +401,10 @@ test('an existing test a change rewrote outside what it expected is named to its
   }
   assert.ok(!reviewerBrief(review()).includes('## Existing tests rewritten'), 'no section when nothing was rewritten')
 })
+
+test('the integration brief hands over the majors its leaves were approved with', () => {
+  const majors = [{ leaf: 'api/parse', id: 'M1', claim: 'nothing ends the stage', failure_scenario: 'it moves away' }]
+  const text = integrationBrief(integration({ majors }))
+  assert.ok(text.includes('api/parse') && text.includes('M1') && text.includes('nothing ends the stage') && text.includes('it moves away'))
+  assert.ok(!integrationBrief(integration()).includes('approved with'))
+})

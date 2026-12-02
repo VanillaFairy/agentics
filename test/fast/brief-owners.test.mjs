@@ -19,7 +19,7 @@ const BUILDERS = ['lib/brief.mjs', ...['drafts', 'execute', 'investigate', 'prob
  */
 const CODE_OWNED = new Set([
   'The span', "The producer's return", 'The units you rule', 'Rulings that stand', 'Prior blockers', 'Return',
-  'Existing tests rewritten', 'Leaves with no discriminating test', 'What merged since the last review', 'Caveat',
+  'Existing tests rewritten', 'Leaves with no discriminating test', 'Majors its leaves were approved with', 'What merged since the last review', 'Caveat',
   'Work agentics did not produce', "The last review's claims", 'Blockers the last review left open', 'Claims',
   'Entries that run after this folder', 'Measured', 'Change', 'Round ', 'Decisions to realise', 'Your charge',
   'Findings to settle', 'The request', 'Evidence on its ground', 'Established already', 'To establish',

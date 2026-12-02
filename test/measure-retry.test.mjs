@@ -100,7 +100,7 @@ test('the fixed environment passes once the user retries the node', SLOW, async 
 
 // ------------------------------------------------------------------ a leaf's close
 
-/** A verify leaf `v` whose one check passes once `name` is set, opened, and a close of it. */
+/** A verify leaf `v` under the folder the user wrote, whose one check passes once `name` is set, opened, and a close of it: a failure routes to the folder. */
 function verifyLeaf(t, name) {
   const w = leafWorld(t, [root(), lf('v', { rigor: 'verify', expects: [], acceptance: crit('v', check(name)) })])
   const o = open(w, 'v')
@@ -110,21 +110,21 @@ function verifyLeaf(t, name) {
 test("a verify leaf whose environment the user fixed fails again without a retry", SLOW, async (t) => {
   const name = 'AGENTICS_T16_LEAF_UNRETRIED'
   const { w, again } = verifyLeaf(t, name)
-  assert.equal((await again()).decision.next, 'stop')
+  assert.equal((await again()).decision.next, 'route')
   fix(t, name)
   const second = await again()
-  assert.equal(second.decision.next, 'stop', JSON.stringify(second.decision))
+  assert.equal(second.decision.next, 'route', JSON.stringify(second.decision))
   assert.equal(observed(w, 'v').length, 1)
 })
 
 test('a verify leaf whose environment the user fixed passes once the user retries it', SLOW, async (t) => {
   const name = 'AGENTICS_T16_LEAF_RETRIED'
   const { w, again } = verifyLeaf(t, name)
-  assert.equal((await again()).decision.next, 'stop')
+  assert.equal((await again()).decision.next, 'route')
   fix(t, name)
   retry(w.r, LE, 'v', w.stamp)
   const second = await again()
-  assert.notEqual(second.decision.next, 'stop', JSON.stringify(second.decision))
+  assert.notEqual(second.decision.next, 'route', JSON.stringify(second.decision))
   const seen = observed(w, 'v')
   assert.equal(seen.length, 2)
   assert.ok(passed(seen[1]), JSON.stringify(seen[1].checks))

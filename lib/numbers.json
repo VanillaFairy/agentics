@@ -10,6 +10,7 @@
   "rejudge_batch": { "value": 20, "kind": "measured", "count": "none", "note": "the suspect items one survey re-judge takes" },
   "outlier_multiple": { "value": 2, "kind": "measured", "count": "none", "note": "the multiple of its kind's mean past which a unit's spend is an outlier" },
   "brief_estimate": { "value": 12000, "kind": "measured", "count": "none", "note": "the brief size in bytes a leaf's fit assumes before its brief exists" },
+  "raise_at_close": { "value": 3, "kind": "measured", "count": "none", "note": "the failed close on one session at which a leaf's next round is a fresh session one step up, though its failure keys moved" },
   "max_parallel": { "value": 4, "kind": "user", "count": "none", "note": "the worktree slots an execution may hold at once" },
   "max_agents": { "value": 6, "kind": "user", "count": "none", "note": "the agent calls a program run keeps open at once" },
   "reset_just_passed_ms": { "value": 300000, "kind": "measured", "count": "none", "note": "how long past a clock-time reset still reads as that reset" },

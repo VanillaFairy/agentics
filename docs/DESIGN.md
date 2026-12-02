@@ -1262,6 +1262,9 @@ over the effort's calls, `effortCalls` in `lib/run.mjs`).
 A veto, a permission or a park's accept is answered like a question, one of its choices, and `lib/answers.mjs close
 --effort <e> --item <id> --answered <seq>` closes it on that recorded answer (`closeItem`), refusing
 an answer that picks none of its choices (`not_a_choice`) or an item not open (`unknown_item`).
+Under the items, the list shows each unit that is growing ([Reactions](#reactions)) as one line,
+"<unit> growing: n open, $x since launch on this unit": it holds nothing, and it is what the
+user's ceiling is read against.
 
 **A question is sorted by what escapes if the run answers it** (L4). A planner returns each
 question whole (`questions` on `planner_write` and `planner_settle`): the question, each option with
@@ -2185,6 +2188,30 @@ up. The planner returns `needs_decision` or `contract_changed` instead. Replans 
 `replanned` events; nothing is rewritten, and merged work stays. A replan that leaves a leaf exactly
 as it was escalates as `replan_not_converging` rather than sending the same executor back to the
 same wall.
+
+### Reactions
+
+A surprise is the run's to react to wherever no decision of the user's moves, and every reaction
+is priced by the entries it rewrites, never by the folder. The kinds of surprise are a closed table
+of states code reads from the records; [Replanning](#replanning) holds the requests a producer or a
+verify task returns today, and a request under a folder the user wrote still parks `needs_respec`.
+
+**The ladder** a failure climbs is fixed before its first reaction and is the same for every cause.
+Its first two rungs are the raise ([Model tier](#model-tier)): fix rounds on the same session and
+tier, until a close repeats every failure key of the close before or is the `raise_at_close`-th
+failed close on that session (`raiseDue` in `lib/reactions.mjs`; the close keeps the count as
+`failed_run`, an older close reading as one); then one fresh round a step up. A close after a raise,
+a pass or another session's round counts from one.
+
+**Growing.** A unit whose rounds return more findings than the round before answered, twice
+running, is growing (`growingOf`): today a folder's design, its complete review rounds (`reviewed`)
+against what the planner incorporated of the round before (`disposition`). The list shows it with
+the findings its latest round left open and what its design has cost since launch. It holds
+nothing: no number of the plugin's ends a loop (L2).
+
+**Why:** a cause that comes back says the last means did not fit it, not that the goal cannot be
+met; the count of failed closes is a cell of the numbers table, so the ladder's first step moves by
+its record and never by a constant in code.
 
 ---
 
@@ -4117,7 +4144,8 @@ money but never correctness.
 What picks a call's tier, first match wins:
 
 1. **Resumed** — a resumed call keeps its last call's model and effort.
-2. **Raised** — a fix round whose round before cleared none of its blockers is a fresh session one
+2. **Raised** — a fix round whose round before cleared none of its blockers, or that follows the
+   `raise_at_close`-th failed close on one session ([Reactions](#reactions)), is a fresh session one
    step above that round's tier, whatever picked that tier: haiku to sonnet, sonnet to opus at
    medium, else one effort step deeper ([Conversations](#conversations)).
 3. **Named** — a row the user named stands, above its row or below it. The user names rows in the

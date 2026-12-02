@@ -340,8 +340,8 @@ stands: act on each once. Hold each line to `self-improve`'s signals: it decides
   A park that is not yours is a question: ask the user at once. An escalation is a failure, never a
   question: the run already retried it once if it could (4b). A re-spec's approval and compile clears a park; an escalation whose cause is
   dealt with is cleared with `retry` (4b). The running program takes the node up at its next tick.
-- `host_stop <dispatch>: <cause> until <time>`: the host is unavailable; the run waits it out and
-  resumes the call itself. Nothing to do.
+- `host_stop <dispatch>: <cause> until <time>`: the host is unavailable, said once per stretch; the run
+  waits it out and resumes the call itself. Nothing to do; what is open can be answered meanwhile.
 - `fault <channel>: <detail>`: a plugin fault; its node is held for the rest of the run, which goes
   on. Ask nothing: 4b relaunches it once the run ends; one naming a throw goes to `self-improve`.
 - `ended <status>: complete=<bool> result=<file>`: read `result_file` and walk it (step 4).

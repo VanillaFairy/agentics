@@ -1260,7 +1260,8 @@ start racing it sees the run live and is refused `run_live`; it prints `{run, pi
 at once. Once a run's `ended` is on disk, a program that asks (`afterEnded`) is handed its result:
 an execution that stopped for the session's pause (its result's `paused`), which the session
 has cleared since, starts again detached; one the `--pause` flag stopped stays stopped.
-`lib/status.mjs watch --run <run>` prints a line for every `host_stop` and `fault` recorded after
+`lib/status.mjs watch --run <run>` prints a line for every stretch on the host's limit — its first
+`host_stop`, once, until no call is left waiting on one — and every `fault` recorded after
 the `seq` its `--since <seq>` names (a non-negative safe integer; any other is refused), or after it
 began when it is given none (`host_stop <dispatch>: <cause> until <until or ->`, `fault <channel>:
 <detail>`); on an execution's run (`<effort>.<stamp>`) it also prints each `escalated` or `parked`

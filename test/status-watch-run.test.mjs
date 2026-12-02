@@ -38,6 +38,15 @@ test('a host stop after since is a line naming its dispatch, cause and until', (
   assert.deepEqual(runWatchLines([stop(1, '')], 0).lines, ['host_stop scout.r1: rate_limit until -'])
 })
 
+test('a stretch on the host\'s limit is said once, until no call is left waiting on it', () => {
+  const other = { ...stop(2), dispatch: 'scout.r2' }
+  const back = (seq, dispatch) => ({ kind: 'returned', dispatch, status: 'returned', seq })
+  assert.equal(runWatchLines([stop(1), other, stop(3)], 0).lines.length, 1)
+  assert.equal(runWatchLines([stop(1), other, back(3, 'scout.r1'), stop(4)], 0).lines.length, 1, 'a call still waits: the same stretch')
+  assert.equal(runWatchLines([stop(1), back(2, 'scout.r1'), stop(3)], 0).lines.length, 2, 'a stretch that ended and a new one')
+  assert.equal(runWatchLines([stop(1), stop(3)], 2).lines.length, 0, 'a stretch said before since is not said again')
+})
+
 test('a fault after since is a line naming its channel and detail', () => {
   const fault = { kind: 'fault', node: '', channel: 'program', detail: 'TypeError: x is undefined', seq: 4 }
   assert.deepEqual(runWatchLines([fault], 3).lines, ['fault program: TypeError: x is undefined'])

@@ -67,6 +67,14 @@ returns its result and writes no result file itself.
   only the new files its brief carried whole (`handedOf`), so it reads `not_read` on any other named
   file, and keys on what its brief showed alone, so a later landing on a file it opened leaves the
   read standing.
+- The read's thread key (`readUnit`) names the release that voided its last read (`voided` from
+  `marksOwed`). Without it a retry of a `contract_drift` park asks a question equal to the gone
+  read's, and `dispatch` replays the stored `gone` instead of reading again.
+- `planFolder` asks its survey from the folder's title and intent and keys it by `SURVEYED`
+  (`madeAt`), outside the plan's journal window. A field added to the question and not to
+  `SURVEYED` leaves the old survey standing for a changed question.
+- A unit that journals steps sets `voids: stepVoids(…)` on its context (`planFolder` alone does).
+  Without it a retry replays the step that recorded the stop, and the stop comes straight back.
 - The read at open runs only on a new round (`leafOpen`'s `reopened`): a round reopened after a
   kill was read when it first opened, and its `premise_check` is already on its thread.
 

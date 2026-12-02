@@ -42,9 +42,21 @@ programs. `lib/programs/` and `lib/boundaries/` orchestrate over these; skills c
   the effort in `for_effort` or its program's `scopeOf` does (`programRuns`). A survey, probe or
   investigate a skill starts without `--for-effort` is in no effort's cost.
 - `retriesDue` (`items.mjs`) counts the run's own retries as `replanned` events with `by: 'run'`
-  and `item`, the seq of an escalation of the same reason. A retry written without either is never
+  and `stop`, the seq of an escalation of the same reason. A retry written without either is never
   counted, and the run retries that failure on every escalation without end. `NEXT_MEANS` is keyed
   by escalation reason, so renaming a reason sends that failure straight to the user, with no error.
+- A `replanned` names what it voids when written (`releaseRecord`, `VOIDS` in `keys.mjs`), and no
+  reader infers it, so a changed `VOIDS` row reaches only later retries. A stored result's consumer
+  asks `voidedAt` for its own class; one reading `releasedAt` or any `replanned` is renewed by every
+  retry, answer and revision, and buys its result again.
+- `compile.mjs` parks a folder `spec_changed` only for a leaf with work whose `ASKED` fields
+  (`keys.mjs`) moved. A field a leaf's brief comes to be composed from that `ASKED` lacks lets an
+  edit to it reach no built task.
+- An approval outlives a later dispatch on its leaf only when that call is no work (`isWork`,
+  `THREADS` in `keys.mjs`): the read's ruler runs on the leaf after it is approved. A new call made
+  on an approved node needs a `THREADS` row, or it ends the approval and the leaf is built again.
+- A failure item's retry choice carries what it cost last time (`againOf` over `effortCalls`), and
+  `closeItem` matches a choice verbatim: an `itemsOf` caller that passes no calls sees other text.
 - A folder is held to the `SPEC_RULES` its first `approved` or `prepared` line records in `rules`
   (`rulesOf` in `spec.mjs`), and to every rule while it has none. An approval line written without
   `rules` exempts its folder from every spec rule for good.

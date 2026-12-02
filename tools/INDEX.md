@@ -60,6 +60,9 @@ removed in its `finally`.
 - `fast-tier` reads imports only. A `lib/` module that spawns when called is caught at run time by
   `test/fast/harness/no-spawn.mjs`, which `suite.mjs --fast` preloads; a bare `node --test` over
   `test/fast/` skips that check.
+- A migration keeps its own copy of a table it applies (`VOIDS` in `migrate-to-3.mjs`), frozen at
+  what the old records meant. That copy is not drift to fix: importing `lib/keys.mjs`'s table would
+  give old records a meaning they never had, such as a read voided by a drift park's old retry.
 
 ## DEPENDENCIES
 

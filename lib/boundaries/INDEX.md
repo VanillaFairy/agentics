@@ -37,7 +37,7 @@ put back where it started.
 ## INVARIANTS & GOTCHAS
 
 - A node's first fault in a run is taken up again by that run; from its second, `heldOf` holds the
-  node until the next run. The count reads the fault records, which no retry clears.
+  node until the next run. The count reads the fault records, which no retry releases.
 - `freshRecords` takes an `item` as standing while an open item of the same node, kind and opener
   exists. A second veto list of chosen details from one folder's planner is therefore dropped until
   the first is closed; its `chosen` message is still sent.

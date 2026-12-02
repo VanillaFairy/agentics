@@ -33,7 +33,7 @@ an `ok` key. Read the CLI's own main block before relying on its exit code.
   (`lib/tiers.mjs`), its schemas in `lib/schemas.mjs`, a `tools/budgets.json` line, its pin in `test/fast/role-allowlists.test.mjs`,
   and a program that dispatches it.
 - **Program.** `lib/programs/<name>.mjs` exporting `<name>(ctx, args)`, `ARGS` and `scopeOf`
-  (`homeOf` and `attachedOnly` when it needs them), its result built in a `resultOf` with a coverage
+  (`homeOf` when it needs one), its result built in a `resultOf` with a coverage
   block; its name in `PROGRAM_NAMES` (`lib/run.mjs`); its prompts in `lib/briefs/`.
 - **Record kind.** Its routing through `EVENT_KINDS` or `JOURNAL_KINDS` in `lib/ledger.mjs`; a
   `stands` case in `freshRecords` (`lib/boundaries/records.mjs`) if a boundary decides it; a writer

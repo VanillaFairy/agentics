@@ -41,6 +41,16 @@ programs. `lib/programs/` and `lib/boundaries/` orchestrate over these; skills c
 - `status.mjs`'s `costOf` counts a session-started run under `programs` when its `run.json` names
   the effort in `for_effort` or its program's `scopeOf` does (`programRuns`). A survey, probe or
   investigate a skill starts without `--for-effort` is in no effort's cost.
+- `retriesDue` (`items.mjs`) counts the run's own retries as `replanned` events with `by: 'run'`
+  and `item`, the seq of an escalation of the same reason. A retry written without either is never
+  counted, and the run retries that failure on every escalation without end. `NEXT_MEANS` is keyed
+  by escalation reason, so renaming a reason sends that failure straight to the user, with no error.
+- A folder is held to the `SPEC_RULES` its first `approved` or `prepared` line records in `rules`
+  (`rulesOf` in `spec.mjs`), and to every rule while it has none. An approval line written without
+  `rules` exempts its folder from every spec rule for good.
+- `goalOf` numbers the root's success sentences by position; the spec carries no id. Inserting or
+  reordering one renumbers every later `G<n>`, and each entry's `goal:` and each recorded `goal`
+  line then silently names a different sentence.
 
 ## CONCURRENCY MODEL
 

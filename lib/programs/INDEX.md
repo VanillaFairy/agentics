@@ -51,6 +51,9 @@ returns its result and writes no result file itself.
   or the user's `args`, writing a hold, a failure or a skip there (`loop-exits`). A loop that needs
   a judgment to stop asks a ruler through `askAfter` in `converge.mjs`; a leaf's loop asks through
   `rulingDue` there.
+- A unit outcome that may mint no record (a wait, a hold already standing) must be in `QUIET`
+  (`execute.mjs`); any other outcome that mints nothing is recorded as a plugin fault
+  (`settledIdle`). A new outcome returned from `execute/` adds its row there.
 - `recordOnce` records a message once per node, thread, round and `msg`, so a second message of the
   same kind in one round is silently the first; it needs a new round.
 - `reviewUnit` (`execute/integrate.mjs`) names a child's criterion unit `criterion:<leaf>#<n>`, and

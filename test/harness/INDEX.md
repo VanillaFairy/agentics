@@ -10,8 +10,8 @@ nothing in `test/fast/` may import from `test/` outside it (`fast-tier` lint).
 ## KEY ABSTRACTIONS
 
 - `scripted-runner.mjs` is the real `runAgent` over a scripted CLI keyed by `role|node|thread`. Each
-  CLI start plays the next step, so a schema retry, a `more` part, a renewal or a resume after a host
-  stop each need a step of their own; a missing one throws "the script has no start". It runs with
+  CLI start plays the next step, so a schema retry, a `more` part, a resume or a renewal (the call
+  after a host stop's wait is one) each need a step of their own; a missing one throws "the script has no start". It runs with
   no checkout watch and no live process, so `checkout`, `watch_failed`, `checkout_changed` and
   `orphan_ended` never occur under it.
 - A passing program test proves orchestration (records, stored returns, replays, messages), never
@@ -22,6 +22,8 @@ nothing in `test/fast/` may import from `test/` outside it (`fast-tier` lint).
   back from disk.
 - `fake-claude.mjs` stands in for `claude.exe` and counts its calls in `<scenario>.n` beside the
   scenario file, so each test needs a fresh scenario file.
+- A spec a rig writes is held to every rule in `SPEC_RULES` (`rulesOf` in `lib/spec.mjs`): each
+  decision's why opens with its source (`rule R1: …`), or the spec check refuses it.
 - `seed-tree.mjs` writes nodes `by: 'compile'` with each `defines` admitted against itself. Use it
   only where the decision guard is not under test.
 - `dead-pid.mjs` exists because an exited child's pid is no proof of death: the OS recycles it.

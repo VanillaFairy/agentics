@@ -16,8 +16,10 @@ user's gates; programs and lib CLIs own everything else. This index lives in `do
   `--b64`, no heredoc, no `printf`, no pipe into `node`. Data goes in a file the session writes with
   Write and names with a `-file` flag; free text goes in a `text` flag of one line. At run time
   `handleArgs` refuses anything else, so a command the lint misses still fails.
-- A program that takes the user's word at the console (`attachedOnly`, such as `rule
-  --user-approved`) refuses `--detach`, so the skill runs it attached.
+- `boundary.mjs ceiling` and `answers.mjs typed` and `delegate` keep a sentence only when a message
+  the user typed in this session holds it word for word (`typedBy` reads the transcript), so pass
+  their words, never a paraphrase. `answers.mjs close` matches the answer to an item's choices as
+  exact text, so ask with the choices `status.mjs items` prints.
 - Running a program's command again resumes its stopped run only with the same arguments; a changed
   argument starts a fresh run that re-buys its dispatches.
 - `search-for-existing-solutions-before-building` is `user-invocable: false`, because only `design`
@@ -33,7 +35,7 @@ user's gates; programs and lib CLIs own everything else. This index lives in `do
 ## DEPENDENCIES
 
 - lib — skills shell out to its CLIs (`status`, `approval`, `next`, `effort`, `evidence`,
-  `boundary`, `spec`, `render`, `compile`) and to `run.mjs`; a flag or printed-shape change edits
+  `boundary`, `answers`, `spec`, `render`, `compile`, `atomicity`) and to `run.mjs`; a flag or printed-shape change edits
   every skill that names the CLI. `boundary land` and `boundary adopt --action act` run only behind the session's gate (L4).
 - lib/programs — a result field a skill reads is a contract (`docs/DESIGN.md#data-contracts`).
 - roles, docs/DESIGN.md — shared verbatim contracts, chiefly `vocabulary`.

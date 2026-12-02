@@ -18,6 +18,11 @@ into it (P2).
 - `lib/brief.mjs`, outside this folder, is the one brief that reads disk: a leaf round's thread
   brief. Its section digests (`brief_parts`) are what send `brief_changed` to a resumed leaf
   thread, so any change to its output reaches every leaf thread resumed across the change.
+- A `## ` heading is owned by its exact text in `OWNERS` (`size.mjs`). A heading added or renamed
+  without its row is code's, so an oversized one is refused as its builder's defect instead of
+  being named to the user or planner who could cut it.
+- The root review's brief (`integrationBrief`) asks for claims led by `G<n>:`, the prefix
+  `claimState` in `lib/goal.mjs` reads. Change one side and every claim sentence reads `not run`.
 - A field a brief asks a role to return must exist in that role's schema (`lib/schemas.mjs`) and be
   read somewhere, or `liveness` fails.
 

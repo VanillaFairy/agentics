@@ -38,6 +38,9 @@ put back where it started.
 
 - A node's first fault in a run is taken up again by that run; from its second, `heldOf` holds the
   node until the next run. The count reads the fault records, which no retry clears.
+- `freshRecords` takes an `item` as standing while an open item of the same node, kind and opener
+  exists. A second veto list of chosen details from one folder's planner is therefore dropped until
+  the first is closed; its `chosen` message is still sent.
 - `driftOf` in `merge.mjs` finds contract drift only on the batch that landed it. That is why
   `faultRecords` adds the `contract_drift` park while a drift ruling stands unanswered: a fault
   alone would let the next run take the node up on a moved contract.

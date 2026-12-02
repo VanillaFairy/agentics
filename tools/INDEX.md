@@ -56,6 +56,6 @@ removed in its `finally`.
 
 ## DEPENDENCIES
 
-- lib — `role-frontmatter` takes `ROLE_NAMES`, the tier tables and `SCHEMAS` from `lib/roles.mjs` and
+- lib — `role-frontmatter` takes `ROLE_NAMES`, `ROLE_KINDS` and `SCHEMAS` from `lib/roles.mjs` and
   `lib/schemas.mjs` rather than keeping lists of its own.
 - roles, skills, lib/programs, lib/boundaries, test — what the rules judge.

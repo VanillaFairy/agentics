@@ -842,8 +842,8 @@ cannot classify ends the call failed (`host_error`), a `host_error` fault.
 ### Roles
 
 Every agent is one of these roles. A role is a file in `roles/`: frontmatter (`kind`, `tools`,
-`commands`, the names of the return schemas it may be dispatched with, a default tier) and a body
-that is its system prompt. A dispatch names one of its role's schemas, and `dispatch` refuses one
+`commands`, the names of the return schemas it may be dispatched with) and a body that is its system
+prompt; its tier is its row in the tier table ([Model tier](#model-tier)). A dispatch names one of its role's schemas, and `dispatch` refuses one
 the role does not list. The `role-frontmatter` lint rule judges the frontmatter when a role file is
 committed; `lib/roles.mjs` refuses a bad one when a dispatch loads it.
 
@@ -2763,8 +2763,8 @@ stored:
    each changed anchor's old and new text in its prompt; twenty whose prompt is past what the analyst may read are halved until each call's fits ([The agent runner](#the-agent-runner)). It returns a ruling per id, and
    `recordRulings` records one per id it was handed: an id with no ruling, or one off the ladder, is
    `unsure`. `holds` re-anchors the item where the text now is; `fails` and `unsure` make it
-   **stale**, because an unsure check is never a pass. This is the stated exception to the
-   intelligence tier: the question is narrow, and any doubt makes the item stale, never standing, so
+   **stale**, because an unsure check is never a pass. Its row, `analyst/rejudge`, is the cheapest
+   tier ([Model tier](#model-tier)): the question is narrow, and any doubt makes the item stale, never standing, so
    being too cheap can cost money but never correctness. Whether text changed is always the diff's call;
    the model rules only on whether the change matters.
 3. **Narrowed re-survey.** The survey offers the stale items' topics to its planner, which searches
@@ -3075,7 +3075,7 @@ attached).
 
 | boundary | steps |
 |---|---|
-| **preflight** | refuse what cannot run — a git older than 2.38 (`git_too_old`, `GIT_MIN` in `lib/store.mjs`: the series check reads `merge-tree --write-tree` and `log --remerge-diff`, [Role rules](#role-rules)), an effort it cannot read (`unreadable`), a folder that is no node (`no_such_node`), an effort root that is a leaf (`root_is_leaf`), a landed effort (`landed`), an execution whose envelope names another root (`wrong_root`), a store whose stamp is not this version (`store_version`, [Store stamp](#store-stamp)), and, writing a new envelope, a `base_ref` that names no commit (`no_base`) or a `commands_file` that is not readable JSON (`commands_unreadable`, on a resumed execution too) — writing nothing; adopt or write the envelope (`execution.json`: base, dial, pace, and the commands the session wrote to `commands_file`); write the session's commands as command gotchas ([Gotchas](#gotchas)) — refusing `commands_unwritable`, naming each command the gotcha store refused, once the envelope is written, so a run again writes only what is missing, and on a resumed execution the commands file handed to it, recording each command its `replace` corrects as `command-replaced`; read every integration branch in scope for commits no record accounts for ([Outside work](#outside-work)), refusing `unreadable_branch` when git cannot read one; traceability; stop at `integration_lost` ([Outside work](#outside-work)) and then at `outside_work` before every other checkpoint, and never confirm past either, and then at a checkpoint not confirmed past ([Resume and checkpoints](#resume-and-checkpoints)), its lists (the overlapping executions, the gaps, the branches with their unaccounted commits) on its state line, for the session to read with `lib/status.mjs checkpoint`; on a resumed execution with no checkpoint, check whether the base moved under its leaves and write the ruler's brief and its record, and, with no checkpoint, write the brief on the drift of adopted records no ruling covers yet ([Landing and drift](#landing-and-drift)); free this execution's slots, its dead worktrees and merged leaves' worktrees (clean ones only — a dirty one is reported, never forced) |
+| **preflight** | refuse what cannot run — a git older than 2.38 (`git_too_old`, `GIT_MIN` in `lib/store.mjs`: the series check reads `merge-tree --write-tree` and `log --remerge-diff`, [Role rules](#role-rules)), an effort it cannot read (`unreadable`), a folder that is no node (`no_such_node`), an effort root that is a leaf (`root_is_leaf`), a landed effort (`landed`), an execution whose envelope names another root (`wrong_root`), a store whose stamp is not this version (`store_version`, [Store stamp](#store-stamp)), and, writing a new envelope, a `base_ref` that names no commit (`no_base`) or a `commands_file` that is not readable JSON (`commands_unreadable`, on a resumed execution too) — writing nothing; adopt or write the envelope (`execution.json`: base, pace, and the commands the session wrote to `commands_file`); write the session's commands as command gotchas ([Gotchas](#gotchas)) — refusing `commands_unwritable`, naming each command the gotcha store refused, once the envelope is written, so a run again writes only what is missing, and on a resumed execution the commands file handed to it, recording each command its `replace` corrects as `command-replaced`; read every integration branch in scope for commits no record accounts for ([Outside work](#outside-work)), refusing `unreadable_branch` when git cannot read one; traceability; stop at `integration_lost` ([Outside work](#outside-work)) and then at `outside_work` before every other checkpoint, and never confirm past either, and then at a checkpoint not confirmed past ([Resume and checkpoints](#resume-and-checkpoints)), its lists (the overlapping executions, the gaps, the branches with their unaccounted commits) on its state line, for the session to read with `lib/status.mjs checkpoint`; on a resumed execution with no checkpoint, check whether the base moved under its leaves and write the ruler's brief and its record, and, with no checkpoint, write the brief on the drift of adopted records no ruling covers yet ([Landing and drift](#landing-and-drift)); free this execution's slots, its dead worktrees and merged leaves' worktrees (clean ones only — a dirty one is reported, never forced) |
 | **schedule** | compute what to launch from the records (`lib/schedule.mjs`, see [Scheduling](#scheduling)); park a folder the user writes that has nothing planned (`needs_design`); approve a leaf the resume ladder finds measured green, with no review loop of its own and no approval standing; what a pass records is recorded and the launch computed again, until a pass records nothing |
 | **leaf-open** | acquire a slot, asked once (`no_slot` goes back to the program, which waits); ensure the parent's integration branch (lazily, refreshed from its own parent, each branch of the chain under its own lock in turn) and cut or attach the leaf's branch and worktree, brought up to that parent's head, a cycle member's to its predecessor's whenever that moved ([Integration branches](#integration-branches)) — a round a `rebase` message waits for leaves a conflicting refresh in the worktree for its producer, and an open run again takes that merge in progress as its own ([The judge](#the-judge)); compute the round — the round of a dispatch this execution started and never got back, else one past the latest; only a producer's or an auditor's dispatch is a round — a leaf that expects a file under a folder the host keeps every agent from writing (`HOST_PROTECTED` in `lib/permissions.mjs`: `.claude/`) escalates `session_write` before any producer round while its branch lacks one, naming the files, the branch and the worktree, and once the session committed every such file and retried, a leaf that expects nothing else opens with no role and is measured as it stands; its role from the records, its thread (resumed, fresh, or fresh on a raise, [Conversations](#conversations)), its tier and its permissions from its role ([Role rules](#role-rules)); build its thread brief; for a producer's round, prepare the worktree by the established `setup` ([Gotchas](#gotchas)), escalating the leaf on a `setup_failed` or `setup_dirtied`; record `retried` when the round resumes a thread after the user's `retry` cleared the leaf's stop, `notes` when the round starts a thread this execution never dispatched, and `predecessor_moved` when a cycle member's predecessor, approved again at another head since the member's latest round, was merged into its branch ([Conversations](#conversations)); a refusal escalates `open_refused` |
 | **leaf-close** | first put right what a verify cut off in the worktree left ([Verification](#verification)); read the producer's stored return — a round closed again with no `dispatch`, over the work a retry measures first, has none to read and is measured as no producer's ([Resume and checkpoints](#resume-and-checkpoints)); none, or a producer's with no string `status`, holds the leaf on a `role` fault, and an auditor's, which carries no status, reads as `done`: a park, an escalation, a request for the planner (or the `needs_respec` park of a folder the user writes), a `needs_tests` or a `declined` for another session is recorded and routed without measuring, and so is a return naming what it could not read (`unread`), but a path its `dispatched` line's `deny_read` holds, escalated `unread_reference` ([Producer returns](#producer-returns)); otherwise, a round that returned no commits included: measure nothing while a rebase merge the round opened is unconcluded (a `failures` message, `source: the rebase`, naming the unmerged paths; at a head the leaf was sent back at already, the rebase's among them, it escalates `merge_conflict`); commit a shell-less author's files its role may write (`authored`) (a close cut off after that commit finds it in git and journals it), and put every other uncommitted file back to the head; journal the series as `series-done`, from git, when the producer declared it done; measure by rigor — build, typecheck, its own tests, discriminator, declared mutations and named checks; write and delete the gotchas it returned, never a command one; compute the close decision and record it — the approval, the escalation, the next round's message (`failures`, `surviving_mutations`, `tests_ready`), a verify leaf's finding (the `needs_respec` park of a folder the user writes beside the leaf's escalation; under a planner's folder the finding is the route and the leaf is not escalated, [Replanning](#replanning)), every send-back through the loop guard (`sendBack` in `lib/boundaries/loop-guard.mjs`, [L2](#l2--states-end-work-counts-dont)): `fix_without_commits`, carrying the measured failures, when the round returned a head the leaf was already sent back at, unmoved — a test round's redeclared mutations count as moving it — and it still fails, `verify_not_converging` when the failures repeat the last verification send-back at a moved head, and failures an earlier one held marked to ask the leaf's convergence ruler; hand back `command_unknown` until an investigator of this execution has returned, and escalate it after; a cycle's consolidation round approves instead of any other decision, at its commit when it passes and on its revert otherwise ([Rigor](#rigor)); write the round's close record. What it reads of the rounds before spans executions, as a leaf's rounds do ([Resume and checkpoints](#resume-and-checkpoints)) |
@@ -3743,41 +3743,55 @@ the same way, and a fallback is no longer a separate path but the empty prior.
 
 ### Model tier
 
-A producer's tier is chosen before it runs, by code, from its plan entry, because the faults that
-cost most are quiet ones: work that passes its own close and is found wrong several merges later,
-where no fix round or check signals it. A failed round is no measure of whether the tier was right.
-**Producers** (implementer, test-author) run their role's own tier — the implementer on sonnet at
-high — unless the leaf is a yardstick (`red`, `audit`, or one that `provides` a contract) or carries
-a **marker**: it realises 3 or more decisions, expects 4 or more files, or consumes a contract
-(`hasMarker` in `lib/tree.mjs`). Those run their producer on opus at medium at least. On the
-records, an implementer leaf with no marker was caught wrong after merging about one time in seven,
-one with a marker about two in five; re-run from the same brief, opus at medium left about half the
-quiet faults sonnet at medium did. A node's author sets `dispatch` per stage; a producer's
-`dispatch` raises the rule's tier and never lowers it, so a planner's guess cannot undo it.
-**Gates** (reviewer, auditor, planner, analyst, ruler: `GATES` in `lib/roles.mjs`, which `tierFor`
-reads) run the stronger model at moderate effort. A fix round that failed to clear its blockers
-raises the producer one step, and that step may exceed the user's ceiling. The user's intelligence
-dial is otherwise a ceiling, derived from the session's model unless the user moves it (`low` →
-sonnet gates and producers, `normal` and `max` → opus, `max` one effort step deeper). A gate's
-effort follows the model it resolves to: opus at medium (high at `max`), sonnet one step above its
-call site's base, or above its role's own effort when the call site gives none; a producer capped at
-sonnet runs one effort step deeper; any other role runs at its call site's base, else at its role's
-own effort. A raised round is a fresh session one step up (`raiseTier` in `lib/roles.mjs`: haiku to
-sonnet, sonnet to opus at medium, else one effort step deeper; [Conversations](#conversations)); a
-resumed session keeps its thread's tier. A producer's tier is `producerTier` (the rule, raised by
-the author's `dispatch.producer`, under the dial), a reviewer's `reviewerTier` (the author's
-`dispatch.reviewer`, else `tierFor`). An
-execution tiers every unit from its envelope's dial, set when the execution starts: a relaunch's
-`--intelligence` does not change it, and another dial is another execution.
+Every call's model and effort come from one table, `TIERS` in `lib/tiers.mjs`: one row per role,
+and one per class of a role's work that starts elsewhere, named `<role>/<work>`. Code picks a
+call's tier when it composes the call, from the call's role and work and, for a leaf's call, from
+the fields of its plan entry (`tierOf`); no model is asked, and nothing chosen for a whole effort or
+run picks one.
 
-A program run's dial is set once, at entry: `lib/run.mjs` passes the program's `intelligence` arg
-(`normal` when it declares none) to `programContext` as `ctx.intelligence`, and a nested program
-gets its own through `scoped(ctx, prefix, {intelligence})`; a program called in-process with an
-`intelligence` arg takes it at entry (`dialed` in `lib/programs/common.mjs`), and nothing reads the
-arg past entry. Every dispatch and every search reads `ctx.intelligence`; a node's own tier and a
-call's explicit tier win. The probe takes an `intelligence` arg; the probe and solutions carry the
-dial to their searches and rulers, and an execution folder's survey and probe run at the folder's
-dial.
+| row | tier |
+|---|---|
+| implementer | sonnet, high |
+| implementer/marked | opus, medium |
+| test-author, auditor, reviewer, ruler, analyst, planner | opus, medium |
+| analyst/relocate, analyst/rejudge | haiku, low |
+| scout | sonnet, high |
+| historian, doc-researcher, investigator | sonnet, medium |
+
+A leaf's producer is tiered before it runs, because the faults that cost most are quiet ones: work
+that passes its own close and is found wrong several merges later, where no fix round or check
+signals it. A failed round is no measure of whether the tier was right. A producer runs its role's
+row unless the leaf is a yardstick (`red`, `audit`, or one that `provides` a contract) or carries a
+**marker**: it realises 3 or more decisions, expects 4 or more files, or consumes a contract
+(`hasMarker` and `isYardstick` in `lib/tree.mjs`). Such a leaf's producer, whichever role produces
+it, runs at least at `implementer/marked`. On the records, an implementer leaf with no marker was
+caught wrong after merging about one time in seven, one with a marker about two in five; re-run
+from the same brief, opus at medium left about half the quiet faults sonnet at medium did.
+`analyst/relocate` ([Probe](#probe)) and `analyst/rejudge` ([The drift ladder](#the-drift-ladder))
+are the narrow questions any doubt routes to a fuller search, so being too cheap there can cost
+money but never correctness.
+
+What picks a call's tier, first match wins:
+
+1. **Resumed** — a resumed call keeps its last call's model and effort.
+2. **Named** — a row the user named stands, above its row or below it. The user names rows in the
+   project config, `.agentics/config.json` `tiers: {"<row>": "<model>/<effort>"}`; `lib/run.mjs`
+   refuses a config row the table does not hold, or a model or effort outside `MODELS` and
+   `EFFORTS`, before the program starts (`config_unreadable`, `namedRows`). An execution's latest
+   `tiers_named {rows, ground}` state record names rows too, for that execution alone; the config
+   wins where both name one.
+3. **Raised** — a fix round whose round before cleared none of its blockers is a fresh session one
+   step above that round's tier: haiku to sonnet, sonnet to opus at medium, else one effort step
+   deeper ([Conversations](#conversations)).
+4. **Declared** — a node's author sets `dispatch` per stage. A producer's raises its row and never
+   lowers it, so a planner's guess cannot undo the marker rule; a reviewer's is taken as given.
+5. **Row** — the call's class's row.
+
+The call's `dispatched` line records what picked it as `tier_by` (`row:<name>`, `named`, `raised`,
+`declared` or `resumed`), and a leaf's producer or reviewer call the entry's `facts {rigor, role,
+decisions, expects, consumes, provides}`, the counts and flags its class is read from, so any class
+can be formed again from the records. A leaf's review record keeps `producer_tier`, the tier of the
+producer round it read.
 
 ### Landing and drift
 
@@ -4133,9 +4147,8 @@ reported and adopted by nobody. Escalations carry forward until `retry` clears t
 close reads of the rounds before it spans executions: the close record of the round before (found
 by the `execution` its dispatch names), the journals for the mutations held and the audit's gap,
 and the state for the breaches reverted. A resume
-adopts its envelope (base, dial, pace, commands) from `execution.json`: a relaunch's
-`--intelligence`, `--pace`, `--base-ref` and `--commands-file` shape a new execution only, so
-another dial is another execution.
+adopts its envelope (base, pace, commands) from `execution.json`: a relaunch's `--pace`,
+`--base-ref` and `--commands-file` shape a new execution only.
 
 A checkpoint dispatches nothing new and says how to proceed. What it found — the overlapping
 executions, the gaps, the branches with their unaccounted commits — is on its state line, and
@@ -4727,7 +4740,7 @@ in a run (the faults after the latest `run` are what the schedule holds); `ended
 run's end, where a watching session stops.
 
 `execution.json`, the envelope preflight writes once, is `{stamp, root, base_branch, base_sha,
-dial, pace, commands}`: `base_branch` the `base_ref` the session gave (else the branch checked out
+pace, commands}`: `base_branch` the `base_ref` the session gave (else the branch checked out
 at the start), and `commands` the session's commands file as it was handed over, `{setup, build,
 typecheck, lint, suite, suite_fast, test_one, absent, replace}`, `test_one` and `setup` each a command or a
 map from a path (`.` the whole tree) to one, `absent` a map from a command name to `true`, `replace` the names a
@@ -5174,12 +5187,12 @@ directory; `sessions` every session the search's thread ran in; `rounds` each ro
 - **Restated in:** the skills that read them.
 
 - **`execute`** — takes `effort` (required), `folder` (a folder with a spec, default the effort's
-  root), `intelligence` (`low | normal | max`, default `normal`), `pace` (`frugal | balanced |
+  root), `pace` (`frugal | balanced |
   fast`, default `balanced`), `plan_only`, `pause`, `budget` (tokens; 0 none), `confirmed` (the
   `seq` of the checkpoint line the user confirmed past; 0 none), `base_ref` (the base branch's
   name, kept in the envelope so a later preflight sees the base move) and `commands_file` (the
   session's commands, `{setup, build, typecheck, lint, suite, suite_fast, test_one, absent, replace}`, read on a
-  resume too, [Gotchas](#gotchas)); `intelligence`, `pace` and `base_ref` shape a new execution only. Returns `{effort, root,
+  resume too, [Gotchas](#gotchas)); `pace` and `base_ref` shape a new execution only. Returns `{effort, root,
   execution, checkpoint {reason, detail, seq}, nodes_n, implemented[{id, rigor, role, rounds,
   review_rounds, at_integration, salvaged, nets, undiscriminated}], escalations[{id, reason, said}], parked[{id, return,
   said}], faults[{id, channel}], blocked[{blocked_by, leaves_n}], integration{branch, head_sha,
@@ -5199,7 +5212,7 @@ directory; `sessions` every session the search's thread ran in; `rounds` each ro
   `prior_file` (a
   file the session wrote: what an earlier pass concluded, which the planner reads and no searcher is
   shown), `read_file` (a file the session wrote: what it has already read itself, which the planner
-  plans around and no searcher is shown), `max_topics` (default 8), `intelligence` (`low | normal | max`, default `normal`), `pace`
+  plans around and no searcher is shown), `max_topics` (default 8), `pace`
   (`frugal | balanced | fast`, default `balanced`), `ground`, `search_budget` (`--search-budget`, dollars per search; 0 none). Returns `{question, topics[{key,
   subtree, again}], ground, items[{id, topic, kind, state}], reused[], invalidated[], unrecorded[], passed[], context,
   risks[{topic, n}], history, docs, coverage}`: `context` is the path of the one file holding its
@@ -5208,7 +5221,7 @@ directory; `sessions` every session the search's thread ran in; `rounds` each ro
   items; `passed` the stale candidates the plan left out; `history` and `docs` are `{status, hits}` — the
   channel search's status and its count of hits — or null when the plan asked no such question.
 - **`probe`** — takes `artifact` (required), `roots` (default `.`), `context` (or `context_file`), `per_axis`,
-  `since`, `intelligence` (`low | normal | max`, default `normal`), `search_budget` (as the survey's). Returns `{artifact, axes[{key, source}], analysts[[axis]], shared_ground{resolved, cited,
+  `since`, `search_budget` (as the survey's). Returns `{artifact, axes[{key, source}], analysts[[axis]], shared_ground{resolved, cited,
   files, excerpts, unresolved}, guidance_read, repo_ground{status, hits, unresolved}, refused[{prober, part, owner, file, bytes, budget, message}], units{total, ruled,
   open[]}, findings[{id, item, severity, axis, section, carried}], findings_file, ambiguities[],
   ratifiable, snapshot, scope{full, changed}, unrecorded[], review, coverage}`: `repo_ground.status`
@@ -5224,19 +5237,18 @@ directory; `sessions` every session the search's thread ran in; `rounds` each ro
   `coverage.incomplete`, `coverage.dropped` or `coverage.unreached`, which `approval.mjs reviewed
   --from-run` reads.
 - **`solutions`** — takes `capability_file` (required), `roots` (default `.`), `constraints` (or
-  `constraints_file`), `notes` (or `notes_file`), `max_angles` (default 4), `intelligence` (default `normal`), `search_budget` (as the survey's). Returns `{capability,
+  `constraints_file`), `notes` (or `notes_file`), `max_angles` (default 4), `search_budget` (as the survey's). Returns `{capability,
   constraints, summary, counts{present, candidates, viable, ruled_out, invented, lost, unanchored,
   unsettled}, measured, items[{id, topic, kind}], recorded, coverage}`.
 - **`investigate`** — takes `question_file` (required), `roots` (default `.`), `notes` (or
-  `notes_file`), `as_tasks`, `intelligence` (default `normal`), `pace` (default `balanced`). Returns `{question,
+  `notes_file`), `as_tasks`, `pace` (default `balanced`). Returns `{question,
   mode: tasks | report, tasks: {summary, gaps[], tasks[{ref, subject, description, activeForm,
   blocked_by[]}]} | null, report: <text> | null, evidence{items, context, risks, history, docs},
   coverage}`: the survey's evidence is there whether or not the synthesis returned, `history` and
   `docs` as the survey gives them ([Investigations](#investigations)).
 - **`rule`** — takes `effort` and `folder` (both required); its result is in
   [Changed-spec results](#changed-spec-results).
-- **`drafts`** — takes `question_file` and `stances[]` (both required) and `intelligence`
-  (default `normal`). Returns `{drafts[{stance, return, draft}], coverage}`: `return` names the
+- **`drafts`** — takes `question_file` and `stances[]` (both required). Returns `{drafts[{stance, return, draft}], coverage}`: `return` names the
   recorded `approach` return and `draft` is the analyst's output; a stance whose analyst failed has
   `''` and null, one whose record failed `''` and its draft.
 - **`review`** — takes `base` (a ref) and `criteria_file` (both required) and `prior` (a run).

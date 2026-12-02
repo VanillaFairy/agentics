@@ -93,8 +93,10 @@ no version of its own for it: a push to the default branch is the release. Verif
 Stated by the user 2026-08-27; every proposed improvement to this plugin must serve at least
 one.
 
-1. **Configurable intelligence per task.** Intelligence level is balanced and configurable at
-   task granularity — not one dial for the whole run.
+1. **Configurable intelligence per task.** Intelligence is set per task, not per run: code picks
+   each task's tier before it runs, from what its plan entry says about it. A failed fix round
+   raises it one step. A judge's tier is lowered only by a replay. The user sets the level once,
+   and a tier they name stands.
 2. **Completion is mandatory.** If a task is set, it must be done, regardless of cost. This is
    L1 in `docs/DESIGN.md#laws`, mechanically enforced by the rules in the table below.
 3. **Minimize cost within the chosen level.** Given the selected intelligence level, any

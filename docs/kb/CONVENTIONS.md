@@ -29,8 +29,8 @@ an `ok` key. Read the CLI's own main block before relying on its exit code.
 
 ## Adding things (bug-causing: nothing reminds you)
 
-- **Role.** `roles/<name>.md`, its name in `ROLE_NAMES` (`lib/roles.mjs`), its schemas in
-  `lib/schemas.mjs`, a `tools/budgets.json` line, its pin in `test/fast/role-allowlists.test.mjs`,
+- **Role.** `roles/<name>.md`, its name in `ROLE_NAMES` (`lib/roles.mjs`), its row in `TIERS`
+  (`lib/tiers.mjs`), its schemas in `lib/schemas.mjs`, a `tools/budgets.json` line, its pin in `test/fast/role-allowlists.test.mjs`,
   and a program that dispatches it.
 - **Program.** `lib/programs/<name>.mjs` exporting `<name>(ctx, args)`, `ARGS` and `scopeOf`
   (`homeOf` and `attachedOnly` when it needs them), its result built in a `resultOf` with a coverage

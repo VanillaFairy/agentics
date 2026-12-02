@@ -339,7 +339,7 @@ stands: act on each once. Hold each line to `self-improve`'s signals: it decides
 
 - `<id> escalated <reason>` or `<id> parked <return>`: a stop of that node alone; the run goes on.
   Read its text on the node's card (step 0). Settle it at once where step 4b or 4c makes it yours.
-  A park that is not yours is a question: ask the user at once. An escalation is a failure, never a
+  A park that is not yours is a question: overseen, ask the user at once. An escalation is a failure, never a
   question: the run already retried it once if it could (4b). A re-spec's approval and compile clears a park; an escalation whose cause is
   dealt with is cleared with `retry` (4b). The running program takes the node up at its next tick.
 - `host_stop <dispatch>: <cause> until <time>`: the host is unavailable, said once per stretch; the run
@@ -386,6 +386,11 @@ question text answers what they asked, and each option's description says what c
 changes. An explanation only in chat beside the dialog, or only in your thinking, which the user
 never sees, does not count, nor does a re-ask that refers to one ("given those uses", "as above").
 <!-- /agentics:verbatim -->
+
+**Read the list, not the result's lists.** `lib/status.mjs items --repo . --effort <e>` prints the mode and every
+open item in reading order, each with its `#id`, node, what was tried and its choices: walk b and c over it.
+**Overseen**: put each question to the user as it comes. **Autonomous**: open no dialog; questions stay on the list
+with what they hold, and your report carries them, most held work first, then failures, then vetoes.
 
 **First, when the result holds `error`:** preflight refused and nothing was dispatched (the
 unreached line `preflight refused (<kind>)`). `no_base`: `--base-ref` names no commit;
@@ -440,18 +445,15 @@ while the file keeps that content; with every file a net the leaf's criterion ch
 **A commit you make to clear a stop** is recorded as you make it, so no adopt dialog opens over it:
 `node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" own --repo . --effort <e> --folder <its folder> --node <id> --commit <sha>`.
 
-**Leave a note on the node** whenever you establish why it stopped, the user rules on it, or you
-touch its branch by hand, before you relaunch. One paragraph, plain words; the next session
-reads it on the card instead of finding it out again. Write it to a file with Write when it is
-longer than one line of 300 characters:
+**Leave a note on the node** whenever you establish why it stopped, the user rules on it, or you touch its
+branch by hand, before you relaunch: one plain paragraph the next session reads on the card (a file with Write past 300 characters):
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" note --repo . --effort <e> --node <id> --text "<what stopped it, what was done or ruled>"
 node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" note --repo . --effort <e> --node <id> --text-file <file>
 ```
 
-**Faults** — `{id, channel}`: a plugin fault, never a question. Relaunch at once (step 3), asking
-nothing; a fault on the same node again is a plugin defect: take it through `self-improve`. A `git_hung` fault is the machine's, never a defect: relaunch.
+**Faults** — `{id, channel}`: a plugin fault the run already took up once, never a question. Relaunch at once (step 3); one held again is a plugin defect (`self-improve`), but `git_hung` is the machine's: relaunch.
 
 **c. Parked nodes** — `{id, return, said}`, the question on the node's card (step 0). A park
 whose answer the spec already gives is yours, settled as its row below says, and named in your
@@ -468,7 +470,8 @@ node "${CLAUDE_PLUGIN_ROOT}/lib/answers.mjs" record --repo . --effort <e> --aske
 
 The recorded answer is the user's word on every spec it reaches: never ask them to approve what
 they answered, and never ask a follow-up to confirm it or to get a token onto it. Any question you
-put to the user while the effort has a tree is opened first, this one or not. **Every answer is a re-spec**: carry it into every spec it reaches (the owner of the
+put to the user while the effort has a tree is opened first, this one or not; an instruction they type
+with no question is kept by `answers.mjs typed --text-file <file>`, a hand-over of their questions by `delegate`. **Every answer is a re-spec**: carry it into every spec it reaches (the owner of the
 fault, its parent, a child or a consumer whose text it decides), have each ruled (below), relaunch.
 
 | `return` | the spec to edit |
@@ -487,16 +490,13 @@ fault, its parent, a child or a consumer whose text it decides), have each ruled
 
 A park no re-spec cleared (a `contract_drift` ruled unaffected) is cleared with `retry` (b). Then relaunch (step 3).
 
-**d. Blocked** — `{blocked_by, leaves_n}`: how many tasks were never dispatched because a node they
-depend on, or whose files they share, did not land. Name that node as the root cause; do not
-relaunch for them while it is still escalated.
+**d. Blocked** — `{blocked_by, leaves_n}`: tasks never dispatched because a node they depend on, or whose files
+they share, did not land. Name that node as the root cause; do not relaunch for them while it is still escalated.
 
-**e. Integration.** `integration.branch` and `head_sha`, then `reviews[{target, said}]` per
-folder: read each review's return, `.agentics/<e>/.state/executions/<stamp>/returns/<said>.json`,
-its `findings` and `claims`. Criticals, and drift claims naming a failure scenario, were parked (c);
-a drift naming none and a `cant_tell` parked nothing and wait for landing (`unsettled_claims`);
-majors are the user's decision queue, reported as written. A review that ran with planned children missing
-carries that caveat on every finding — say so.
+**e. Integration.** `integration.branch` and `head_sha`, then `reviews[{target, said}]` per folder: read each review's return,
+`.agentics/<e>/.state/executions/<stamp>/returns/<said>.json`, its `findings` and `claims`. Criticals, and drift claims naming a
+failure scenario, were parked (c); a drift naming none and a `cant_tell` parked nothing and wait for landing (`unsettled_claims`);
+majors are the user's decision queue, reported as written. A review run with planned children missing carries that caveat on every finding — say so.
 
 **f. `HUMAN:` criteria.** `node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" land --repo . --effort <e>
 --action check` is read-only; put every entry of its `human` before the user, verbatim, prefix too.

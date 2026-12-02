@@ -4556,7 +4556,7 @@ disagree about it.
 |---|---|
 | `task` | the inline mode |
 | `design` | one folder's spec at any depth: the loop from Analyze to Move on |
-| `develop` | building a folder or a settled request: the root spec, launch, result walk, re-specs, landing |
+| `develop` | building a folder or a settled request: the root spec, launch, the walk of the one list (`status.mjs items`, asking at once when the mode is overseen and opening no dialog when it is autonomous), re-specs, landing |
 | `challenge-idea` | attacking a written artefact (the `probe` program) |
 | `investigate` | answering a question from evidence (the `investigate` program) |
 | `search-for-existing-solutions-before-building` | service step, hidden (`user-invocable: false`) — the `solutions` program |

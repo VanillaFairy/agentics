@@ -28,7 +28,7 @@ judgment.
 | `lib/search/` | What a search is made of ([Searches](#searches)): the query dialect, the tree tools, the tool server and the pinned tree. |
 | `lib/briefs/` | The prompts the programs build, one file per program: the execution's (its reviewers, integration reviewers, rulers, planner and investigator; a leaf round's thread brief is `lib/brief.mjs`'s), the survey's, the probe's, the solutions sweep's, the search's (a scout's charge and its resume brief), the drafts', the inline review's, the investigation's and a ruling's (see [Briefs and returns](#briefs-and-returns)). |
 | `roles/` | One file per agent role: its instructions, tools and kind (see [Roles](#roles)). The host never loads them as agents: only the runner starts one. |
-| `tools/` | `lint.mjs`, its rules under `tools/rules/`, `budgets.json`, `counts.json`, and the one-shot migrations. |
+| `tools/` | `lint.mjs`, its rules under `tools/rules/`, `budgets.json`, `counts.json`, `effort-lines.json` and the rule that holds it, and the one-shot migrations. |
 | `test/` | The `node --test` suite, including the scripted runner; `test/fast/` holds the tests that spawn no process. |
 
 **Programs are code with the filesystem.** A program reads and writes the store and git itself,
@@ -5847,6 +5847,24 @@ which `recordCommands` writes as the investigator's.
   must resolve; a `left` row for something still in source is a finding too. `lib_lines`,
   `record_kinds` and `migrations` are shown and refuse nothing. `node
   tools/rules/static-counts.mjs --write` refreshes the reference and keeps `left`.
+- **The fixed effort** (P4, `test/fixed-effort.test.mjs` over `tools/effort-lines.json`, the rule in
+  `tools/effort-lines.mjs`): the static counts see neither a brief that grows nor a site that runs
+  more often, and a call's opening is mostly its brief. So one small effort is kept with the tests,
+  `test/fixtures/fixed-effort/`: a project, and its effort's store as the code wrote it — one
+  folder, two lanes (a `tdd-triad`; a `tdd` task, then a folder the planner writes, whose survey and
+  probe run). `test/harness/fixed-effort.mjs` runs the execute program over it with the scripted
+  runner answering each call from what its brief asks, so no model is called and every measurement
+  runs. From the run's `dispatched` records, each joined to the start that wrote it, the test computes
+  per role: the calls scheduled; the bytes at open — a fresh call's system prompt file and brief, a
+  resumed call's message; and the bytes each call shares from the first byte with the role's call
+  before it, which is what a cache can read. Openings are measured with the repository's path and
+  each sha replaced by a token, so the lines are the same on every machine. A line above the
+  reference fails until it is accepted by name: `AGENTICS_EFFORT_LINES=write` with
+  `AGENTICS_ACCEPT=<role>.<line>,…` writes it, and the commit names what pays for it. A line below
+  it, a role no longer opened among them, fails until written, which needs no name. The pass sees no
+  call an event buys (a ruler, an investigator, a retry, an answer): those stay with the cost lines.
+  The fixture's store is never written again by code: a store below `STORE_VERSION` fails the test,
+  naming the one-shot to run on it ([Migrations](#migrations)).
 - **Cost:** every call's usage and cost are the host's own figures, recorded by the runner on
   `returned`; `lib/status.mjs cost` aggregates them per node, folder and effort, so triage quotes
   measured figures. A call that never returned is reported as unmeasured, never as zero.
@@ -5872,7 +5890,9 @@ spells out the formats it reads and writes as they were, imports from `lib/` not
 a later change could move, and rewrites the records themselves, so the plugin reads the current
 format alone and keeps no reader of an older one. Liveness counts no migration as a consumer
 ([Self-checks](#self-checks)). Each dry-runs by default, applies with `--yes`, writes the stamp last,
-and does nothing to a store already at its version.
+and does nothing to a store already at its version. The commit that ships one runs it first on the
+fixed effort's store, `--store test/fixtures/fixed-effort/store`: that store is its first test, and
+`test/fixed-effort.test.mjs` fails until it is at the new version.
 
 `tools/migrate-to-1.mjs` brings a store that predates the stamp to version 1. In each effort's
 `events.jsonl` it drops every `withdrawn` event, every message one names and every message of a kind

@@ -620,14 +620,16 @@ file refuses (`host_missing`) without looking further; otherwise it is the first
 (`host_missing`).
 
 **The runner records as it goes.** `dispatched {dispatch, node, thread, round, role, model, effort,
-session, brief_digest, brief_parts, carries[], prompt, cwd, pid, deny_read[]?, left_out[]?}` is appended when the CLI starts — with `pid` 0
+tier_by, facts?, session, brief_digest, brief_parts, carries[], prompt, cwd, pid, deny_read[]?, left_out[]?}` is appended when the CLI starts — with `pid` 0
 when no CLI started (its spawn failed, or the watch's read before the call failed), so every call
 reads as started — `carries` naming the messages the call delivers
 ([Conversations](#conversations)), `brief_digest` the digest of the thread's brief on every call of
 the dispatch (its first, a schema retry, each continuation part and a renewal), and `brief_parts`
 the digest of each section of that brief by its heading, which only an execution's leaf rounds
 give (`{}` on every other call), `prompt` the digest of the system prompt it ran under, `cwd`
-where it ran and `deny_read`, only when there is any, the paths the call was denied reading. While the call streams, each host `WebSearch` call is appended as `tool_used
+where it ran and `deny_read`, only when there is any, the paths the call was denied reading. `tier_by` names what
+chose the call's tier and `facts`, on a leaf's producer or reviewer call, what its entry says of its size and kind
+([Model tier](#model-tier)). While the call streams, each host `WebSearch` call is appended as `tool_used
 {dispatch, thread, tool, input}`, so a search can journal what its scout searched for.
 When it ends, the runner appends `returned {dispatch, session, status, cause, usage, context,
 opened, cost_total, cost_usd, denials}` — a host stop records
@@ -4386,7 +4388,7 @@ Two conventions hold throughout:
 
 Fields as in [Nodes](#nodes). Event lines are `{kind, node, execution, seq, ...}`:
 `planned {by}` · `replanned {reason, by}` (also `retry_escalated` and `answered`) ·
-`dispatched {dispatch, role, round, model, effort, thread, session, brief_digest, brief_parts,
+`dispatched {dispatch, role, round, model, effort, tier_by, facts?, thread, session, brief_digest, brief_parts,
 carries[], pid, deny_read[]?, left_out[]?}` (the runner's whole record, [The agent runner](#the-agent-runner)) · `approved
 {head_sha, review_rounds, at_integration}` ·
 `merged {into, merged_sha, head_sha, by?, commits?}` (`by` and `commits` only on a leaf adopted on the
@@ -4745,7 +4747,7 @@ the series check of a green or an audit.
 
 A program run outside an execution keeps the same kind of log, `runs/<run>/state.jsonl`, with its
 own `seq` ([Programs](#programs)): `run {program, scope, pid}`, one per start or resume;
-`dispatched {dispatch, node, round, thread, role, model, effort, session, brief_digest, carries[],
+`dispatched {dispatch, node, round, thread, role, model, effort, tier_by, facts?, session, brief_digest, carries[],
 prompt, cwd, pid, deny_read[]?, left_out[]?}`; `returned {dispatch, session, status: returned | part | failed | cut_off, cause,
 usage, context, opened, cost_total, cost_usd, denials[]}`, a `cut_off` caused `orphan_ended` or
 `process_gone`; `host_stop {dispatch, cause,
@@ -5293,7 +5295,8 @@ changed files, `spec` and the last review's claims — never one it lists as sta
 — the implementation (`code`, read when absent) or the cycle's tests (`tests`) — or `retire`, a
 test that should go or merge, which never blocks (`retires`); `remedyOf` in `lib/verdict.mjs` reads
 it. A leaf review record keeps the round's `retire` findings as `retire[{claim, evidence}]`, which
-`leafReview` hands a cycle's consolidation round, its `units` (those it was asked to rule) and its
+`leafReview` hands a cycle's consolidation round, its `producer_tier {model, effort}` (the tier of the
+producer round it read, from that round's `dispatched` line), its `units` (those it was asked to rule) and its
 `rulings[{unit, anchor, ruling}]` (each ruling that holds after it, [Review delta](#review-delta)); a
 record without `rulings` leaves the next review whole.
 

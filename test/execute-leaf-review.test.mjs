@@ -20,10 +20,10 @@ import { heldOf } from '../lib/boundaries/records.mjs'
 import { leafOpen } from '../lib/boundaries/leaf-open.mjs'
 import { renderMessage } from '../lib/conversation.mjs'
 import { readOnlyPermissions } from '../lib/permissions.mjs'
-import { MARKED, TIERS } from '../lib/tiers.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import { append } from '../lib/ledger.mjs'
 import { readJson, reviewPath } from '../lib/store.mjs'
+import { MARKED, TIERS, leafFacts } from '../lib/tiers.mjs'
 import {
   T, YARD, bLeaf, work, world, ofKind, messages, stateOf, faultsOf, startsOf, headOf, approvals, stopsOn,
   keyOf, sessionFor, nodeOf, roleOf, IMPL, REV, done, failed, ALL_UNITS, verdict, finding, fixed,
@@ -88,6 +88,19 @@ describe('the leaf unit', { concurrency: 4 }, () => {
       assert.equal(ok.length, 1)
       assert.equal(ok[0].review_rounds, 2)
       assert.equal(ok[0].head_sha, headOf(w.rig))
+    })
+
+    test("each producer and reviewer call's line records what chose its tier and the entry's facts; the review record the producer's tier", T, async () => {
+      const { w } = await loop.get()
+      const facts = leafFacts(nodeOf(w.rig))
+      const lines = ofKind(w.rig, 'dispatched', 'b')
+      const line = (call) => lines.find((e) => e.dispatch === call.dispatch)
+      const [producer] = startsOf(w.rig, 'implementer', 'b')
+      const [reviewer] = startsOf(w.rig, 'reviewer', 'b')
+      assert.deepEqual([line(producer).tier_by, line(producer).facts], [producer.tierBy, facts])
+      assert.match(line(producer).tier_by, /^row:/)
+      assert.deepEqual([line(reviewer).tier_by, line(reviewer).facts], ['row:reviewer', facts])
+      assert.deepEqual(reviewRecord(w.rig, 1).producer_tier, producer.tier)
     })
 
     test("a reviewer runs fresh, read-only, in the leaf's worktree, on the reviewer's tier", T, async () => {

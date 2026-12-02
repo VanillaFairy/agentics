@@ -8,7 +8,8 @@
 //               marked and nobody is asked; an approved leaf marked since it opened is read once
 //               before it merges, in its worktree (a read that stands merges it and is not asked
 //               again, `gone` parks it `contract_drift` and keeps it out, a retry of that park reads
-//               again on the approval it kept, a failed read holds it);
+//               again on the approval it kept, the user's accept of it merges it unread until a
+//               later mark, a failed read holds it);
 //               a leaf failing alone gets its failures; a batch that cannot run stops its target;
 //               a killed batch is reset and merged again; a refusal is a `program` fault on the target
 //   gateUnit    a refusal is a `program` fault on the target
@@ -30,7 +31,9 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
+import { closeItem, openQuestion } from '../lib/answers.mjs'
 import { ensureIntegration, ensureLeaf } from '../lib/integration.mjs'
+import { ACCEPT } from '../lib/items.mjs'
 import { releaseRecord, retryOf } from '../lib/keys.mjs'
 import { append } from '../lib/ledger.mjs'
 import { readOnlyPermissions } from '../lib/permissions.mjs'
@@ -246,6 +249,49 @@ test('a retry of a contract_drift park reads again: gone again parks again, a re
   assert.equal(w.rig.calls.length, 3)
   assert.deepEqual(out.merged.map((m) => m.id), ['b'])
   assert.equal(kinds(w.rig, 'dispatched').filter((d) => d.node === 'b' && d.role !== 'ruler').length, 1, 'the leaf does not run again')
+})
+
+/** The user's recorded answer `words` to b's latest park, closed through `answers.mjs close`. */
+function closeDrift(rig, words) {
+  const { asked, token } = openQuestion(rig.repo, rig.effort, { nodes: ['b'] })
+  const [answered] = append(rig.repo, rig.effort, 'ledger', { kind: 'answered', asked, nodes: ['b'], answers: [{ question: token + ' Does b stand?', answer: words }], by: 'user' }).seqs
+  const item = kinds(rig, 'parked').at(-1).seq
+  return { answered, item, out: closeItem(rig.repo, rig.effort, { item, answered }) }
+}
+const eventsOf = (rig, kind) => readTree(rig.repo, rig.effort).events.filter((e) => e.kind === kind)
+
+test("the user's accept of a contract_drift park is the read's ruling by their word: the leaf merges on its approval, read once", SLOW, async (t) => {
+  const w = await markedApproved(t)
+  w.rig.script({ [READ_B]: [read('gone', 'api.load no longer exists')] })
+  await w.mergeB()
+
+  const { answered, out } = closeDrift(w.rig, ACCEPT)
+  assert.equal(out.ok, true, JSON.stringify(out.error))
+  const last = eventsOf(w.rig, 'read').at(-1)
+  assert.deepEqual([last.state, last.by, last.answered, last.marks], ['stands', 'user', answered, eventsOf(w.rig, 'read')[0].marks])
+  assert.equal(statusOf(w.rig, 'b'), 'approved', 'the approval stands')
+
+  const merged = await w.mergeB()
+  assert.deepEqual(merged.merged.map((m) => m.id), ['b'])
+  assert.equal(w.rig.calls.length, 1, 'the read is not bought again')
+})
+
+test("after an accept a later mark owes the read again, and an accept over a mark no read saw is refused", SLOW, async (t) => {
+  const w = await markedApproved(t)
+  const { node, source, files, ranges, contract } = kinds(w.rig, 'marked')[0]
+  const mark = () => w.rig.log.append('marked', { node, source, files, ranges, contract })
+  w.rig.script({ [READ_B]: [read('gone', 'api.load no longer exists')] })
+  await w.mergeB()
+  assert.equal(closeDrift(w.rig, ACCEPT).out.ok, true)
+
+  mark()
+  w.rig.script({ [READ_B]: [read('gone', 'gone again')] })
+  const again = await w.mergeB()
+  assert.equal(w.rig.calls.length, 2, 'the ground moved: the read is owed again')
+  assert.deepEqual(again.merged, [])
+
+  mark()
+  assert.equal(closeDrift(w.rig, ACCEPT).out.error.kind, 'ground_moved')
 })
 
 test('a read before merge that failed holds the leaf on its fault, out of the batch', SLOW, async (t) => {

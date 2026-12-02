@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { NEXT_MEANS, heldTasks, itemsOf, modeOf, retriesDue, vetoRows } from '../../lib/items.mjs'
+import { ACCEPT, NEXT_MEANS, heldTasks, itemsOf, modeOf, retriesDue, vetoRows } from '../../lib/items.mjs'
 import { againOf, againText, releasedAt } from '../../lib/keys.mjs'
 import { deriveStatus, normalizeNode } from '../../lib/tree.mjs'
 
@@ -42,6 +42,11 @@ test("a failure's retry choice says what it runs again and what that cost last t
   assert.equal(failure.choices[0], 'retry — runs again the step that failed, its measurement at that head; $0.40 last time (1 calls)')
   assert.equal(failure.choices[0], 'retry — ' + againText(againOf(t.nodes, t.events, 'a', events[0], calls)))
   assert.deepEqual(question.choices, itemsOf(t)[0].choices, 'a question offers no retry')
+
+  const drift = [{ kind: 'parked', node: 'a', return: 'contract_drift', seq: 4 }]
+  const d = treeOf(['a'], drift)
+  const [retry, accept] = itemsOf(d).find((i) => i.node === 'a').choices
+  assert.deepEqual([retry, accept], ['retry — ' + againText(againOf(d.nodes, d.events, 'a', drift[0], [])), ACCEPT], 'a contract_drift park offers retry and accept')
 })
 
 test('an item record is open until an item_closed names it, and the list leads with what holds work', () => {

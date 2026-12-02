@@ -71,7 +71,7 @@ landing it. Design: `docs/DESIGN.md#execution-modes`, `docs/DESIGN.md#execution`
 - **park**: a node stops and waits for the user. The answer, recorded once, is a re-spec: edit the
   specs it reaches, have each ruled against it, recompile.
 
-**The laws.** L1: honest state. L2: states end work, counts don't. L3: separate judges. L4: the
+**The laws.** L1: honest state. L2: states write verdicts, numbers don't. L3: separate judges. L4: the
 user owns decisions and their branch. **The principles.** P1: fidelity at the chosen level, then
 cost, then time. P2: code does what is deterministic; models only judge. P3: state is derived;
 records are written as things happen. P4: everything earns its place. P5: faults are fixed in their

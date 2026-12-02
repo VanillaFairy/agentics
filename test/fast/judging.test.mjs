@@ -1,7 +1,7 @@
 // test/fast/judging.test.mjs — pins that no judge rules on what its own session or thread produced, and
 // that a count only decides when a convergence ruling is asked for.
 //
-// Design: docs/DESIGN.md#l3--separate-judges and docs/DESIGN.md#l2--states-end-work-counts-dont.
+// Design: docs/DESIGN.md#l3--separate-judges and docs/DESIGN.md#l2--states-write-verdicts-numbers-dont.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

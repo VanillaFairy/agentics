@@ -73,51 +73,80 @@ names none.
 
 ### L1 — Honest state
 
-Everything shows exactly how complete it is. A producer's or judge's return states what it covered
-and what it did not reach; a search's coverage is code's own record: its status from the runner and the
-loop guard, its journal's calls and hits, and its rounds, with the scout's own word on what it
-skipped carried beside them as the scout's ([Searches](#searches)); and "looked and found nothing" never merges
-with "never looked": a name that resolves to nothing, a return that is not there, a unit nobody
-ruled on reads as absent or open, never as empty or passed. Work is in one of three states: **in progress**; **escalated**, carrying
-what was established, what was tried, what remains and how to resume; or **done**, every unit of
-its intent traced to work and to a passing check ([Traceability](#traceability)). Nothing reads as
-more complete than it is, and what stays incomplete leads every report.
+Everything shows exactly how complete it is, how far it was checked, and whose word each decision in
+it is. "Looked and found nothing" never reads the same as "never looked", "not checked" never the
+same as "checked and clean", and "chosen by the run" never the same as "answered". A unit of work is
+in progress, held on a named question or a named number of the user's, failed with what was tried,
+or done. Done means every criterion has a verdict from the check its plan names, and every check not
+bought on the unit is a record: the class of defect not checked and where it is next caught. The
+line is open while nothing has read the unit for that class. It closes when the catch it names has
+run on that unit, and then says where the unit was read, never that the skipped check passed. An
+open line stays open until the user rules it or the work it names changes; a landing closes none,
+and neither does time. What is open leads every report.
+
+A producer's or judge's return states what it covered and what it did not reach; a search's
+coverage is code's own record: its status from the runner and the loop guard, its journal's calls
+and hits, and its rounds, with the scout's own word on what it skipped carried beside them as the
+scout's ([Searches](#searches)); a name that resolves to nothing, a return that is not there, a
+unit nobody ruled on reads as absent or open, never as empty or passed. What is open is one list,
+composed by code from the records ([Items](#items)).
+
+*Not in force until step 6:* a check not bought on a unit is a skip record. Until then every check
+a plan names is bought, so no unit closes on a skip.
 
 *Enforced by:* the `coverage-block` lint rule (every program result computes `complete` from its
 fields); `searchCoverage` and `coverageLine` in `lib/programs/search/consume.mjs`, which write each
 search's coverage line from its status, its journal's calls and hits, its rounds, its why and the
 scout's own word;
 `resolveHandle` in `lib/store.mjs`, the one way a CLI turns an argument into a thing, which refuses
-an unknown one as `unknown_<kind>`; status derived on read (P3); an integration branch holds no
+an unknown one as `unknown_<kind>`; status derived on read (P3); `itemsOf` in `lib/items.mjs`, the
+one list of what is open, a failure apart from a question; an integration branch holds no
 commit no record accounts for (`outside_work`: `unaccountedOf` in `lib/integration.mjs`, which
 preflight reads before anything runs and the adopt check reports, [Outside work](#outside-work)).
 
-### L2 — States end work, counts don't
+### L2 — States write verdicts, numbers don't
 
-Work escalates on a state, never on a count. The states are three: a decision only the user can
-make; a claim an independent ruling (L3) finds cannot be met as written; and no progress — the
-same state again, or an independent ruling that a loop is not converging. A count may decide when
-to ask; it never decides the answer. Code sends a producer back for more work through one guard
-(`sendBack` in `lib/boundaries/loop-guard.mjs`), over the node's send-backs since it was last
-cleared — its latest replan, a retry among them, or its own revision. The guard stops a loop on
-one of three states: work sent back at a head the node was already sent back at, returned unmoved;
-the same failures as the kind's last send-back at a moved head; or an exact state any earlier
-send-back of the kind held. Each send-back records the state it was sent in (`guard`), so the
-next is compared by what the records hold. A lossy state — failures keyed with their lines dropped —
-that recurs after other ones stops nothing by code: it asks the leaf's convergence ruler at once.
-Every third round of a leaf sent back since it was cleared, by any kind or by a review's findings,
-is ruled the same way before it opens, so a loop that trades a failing check for a review finding
-is one loop ([Executors and review](#executors-and-review)). A search ends on a round of its scout that stops widening it — one that hits fewer than two new
-places (a file, commit or URL no earlier round hit) — on a round whose scout declares nothing left unsearched with its guard quiet,
-or on a round the host or a dollar budget the user set stopped. The guard's window is the one count in a search: a stall detector the
-tool server owns, never a cap on calls that find something new. An external stop — a usage limit, a host error, a crash, the user — leaves work in progress, resumed from the records.
+Work is done only by checks that passed and failed only by a check that failed. A number (a count of
+rounds, a size, a rate, a price, a ceiling) may decide what is bought next: another round, a check, a
+hold. It may add a question to the user; it never takes away one that is theirs, and it never
+decides what is true of the work. Work that closes because no further check was bought says which
+check. Work that stops on a number alone is held, with the number and whose it is; a number that
+holds work is the user's own, and the plugin sets none. A number that decides a purchase is the
+user's, a measured cell of the ledger with its count behind it, or a stated property of the host,
+never a constant in code. A number acts between calls and never inside one. A loop that makes no
+progress ends on that state, by code.
+
+The one number that holds work is the user's ceiling ([Items](#items)). Code sends a producer back
+for more work through one guard (`sendBack` in `lib/boundaries/loop-guard.mjs`), over the node's
+send-backs since it was last cleared — its latest replan, a retry among them, or its own revision.
+The guard stops a loop on one of three states: work sent back at a head the node was already sent
+back at, returned unmoved; the same failures as the kind's last send-back at a moved head; or an
+exact state any earlier send-back of the kind held. Each send-back records the state it was sent in
+(`guard`), so the next is compared by what the records hold. A lossy state — failures keyed with
+their lines dropped — that recurs after other ones stops nothing by code: it asks the leaf's
+convergence ruler at once. Every third round of a leaf sent back since it was cleared, by any kind
+or by a review's findings, is ruled the same way before it opens, so a loop that trades a failing
+check for a review finding is one loop ([Executors and review](#executors-and-review)). A search ends
+on a round of its scout that stops widening it — one that hits fewer than two new places (a file,
+commit or URL no earlier round hit) — on a round whose scout declares nothing left unsearched with
+its guard quiet, or on a round the host or a dollar budget the user set stopped. The guard's window
+is the one count in a search: a stall detector the tool server owns, never a cap on calls that find
+something new. An external stop — a usage limit, a host error, a crash, the user — leaves work in
+progress, resumed from the records.
+
+*Not in force until later in step 2:* every exit from a loop other than a pass writes a skip, a hold
+or a failure, held by a lint on exits in place of `no-loop-bounds`. Until then `no-loop-bounds`
+refuses any loop a counter ends, the stricter rule. *Until step 6:* a check is not cut by its line;
+every check is bought.
 
 *Enforced by:* the `no-turn-caps` lint rule (no turn or spend cap on a dispatch, over the programs,
 the execute program's units, `lib/search/`, `lib/run.mjs`, skills and roles); the `no-loop-bounds`
 lint rule (no loop in a program, `lib/search/` or `lib/run.mjs` that a counter ends — a condition, or
 an `if` that leaves the loop, comparing a counter the loop increments to a number, a SCREAMING_CASE
 name or a `max`/`limit`/`cap` name), the guard's `STALL_WINDOW` its one named exemption; the
-convergence predicates in `lib/verdict.mjs`, which compare states; `sendBack` in
+`numbers-table` lint rule and `num` in `lib/numbers.mjs`, through which every compared number is a
+row of the table; `ceilingOf` in `lib/items.mjs`, the user's ceiling and no number of the plugin's;
+the convergence predicates in `lib/verdict.mjs`, which compare states; `sendBack` in
 `lib/boundaries/loop-guard.mjs`, and the `send-back-guard` lint rule, which lets no other code build
 a message that hands a producer more work; `handle` in
 `lib/search/server.mjs`, whose loop guard refuses a session's tools once `STALL_WINDOW` calls in a
@@ -127,15 +156,23 @@ which `dispatch` does not wait out ([Host stops](#host-stops)).
 
 ### L3 — Separate judges
 
-An **observation** is what code can recompute from the records and git: an exit status, a
-digest, two states being equal, the set of units a return addresses. A **ruling** is a judgment.
-No agent rules on its own work: every ruling, including that a search is complete, comes from the
-user or from an agent that did not produce the work, and states what it covered. A ruling is not
-itself ruled on; its coverage is shown as declared. Code combines observations and rulings into
-every **verdict**, counts a unit nobody ruled on as open, and never stands in for a ruling. No
-agent approves anything. A producer may **declare** — that it is done, that its search found what
-there is — and a declaration may steer what runs next, but it never reads as a ruling and never
-enters a verdict.
+An observation is what code recomputes from the records and git. A ruling is a judgment. No one's
+account of their own work is a verdict: a ruling that is bought comes from the user, on what is
+theirs, or from an agent in a session that produced none of the work it rules on; no agent approves
+anything; a producer's declaration, its own run of the tests included, never enters a verdict. Code
+takes a question from a judge only where the answer is a function of the records, or after a replay
+over the recorded rulings has counted what it misses, and the takeover states that miss rate. Code
+may mark what a change reaches; its silence is never a ruling. Where no ruling was bought the unit
+closes as "not read", with where it is next read, and nothing fills the gap.
+
+An observation is, for example, an exit status, a digest, two states being equal, the set of units
+a return addresses; code combines observations and rulings into every **verdict**. No agent approves anything, and a ruling is not
+itself ruled on; its coverage is shown as declared. A producer may **declare** — that it is done,
+that its search found what there is — and a declaration may steer what runs next.
+
+*Not in force until step 3:* a takeover by replay; until then code takes no judge's question that is
+not a function of the records. *Until step 6:* a unit closes "not read"; until then every ruling a
+plan names is bought and code counts a unit nobody ruled on as open.
 
 *Enforced by:* the role table ([Roles](#roles)), where every role is a producer, a searcher or a
 judge, and `dispatchJudge` in `lib/programs/common.mjs`, which refuses to put a unit before the
@@ -147,30 +184,56 @@ search, or whose scout declares nothing left unsearched, is a declaration that e
 verdict; its hits are judged where they are consumed — by the probers, the survey judges, the
 assessor and the reviews ([Searches](#searches)).
 
-**Why:** an agent that certifies its own work is the examinee marking the exam, and an empty list
-of findings from a reader who looked at nothing is not a pass.
+**Why:** No agent rules on its own work, because an agent that certifies its own work is the
+examinee marking the exam, and an empty list of findings from a reader who looked at nothing is not
+a pass.
 
-### L4 — The user owns decisions and their branch
+### L4 — The user owns their decisions, their attention and their branch
 
-The user is the only author of design decisions; an unanswered recommendation is not adopted, and
-no replan may alter a decision the user made. The user answers a question once: what they chose is
-recorded in their own words, and a choice they made is never put to them again. Only the user gives
-a spec its first approval; a later change to an approved spec is approved without a further act of
-theirs only when an independent ruling finds that everything it moves either is not moved at all or
-is settled by an answer they recorded ([A changed spec](#a-changed-spec)), or, for a one-shot
-migration, when code checks the change declares the Design citations the reader of the time took a task's text to make and, once compiled,
-hands every brief the text it had: the signature is then stated again at the new hash, as it was
-given, and the migration compiles it ([Migrations](#migrations)).
-The user's branch and
-working tree change only by their explicit act: an inline task edits only the files it was asked to
-edit; dispatched work happens on branches and worktrees the framework owns and reaches the user's
-branch only at landing, on their explicit go, with no open escalation.
+1. Decisions of purpose, product, taste and priority are the user's. The run settles one only under
+   a sentence of theirs on record (a rule, a permission, a delegation), read narrowly, or, for a
+   detail that one task realises and a code change undoes, by choosing it and listing it for veto.
+   Every decision row says which: answered, on record, rule, delegated, or chosen by the run. A row
+   never reads "answered" unless the user answered that question, and no replan alters a decision
+   they made.
+2. They are asked only what is theirs, once, and never what their record answers; code records the
+   answer in their words. A failure of the run's own means goes to the run's next means, once, and
+   is then reported with what was tried; it is never put as a question. By its own record the run
+   may ask more; it asks less only by their word.
+3. They choose upfront whether the run may count on them being there, and may change that at any
+   moment. Overseen: a question of theirs is shown at once, the run stays live, and only what rests
+   on it waits. Autonomous: it is queued with what it holds, no dialog opens, and they are not needed
+   between launch and the report. Who settles a decision is the same in both.
+4. Only the user approves the root spec, and any spec they wrote. In a spec they wrote, the run may
+   rewrite the task list while every decision and criterion stays realised; it never edits their
+   approved text, and lists each rewrite for veto. Design and Decisions stay theirs.
+5. Their branch and working tree change by their act, with every open line in front of them, or
+   under a landing rule of theirs on record, cited for veto, never on that rule's exceptions, and
+   then only when code computed the work verified and every task in it, and every commit the run did
+   not produce, has been read once by a judge that did not make it.
+
+A later change to an approved spec is approved without a further act of the user's only when an
+independent ruling finds that everything it moves either is not moved at all or is settled by an
+answer they recorded ([A changed spec](#a-changed-spec)), or, for a one-shot migration, when code
+checks the change declares the Design citations the reader of the time took a task's text to make
+and, once compiled, hands every brief the text it had: the signature is then stated again at the new
+hash, as it was given, and the migration compiles it ([Migrations](#migrations)). An inline task
+edits only the files it was asked to edit; dispatched work happens on branches and worktrees the
+framework owns.
+
+*Not in force until later in step 2:* clause 1's source on every decision row and the run's choice
+of a detail; until then only the user's answer writes a decision, and nothing is chosen by the run.
+*Until step 5:* clause 4's rewrite of a task list; until then a change of tasks parks `needs_respec`.
+*Until step 8:* clause 5's landing rule; until then the branch moves only on the user's explicit go,
+with no open escalation.
 
 *Enforced by:* `verifyAnswer` in `lib/host.mjs`, which `approve`, `land --action merge`
 (`landAct`) and `adopt --action act` (`adoptAct`) call, and which refuses unless the user's answer
 chose that act for that folder or effort at that hash ([The user's word](#the-users-word));
 `answerTo` in `lib/host.mjs`, through which `lib/answers.mjs record` keeps an answer only as the
-session's transcript records it; `respecSettle` in `lib/respec.mjs`, which approves a change
+session's transcript records it; `retriesDue` in `lib/items.mjs`, which gives a failure its one
+retry by the run and leaves the rest to the list, never a question; `setMode` in `lib/effort.mjs`,
+the user's word on being there; `respecSettle` in `lib/respec.mjs`, which approves a change
 without a further act of the user's only when no unit is ruled `affected`, and for which each of
 the user's choices the change makes — a Decisions row added, changed or removed, a contract a
 provider changed, a `needs_decision` or `contract_changed` park cleared — is a unit no ruling may
@@ -191,10 +254,14 @@ Five principles. They decide what the laws leave open; when two pull apart, P1 d
 
 ### P1 — Fidelity at the chosen level, then cost, then time
 
-The objective is ordered: (1) the work reflects the spec and the intent, at the intelligence
-level the user chose for each task; (2) at the lowest total cost that keeps it; (3) in the least
-wall-clock time that does not raise cost, unless the user chose to buy speed (`pace: fast`). When
-two principles pull apart, take the outcome this order ranks higher; a tie goes to the user.
+Fidelity is the level: for each class of defect, what one is worth when it reaches the user, and so
+which checks are bought. Cost is four kinds, kept on four lines and never summed: the dollars
+dispatched, the driving session's dollars, the user's interventions, and the hours the work stood
+stopped. One kind is converted into another only through the level. Cost never lowers fidelity
+unseen: a check is cut only by its line, and the cut is recorded as a skip. Between two means equal
+in dollars within the estimate's error, the faster wins; nothing else trades dollars for time. A tie
+between purposes or priorities is the user's (L4); a tie between means is the run's. Speed bought
+at a price (`pace: fast`) is a permission of the user's like any other.
 
 - **Parallelism of disjoint work** costs no extra tokens and is taken, up to the slot pool.
 - **Parallelism over shared context** multiplies cost. It is bought for independence (L3:
@@ -203,7 +270,8 @@ two principles pull apart, take the outcome this order ranks higher; a tie goes 
 
 `pace` (`frugal` | `balanced` | `fast`, default `balanced`) is read by the evidence programs when
 they decide how many readers share a body of evidence; an execution passes it to the surveys it
-buys.
+buys. *Not in force until step 8:* the level; until then the tier table and the rigor of each task
+pick the checks.
 
 ### P2 — Code does what is deterministic; models only judge
 
@@ -234,6 +302,12 @@ An undeclared slice is the whole. A pattern over prose or model text may refuse 
 narrow. Model text is matched only as an exact handle or a typed field (a producer's `unread`
 entries, [Producer returns](#producer-returns)).
 
+What is a function of the records is computed, never asked. Code takes a judgment from a model
+only after a replay over recorded cases has counted what the takeover misses, and the takeover
+states the miss rate that replay can bound. Machinery for a case not on record waits until the case
+is. A pattern over prose or model text may refuse or widen, never narrow: that is why code marks
+what a change reaches and never rules a thing unaffected.
+
 **Why:** a model that retypes bytes is slow, costly and lossy in proportion to their length, and
 a checksum over what it typed only turns the loss into a retry. A pattern that narrows drops,
 silently, whatever its author did not foresee; one that refuses or widens fails loud or costs only
@@ -247,6 +321,11 @@ that ran or received the action, when the action completes, and records are orde
 ledger mints, never by a clock. Resume names the single next undone action per node, trusting a
 stage only where the record and git agree. What a session learns about a node is a `noted` record
 like any other, and no status is derived from it.
+
+An item put in front of the user is open while the record that opened it stands, and
+`item_closed` is the one release that voids nothing ([Items](#items)). *Replaced at step 4:* the
+paragraph below on "cleared", by keys: a stored result stands while what it was made from is
+unchanged, and a retry is a record that names what it voids.
 
 A node is **cleared** at the later of its latest `replanned` event — a retry, an answer, a
 re-derivation, a revision — and its own revision (`clearedAt` in `lib/tree.mjs`, the one reader of
@@ -270,8 +349,14 @@ nothing says so; a status written down outlives what it described.
 
 ### P4 — Everything earns its place
 
-Every mechanism — a stage, a dispatch, a role, a model tier, a field, a record kind, a check —
-names the property that earns it and the consumer that reads it, and goes when its consumer goes.
+Every mechanism — a stage, a dispatch, a role, a model tier, a field, a record kind, a check — names
+its consumer and its line: what it changes and how often on record, against what it costs in the
+four kinds. A line that cannot be filled reads "unknown" and names the replay that fills it, and a
+check whose line is unknown stays until it is filled: by that replay, by the join's count where
+there are no cases to replay, or by the level the user picks where the line turns on what a defect
+is worth. A filled line may still say "cut". A cut earns its place too: it is admitted by its line
+or a replay, recorded as a skip, and joined to later finds, so the rate that cut it is measured
+again. A mechanism goes when its consumer goes.
 
 - **Leanness is legible.** Whatever ran says what earned it; whatever did not run is stated. Cost
   is reported measured, never as a projected constant.
@@ -288,8 +373,9 @@ names the property that earns it and the consumer that reads it, and goes when i
 
 Prevent where a capability can; detect where it cannot; and every fault that can be detected has
 a way to be corrected. Name the fault's class and apply its remedy where the fault lives, with the
-cheapest sufficient instrument: a deterministic check, then a fresh agent, then the user. A limit
-is designed away, never squeezed past. A new stage, grade or rule is a last resort.
+cheapest sufficient instrument: a deterministic check, then a fresh agent, then a reported failure.
+The user is where a fault is reported, never a step it is sent to for being cheap. A limit is
+designed away, never squeezed past. A new stage, grade or rule is a last resort.
 
 ---
 
@@ -359,7 +445,7 @@ thing in every prompt.
 - **park**: a node stops and waits for the user. The answer, recorded once, is a re-spec: edit the
   specs it reaches, have each ruled against it, recompile.
 
-**The laws.** L1: honest state. L2: states end work, counts don't. L3: separate judges. L4: the
+**The laws.** L1: honest state. L2: states write verdicts, numbers don't. L3: separate judges. L4: the
 user owns decisions and their branch. **The principles.** P1: fidelity at the chosen level, then
 cost, then time. P2: code does what is deterministic; models only judge. P3: state is derived;
 records are written as things happen. P4: everything earns its place. P5: faults are fixed in their
@@ -420,7 +506,7 @@ request that ran longer than any single git may is worth the session's attention
 
 Only `lib/store.mjs` starts git (`gitSync`, `gitAsync`, `readBlobs`; the `git-spawn` lint rule), under
 one held environment and one ceiling, `GIT_CEILING_MS`, ten minutes. The ceiling is a hang detector,
-not a budget ([L2](#l2--states-end-work-counts-dont)): git on a large or scanned repository takes
+not a budget ([L2](#l2--states-write-verdicts-numbers-dont)): git on a large or scanned repository takes
 seconds or a minute, and one still running at ten minutes waits on something nobody will answer. A
 synchronous git past it is killed and throws `GitHung`, so no caller reads a killed git as an answer;
 an awaited one resolves failed with the same message. A hang is the environment's, never a fault of
@@ -3159,7 +3245,7 @@ attached).
 | **preflight** | refuse what cannot run — a git older than 2.38 (`git_too_old`, `GIT_MIN` in `lib/store.mjs`: the series check reads `merge-tree --write-tree` and `log --remerge-diff`, [Role rules](#role-rules)), an effort it cannot read (`unreadable`), a folder that is no node (`no_such_node`), an effort root that is a leaf (`root_is_leaf`), a landed effort (`landed`), an execution whose envelope names another root (`wrong_root`), a store whose stamp is not this version (`store_version`, [Store stamp](#store-stamp)), and, writing a new envelope, a `base_ref` that names no commit (`no_base`) or a `commands_file` that is not readable JSON (`commands_unreadable`, on a resumed execution too) — writing nothing; adopt or write the envelope (`execution.json`: base, pace, and the commands the session wrote to `commands_file`); write the session's commands as command gotchas ([Gotchas](#gotchas)) — refusing `commands_unwritable`, naming each command the gotcha store refused, once the envelope is written, so a run again writes only what is missing, and on a resumed execution the commands file handed to it, recording each command its `replace` corrects as `command-replaced`; read every integration branch in scope for commits no record accounts for ([Outside work](#outside-work)), refusing `unreadable_branch` when git cannot read one; traceability; stop at `integration_lost` ([Outside work](#outside-work)) and then at `outside_work` before every other checkpoint, and never confirm past either, and then at a checkpoint not confirmed past ([Resume and checkpoints](#resume-and-checkpoints)), its lists (the overlapping executions, the gaps, the branches with their unaccounted commits) on its state line, for the session to read with `lib/status.mjs checkpoint`; on a resumed execution with no checkpoint, check whether the base moved under its leaves and write the ruler's brief and its record, and, with no checkpoint, write the brief on the drift of adopted records no ruling covers yet ([Landing and drift](#landing-and-drift)); free this execution's slots, its dead worktrees and merged leaves' worktrees (clean ones only — a dirty one is reported, never forced) |
 | **schedule** | compute what to launch from the records (`lib/schedule.mjs`, see [Scheduling](#scheduling)); park a folder the user writes that has nothing planned (`needs_design`); approve a leaf the resume ladder finds measured green, with no review loop of its own and no approval standing; what a pass records is recorded and the launch computed again, until a pass records nothing |
 | **leaf-open** | acquire a slot, asked once (`no_slot` goes back to the program, which waits); ensure the parent's integration branch (lazily, refreshed from its own parent, each branch of the chain under its own lock in turn) and cut or attach the leaf's branch and worktree, brought up to that parent's head, a cycle member's to its predecessor's whenever that moved ([Integration branches](#integration-branches)) — a round a `rebase` message waits for leaves a conflicting refresh in the worktree for its producer, and an open run again takes that merge in progress as its own ([The judge](#the-judge)); compute the round — the round of a dispatch this execution started and never got back, else one past the latest; only a producer's or an auditor's dispatch is a round — a leaf that expects a file under a folder the host keeps every agent from writing (`HOST_PROTECTED` in `lib/permissions.mjs`: `.claude/`) escalates `session_write` before any producer round while its branch lacks one, naming the files, the branch and the worktree, and once the session committed every such file and retried, a leaf that expects nothing else opens with no role and is measured as it stands; its role from the records, its thread (resumed, fresh, or fresh on a raise, [Conversations](#conversations)), its tier and its permissions from its role ([Role rules](#role-rules)); build its thread brief; for a producer's round, prepare the worktree by the established `setup` ([Gotchas](#gotchas)), escalating the leaf on a `setup_failed` or `setup_dirtied`; record `retried` when the round resumes a thread after the user's `retry` cleared the leaf's stop, `notes` when the round starts a thread this execution never dispatched, and `predecessor_moved` when a cycle member's predecessor, approved again at another head since the member's latest round, was merged into its branch ([Conversations](#conversations)); a refusal escalates `open_refused` |
-| **leaf-close** | first put right what a verify cut off in the worktree left ([Verification](#verification)); read the producer's stored return — a round closed again with no `dispatch`, over the work a retry measures first, has none to read and is measured as no producer's ([Resume and checkpoints](#resume-and-checkpoints)); none, or a producer's with no string `status`, holds the leaf on a `role` fault, and an auditor's, which carries no status, reads as `done`: a park, an escalation, a request for the planner (or the `needs_respec` park of a folder the user writes), a `needs_tests` or a `declined` for another session is recorded and routed without measuring, and so is a return naming what it could not read (`unread`), but a path its `dispatched` line's `deny_read` holds, escalated `unread_reference` ([Producer returns](#producer-returns)); otherwise, a round that returned no commits included: measure nothing while a rebase merge the round opened is unconcluded (a `failures` message, `source: the rebase`, naming the unmerged paths; at a head the leaf was sent back at already, the rebase's among them, it escalates `merge_conflict`); commit a shell-less author's files its role may write (`authored`) (a close cut off after that commit finds it in git and journals it), and put every other uncommitted file back to the head; journal the series as `series-done`, from git, when the producer declared it done; measure by rigor — build, typecheck, its own tests, discriminator, declared mutations and named checks; write and delete the gotchas it returned, never a command one; compute the close decision and record it — the approval, the escalation, the next round's message (`failures`, `surviving_mutations`, `tests_ready`), a verify leaf's finding (the `needs_respec` park of a folder the user writes beside the leaf's escalation; under a planner's folder the finding is the route and the leaf is not escalated, [Replanning](#replanning)), every send-back through the loop guard (`sendBack` in `lib/boundaries/loop-guard.mjs`, [L2](#l2--states-end-work-counts-dont)): `fix_without_commits`, carrying the measured failures, when the round returned a head the leaf was already sent back at, unmoved — a test round's redeclared mutations count as moving it — and it still fails, `verify_not_converging` when the failures repeat the last verification send-back at a moved head, and failures an earlier one held marked to ask the leaf's convergence ruler; hand back `command_unknown` until an investigator of this execution has returned, and escalate it after; a cycle's consolidation round approves instead of any other decision, at its commit when it passes and on its revert otherwise ([Rigor](#rigor)); write the round's close record. What it reads of the rounds before spans executions, as a leaf's rounds do ([Resume and checkpoints](#resume-and-checkpoints)) |
+| **leaf-close** | first put right what a verify cut off in the worktree left ([Verification](#verification)); read the producer's stored return — a round closed again with no `dispatch`, over the work a retry measures first, has none to read and is measured as no producer's ([Resume and checkpoints](#resume-and-checkpoints)); none, or a producer's with no string `status`, holds the leaf on a `role` fault, and an auditor's, which carries no status, reads as `done`: a park, an escalation, a request for the planner (or the `needs_respec` park of a folder the user writes), a `needs_tests` or a `declined` for another session is recorded and routed without measuring, and so is a return naming what it could not read (`unread`), but a path its `dispatched` line's `deny_read` holds, escalated `unread_reference` ([Producer returns](#producer-returns)); otherwise, a round that returned no commits included: measure nothing while a rebase merge the round opened is unconcluded (a `failures` message, `source: the rebase`, naming the unmerged paths; at a head the leaf was sent back at already, the rebase's among them, it escalates `merge_conflict`); commit a shell-less author's files its role may write (`authored`) (a close cut off after that commit finds it in git and journals it), and put every other uncommitted file back to the head; journal the series as `series-done`, from git, when the producer declared it done; measure by rigor — build, typecheck, its own tests, discriminator, declared mutations and named checks; write and delete the gotchas it returned, never a command one; compute the close decision and record it — the approval, the escalation, the next round's message (`failures`, `surviving_mutations`, `tests_ready`), a verify leaf's finding (the `needs_respec` park of a folder the user writes beside the leaf's escalation; under a planner's folder the finding is the route and the leaf is not escalated, [Replanning](#replanning)), every send-back through the loop guard (`sendBack` in `lib/boundaries/loop-guard.mjs`, [L2](#l2--states-write-verdicts-numbers-dont)): `fix_without_commits`, carrying the measured failures, when the round returned a head the leaf was already sent back at, unmoved — a test round's redeclared mutations count as moving it — and it still fails, `verify_not_converging` when the failures repeat the last verification send-back at a moved head, and failures an earlier one held marked to ask the leaf's convergence ruler; hand back `command_unknown` until an investigator of this execution has returned, and escalate it after; a cycle's consolidation round approves instead of any other decision, at its commit when it passes and on its revert otherwise ([Rigor](#rigor)); write the round's close record. What it reads of the rounds before spans executions, as a leaf's rounds do ([Resume and checkpoints](#resume-and-checkpoints)) |
 | **leaf-review** | read the reviewer's stored rulings over the units its brief listed; compute the review loop's exit (`reviewExit`) against what the round before left open; record the approval or the escalation, or the open findings as `findings` messages, one per thread, for the next round — an approval a cycle's last member owes its consolidation round records the `consolidate` message instead; write the review record, its `retire` findings and its `rulings` kept; read the stored ruling of the leaf's convergence ruler, asked before a round opened (`convergenceRuling`): `not_converging` escalates `not_converging`, `said` the ruler's dispatch, `converging` records nothing, and a return with no ruling holds the leaf on a `role` fault; and, once the session retried a leaf its review loop stopped, record the stopping review's open findings as the next round's `findings` messages (`reviewResumed`) |
 | **merge-batch** | under the branch lock, set aside for the judge each leaf or cycle whose contention facts no standing ruling covers ([The judge](#the-judge)); read back the outcome of a batch already taken at its identity, and escalate each child `merge_no_progress` when every part of it was taken up ([Merging](#merging)); record `batch-started` with the head it starts from and its identity; merge every other approved child into one integration branch in dependency order; verify the merged head with the fast suite; bisect a red one; write the batch's record and the ruler's brief, then append the `batch` state line, then `merged` and `merge-observed` for each child not merged before, so a batch run again never resets the merges its outcome names; remove each merged leaf's clean worktree, keeping its branch; send each leaf that fails alone a `failures` message (`source: integration`); hand a leaf's conflict to the judge when its executor can conclude a merge and no failed resolve of it stands; record what stops — any other conflict, a combination failure, a composite or a cycle failing alone, a batch that could not run. A batch that started and never recorded its outcome is reset to where it started and done again, so an unverified merge is never recorded as landed; one during which the user's checkout moved is reset and decides nothing (a `checkout` fault) |
 | **suite-gate** | on a composite whose children have all merged, under its branch lock: run the full suite and the criterion checks of its plan on its integration head, against the head it was cut from; record the measurement and a `gate` state line; escalate `fails_full_suite`, `fails_on_integration` or `suite_gate_failed`. It runs nothing where the repository does not split its tests and its plan names no check, or where a gate over the same checks already passed at that head in this execution ([The suite gate](#the-suite-gate)). A gate that passes says whether the integration review is earned, and records one that is not as `claims` with `review: not_earned`; one during which the user's checkout moved decides nothing (a `checkout` fault) |
@@ -3589,7 +3675,7 @@ the same way, and a fallback is no longer a separate path but the empty prior.
   verification`), to the producer's session — on a green or an audit, to the session the records
   name ([Rigor](#rigor)). A round that returns no commits is measured like any other: the branch
   as it stands is the leaf's progress, whoever made it and whatever the round was told. Every such
-  send-back goes through the loop guard ([L2](#l2--states-end-work-counts-dont)): failures at a
+  send-back goes through the loop guard ([L2](#l2--states-write-verdicts-numbers-dont)): failures at a
   head the leaf was already sent back at escalate `fix_without_commits`, the measured failures in
   the detail — the producer was asked to fix what it found nothing to change in; a round that
   opened over commits made by hand, after a retry or a revision, was sent nothing at its head. The
@@ -4515,7 +4601,7 @@ is derived from it) · `message {thread, from, msg, payload, round, guard?}` (a 
 thread's session, [Conversations](#conversations); its `execution` is `''` only on one the migration
 recorded, and no status is derived from it; a send-back carries `guard {kind, key, at}`, the loop
 it belongs to, its state and the head it was sent at, which the loop guard compares the next by,
-[L2](#l2--states-end-work-counts-dont)) · `paused
+[L2](#l2--states-write-verdicts-numbers-dont)) · `paused
 {by}` and `resumed {by}` (node `''`, the session's pause of the execution it names and its end,
 `pause` and `resume` under [Session calls](#session-calls); no status is derived from them) ·
 `item {of, text, choices[], opened_by}` (something put in front of the user that is no stop of a

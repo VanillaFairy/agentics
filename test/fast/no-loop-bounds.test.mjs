@@ -3,7 +3,7 @@
 // increments against a bound is a finding; a loop over a collection, a loop that ends on a state
 // and a loop that asks through askAfter are not.
 //
-// Design: docs/DESIGN.md#l2--states-end-work-counts-dont and docs/DESIGN.md#self-checks.
+// Design: docs/DESIGN.md#l2--states-write-verdicts-numbers-dont and docs/DESIGN.md#self-checks.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

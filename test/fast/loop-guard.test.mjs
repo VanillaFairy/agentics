@@ -8,7 +8,7 @@
 //   ask        lossy failures seen before, not last, stop nothing: the send-back asks the ruler
 //   producerLoop / rulingDue  every round sent back since cleared, by any kind; the ruler every third
 //
-// Design: docs/DESIGN.md#l2--states-end-work-counts-dont.
+// Design: docs/DESIGN.md#l2--states-write-verdicts-numbers-dont.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

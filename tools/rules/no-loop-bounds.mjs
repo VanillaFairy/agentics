@@ -1,6 +1,6 @@
 // tools/rules/no-loop-bounds.mjs — L2: a loop in a program or in lib/search ends on a state, never on a count.
 //
-// Design: docs/DESIGN.md#l2--states-end-work-counts-dont. A loop that stops after N rounds ends
+// Design: docs/DESIGN.md#l2--states-write-verdicts-numbers-dont. A loop that stops after N rounds ends
 // work on a counter, and what it leaves looks like a finished result. A program that wants to ask
 // after N rounds calls `askAfter` (`lib/programs/converge.mjs`), which asks a ruler and never
 // decides the answer.

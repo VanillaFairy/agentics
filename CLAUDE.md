@@ -97,16 +97,17 @@ one.
    each task's tier before it runs, from what its plan entry says about it. A failed fix round
    raises it one step. A judge's tier is lowered only by a replay. The user sets the level once,
    and a tier they name stands.
-2. **Completion is mandatory.** If a task is set, it must be done, regardless of cost. This is
-   L1 in `docs/DESIGN.md#laws`, mechanically enforced by the rules in the table below.
-3. **Minimize cost within the chosen level.** Given the selected intelligence level, any
-   available cost reduction must be taken. Cheap where cheap suffices.
-4. **Judge the effort's shape.** Development tasks differ: some need strict red-green-refactor
-   TDD, some are simple tasks, some are in between. The system must judge which shape a piece
-   of work needs. Applies mostly to leaves (see `docs/DESIGN.md#rigor`).
-5. **Maximum resumability.** Detect early when a session limit is likely to be hit — never
-   start lengthy work that is doomed to be killed; split it into smaller steps. See
-   `docs/DESIGN.md#resume-and-checkpoints` for the current resume design.
+2. **Completion is mandatory.** A task that is set ends done, held on a named question or number
+   of the user's, or failed with what was tried. The run never drops one, never narrows one to make
+   it pass, and never stops one for its cost; only the user's word ends a task undone.
+3. **Minimize cost within the chosen level, as P1 counts it.**
+4. **Judge the shape of each task:** the means adequate to its volume and nature, and the checks its
+   stake earns. Scale is settled at intake. The heaviest path is never the default (see
+   `docs/DESIGN.md#rigor`).
+5. **Maximum resumability.** Any stop loses at most the tasks in flight; finished, checked work
+   stands; nothing a run needs lives only in a session. Detect early when a session limit is likely
+   to be hit — never start lengthy work that is doomed to be killed; split it into smaller steps.
+   See `docs/DESIGN.md#resume-and-checkpoints` for the current resume design.
 6. **Deterministic → script.** If something is deterministic, it must be done as a script, not
    a model. Model calls are reserved for judgment.
 
@@ -114,14 +115,24 @@ one.
 
 ## Which mechanism enforces which law
 
-The laws themselves are in `docs/DESIGN.md#laws`.
+The laws themselves are in `docs/DESIGN.md#laws`. A clause whose words are ahead of its code reads
+"not in force until (step)", and until then the code does the stricter thing the row names.
 
 | Law | Enforced by |
 |---|---|
-| L1 — honest state | `tools/rules/coverage-block.mjs`, which requires a coverage block in every program's `resultOf`; `coverageOf` in `lib/programs/common.mjs`; `unaccountedOf` in `lib/integration.mjs`, which preflight applies to every integration branch in scope, stopping at `outside_work`; `searchCoverage` in `lib/programs/search/consume.mjs`, a search's coverage from its status and journal; `resolveHandle` in `lib/store.mjs`, through which `lib/run.mjs` resolves every effort, folder, run and file argument (a ref is resolved by git or refused) and every session CLI its `--folder` (`folderFlag`); status derived on read |
-| L2 — states end work, counts don't | `tools/rules/no-turn-caps.mjs`, over the programs, the execute program's units (`lib/programs/execute/`), `lib/search/`, `lib/run.mjs`, skills and roles; `tools/rules/no-loop-bounds.mjs`, over the programs, `lib/search/` and `lib/run.mjs`, with the loop guard's `STALL_WINDOW` as `no-loop-bounds`' one exemption; the convergence predicates in `lib/verdict.mjs`; `sendBack` in `lib/boundaries/loop-guard.mjs`, the one builder of a message that hands a producer more work, held to it by `tools/rules/send-back-guard.mjs`; the loop guard in `lib/search/server.mjs`; `askAfter` and `rulingDue` in `lib/programs/converge.mjs`, which schedule a convergence ruling, the latter over a leaf's `producerLoop`; the runner's host-stop classes, waited out by `dispatch` in `lib/programs/common.mjs`; the runner's `budget` class |
+| L1 — honest state | `itemsOf` in `lib/items.mjs`, the one list of what is open, composed from the records; `tools/rules/coverage-block.mjs`, which requires a coverage block in every program's `resultOf`; `coverageOf` in `lib/programs/common.mjs`; `unaccountedOf` in `lib/integration.mjs`, which preflight applies to every integration branch in scope, stopping at `outside_work`; `searchCoverage` in `lib/programs/search/consume.mjs`, a search's coverage from its status and journal; `resolveHandle` in `lib/store.mjs`, through which `lib/run.mjs` resolves every effort, folder, run and file argument (a ref is resolved by git or refused) and every session CLI its `--folder` (`folderFlag`); status derived on read |
+| L2 — states write verdicts, numbers don't | `ceilingOf` in `lib/items.mjs`, the user's ceiling, the one number that holds work; `num` in `lib/numbers.mjs` and `tools/rules/numbers-table.mjs`, every compared number a row of the table; `tools/rules/no-turn-caps.mjs`, over the programs, the execute program's units (`lib/programs/execute/`), `lib/search/`, `lib/run.mjs`, skills and roles; `tools/rules/no-loop-bounds.mjs`, over the programs, `lib/search/` and `lib/run.mjs`, with the loop guard's `STALL_WINDOW` as `no-loop-bounds`' one exemption; the convergence predicates in `lib/verdict.mjs`; `sendBack` in `lib/boundaries/loop-guard.mjs`, the one builder of a message that hands a producer more work, held to it by `tools/rules/send-back-guard.mjs`; the loop guard in `lib/search/server.mjs`; `askAfter` and `rulingDue` in `lib/programs/converge.mjs`, which schedule a convergence ruling, the latter over a leaf's `producerLoop`; the runner's host-stop classes, waited out by `dispatch` in `lib/programs/common.mjs`; the runner's `budget` class |
+| L2 — a lint on loop exits (a skip, a hold or a failure written) | not in force until later in step 2; until then `no-loop-bounds` refuses any loop a counter ends |
+| L1, L2 — a check not bought is a skip record, cut by its line | not in force until step 6; until then every check a plan names is bought |
 | L3 — separate judges | the role kinds in `lib/roles.mjs`; `judgeAllowed` and `dispatchJudge` in `lib/programs/common.mjs`; `tools/rules/no-self-verdict.mjs`, which bars verdict-named booleans and ruling fields from producer and searcher schemas and requires a judge's per-unit rulings; `verdictOf` in `lib/verdict.mjs` |
 | L4 — the user owns decisions and their branch | `verifyAnswer` and `confirmAct` in `lib/host.mjs`, called by `approveAct` in `lib/approval.mjs`, `landAct` and `adoptAct` in `lib/boundary.mjs`; `answerTo` in `lib/host.mjs`, through which `lib/answers.mjs` records the user's answer in their words; `userBound` and `respecSettle` in `lib/respec.mjs`, under which each of the user's choices a changed spec makes is approved only on a recorded answer; `decisionProblems` in `lib/tree.mjs`; the runner's confinement and its watch on the user's checkout, and `measure`'s watch around every check in `lib/measure.mjs`; the role-rule permissions (`rolePermissions` in `lib/permissions.mjs`) and the series' `role-breach` in `lib/commit-series.mjs`, which leave the store and other worktrees alone; `declare` in `tools/migrate-design-cites.mjs`, which carries an approval only over a `cites` declaration that leaves every brief the same; the `review` program's snapshot, which leaves the user's tree, index and stash untouched; `lib/verify.mjs`'s linked-worktree refusal; `land`'s refusals |
+| L3 — a code takeover by replay | not in force until step 3; until then code takes no judge's question that is not a function of the records |
+| L3 — a unit closes "not read" | not in force until step 6; until then code counts a unit nobody ruled on as open |
+| L4.2, L4.3 — asked only what is theirs; the mode | `retriesDue` in `lib/items.mjs`, a failure's one retry by the run and then the list, never a question; `setMode` in `lib/effort.mjs`; `relaunchHolding` in `lib/boundary.mjs`, an answer as the start |
+| L4.1 — every decision row says whose word it is | not in force until later in step 2; until then only the user's answer writes a decision |
+| L4.4 — the run rewrites a task list, listed for veto | not in force until step 5; until then a change of tasks parks `needs_respec` |
+| L4.5 — landing by the user's rule | not in force until step 8; until then `land` moves the branch only on the user's explicit go |
+| P1 — the level | not in force until step 8; until then the tier table and each task's rigor pick the checks |
 | P2 — code does what is deterministic; models only judge | `tools/rules/skill-handles.mjs` (a skill's command carries handles only); `tools/rules/prompt-origin.mjs` (a prompt is built only by `lib/brief.mjs`, `lib/briefs/` and `renderMessage`); `tools/rules/no-skill-agents.mjs` (only the runner starts an agent, but `self-improve`'s fix agent on the plugin itself); `resolveHandle` in `lib/store.mjs` |
 | P4 — everything earns its place | `test/fast/liveness.test.mjs`; `tools/rules/size-budget.mjs`; `tools/rules/static-counts.mjs`, which holds `lib/`'s dispatch sites and kinds of stop against `tools/counts.json` and asks a leaving one to name what next catches its defects |
 

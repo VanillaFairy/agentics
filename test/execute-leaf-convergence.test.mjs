@@ -5,7 +5,7 @@
 //
 // The rig, the scripted answers and the worlds are in test/harness/execute-leaf-world.mjs.
 //
-// Design: docs/DESIGN.md#executors-and-review and docs/DESIGN.md#l2--states-end-work-counts-dont.
+// Design: docs/DESIGN.md#executors-and-review and docs/DESIGN.md#l2--states-write-verdicts-numbers-dont.
 
 import { after, describe, test } from 'node:test'
 import assert from 'node:assert/strict'

@@ -1,6 +1,6 @@
 // tools/rules/send-back-guard.mjs — only the loop guard sends a producer back for more work.
 //
-// Design: docs/DESIGN.md#l2--states-end-work-counts-dont. A message that hands a producer more work
+// Design: docs/DESIGN.md#l2--states-write-verdicts-numbers-dont. A message that hands a producer more work
 // (`SEND_BACKS` in lib/boundaries/loop-guard.mjs) is built by `sendBack` alone, so every such loop
 // ends on the state its send-backs left, by one rule: a send-back built anywhere else is a loop
 // nothing ends.

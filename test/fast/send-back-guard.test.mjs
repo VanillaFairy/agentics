@@ -2,7 +2,7 @@
 // guard: a lib line that builds a message handing a producer more work is a finding anywhere but in
 // the guard itself; a message that hands no work is not.
 //
-// Design: docs/DESIGN.md#l2--states-end-work-counts-dont.
+// Design: docs/DESIGN.md#l2--states-write-verdicts-numbers-dont.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

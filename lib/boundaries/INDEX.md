@@ -41,13 +41,12 @@ put back where it started.
 - `freshRecords` takes an `item` as standing while an open item of the same node, kind and opener
   exists. A second veto list of chosen details from one folder's planner is therefore dropped until
   the first is closed; its `chosen` message is still sent.
-- `driftOf` in `merge.mjs` finds contract drift only on the batch that landed it. That is why
-  `faultRecords` adds the `contract_drift` park while a drift ruling stands unanswered: a fault
-  alone would let the next run take the node up on a moved contract.
-- Adopted work's drift is found again at every launch: `adoptedUnruled` returns an adopted record
-  until a `drift-ruled` line of any execution carries its `adopted_seq`. So `rulingOutcome` holds,
-  not parks, a node no ruling reached, and `freshRecords` keys `drift-ruled` on `adopted_seq`; a
-  ruling written without it covers no adoption.
+- A landing reaches a consumer only on the batch that landed it, so merge-batch records its marks
+  before its `batch` line and `replay` records them again: a batch killed between the two loses no
+  mark. `freshRecords` keys a `marked` on its source, ranges, files and contract.
+- An adopted record is marked once: `adoptedUnmarked` returns it until a `marked` carries its
+  `adopted_seq`. A record whose files reach no consumer writes no mark and is looked at again at
+  every launch.
 - Preflight runs `unaccountedOf` over every composite in scope. Whatever commits onto an
   integration branch must leave a record it reads (a `merged` event's `commits` or `merged_sha`, an
   `outside` event) or a head `accountingHeads` counts, or every later run stops at `outside_work`,
@@ -55,14 +54,13 @@ put back where it started.
 - A rebase round's merge in progress is left in the leaf's worktree on purpose: `ensureLeaf` takes
   it as the round's refresh, and leaf-close measures nothing until the producer concludes it. A
   `git merge --abort` anywhere on a leaf worktree throws that round's work away.
-- The ruler at a merge is dispatched on the folder being merged into: a `dispatched` event on the
-  approved leaf would derive it `active` again and keep it out of merges.
+- A conflict's rebase counts as sent once a `rebase` message names the conflict's head (`replay`),
+  whichever batch sent it: the loop guard dedupes a second one at the same round, so checking for a
+  message newer than the batch line would send none and never take the conflict up.
 
 ## DEPENDENCIES
 
 - lib — tree, ledger, locks, integration, measure, verify, verdict, gotchas, and `brief.mjs` for a
   leaf's thread brief and `guidanceOf`.
-- lib/briefs — preflight and merge-batch write the ruler's briefs to disk, and `ruleUnit` hands
-  the file over as the prompt.
 - lib/programs — `execute.mjs` and `execute/` are the callers; `lib/boundary.mjs` and
   `lib/adopt.mjs` read only `openExecutions`.

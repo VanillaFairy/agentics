@@ -37,7 +37,7 @@ programs. `lib/programs/` and `lib/boundaries/` orchestrate over these; skills c
   never because a merged head contains it: a leaf cut after a hand commit contains it too.
 - A `merged` event with a non-empty `by` is an adoption, and nothing else marks one: `adoptedIn`
   (`schedule.mjs`) earns the folder its review, `status.mjs` and `render.mjs` show it adopted, and
-  `adoptedUnruled` (preflight) sends it to a drift ruler. A merge agentics makes never carries `by`.
+  `adoptedUnmarked` (preflight) marks what it reached. A merge agentics makes never carries `by`.
 - `status.mjs`'s `costOf` counts a session-started run under `programs` when its `run.json` names
   the effort in `for_effort` or its program's `scopeOf` does (`programRuns`). A survey, probe or
   investigate a skill starts without `--for-effort` is in no effort's cost.
@@ -59,7 +59,7 @@ Executions, program runs and sessions share `.agentics/.state/` across processes
 because POSIX and Windows refuse that rename differently. `withLock` runs `fn` synchronously, so
 an async `fn` loses the lock before it settles: programs use `withLockAsync`. `locks.mjs` grants a
 leaf its slot, counting a `planned` holder as occupying; what two leaves expect only defers them in
-`schedule.mjs`, and `contention.mjs` decides what the judge at the merge is asked. `max_parallel` bounds leaf slots across the machine; `max_agents` bounds
+`schedule.mjs`, and `contention.mjs` decides what a merge shares with another folder's leaf and whether a conflict is rebased. `max_parallel` bounds leaf slots across the machine; `max_agents` bounds
 concurrent calls inside one run (`programs/common.mjs`).
 
 ## RESOURCE LIFECYCLE

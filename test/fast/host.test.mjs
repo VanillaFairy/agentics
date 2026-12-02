@@ -403,13 +403,19 @@ test('runProcess is true only for a node process running a run.mjs', () => {
 // ------------------------------------------------------------------ what a session spent
 
 test('a transcript\'s usage counts each model turn once, at its last line, per model', () => {
-  const line = (id, model, input, output) => JSON.stringify({ type: 'assistant', message: { id, model, usage: { input_tokens: input, output_tokens: output, cache_read_input_tokens: 5, cache_creation_input_tokens: 1 } } })
+  const line = (id, model, input, output, hour = null) => JSON.stringify({ type: 'assistant', message: { id, model, usage: {
+    input_tokens: input, output_tokens: output, cache_read_input_tokens: 5, cache_creation_input_tokens: 1,
+    ...(hour === null ? {} : { cache_creation: { ephemeral_5m_input_tokens: 1 - hour, ephemeral_1h_input_tokens: hour } }),
+  } } })
   const text = [
-    line('m1', 'opus', 10, 1), line('m1', 'opus', 10, 4), line('m2', 'sonnet', 3, 2), line('m3', 'opus', 20, 6),
+    line('m1', 'opus', 10, 1), line('m1', 'opus', 10, 4), line('m2', 'sonnet', 3, 2), line('m3', 'opus', 20, 6, 1),
     JSON.stringify({ type: 'user', message: { content: 'hi' } }), 'not json "usage"', '',
   ].join('\n')
   assert.deepEqual(usageOf(text), {
     turns: 3,
-    tokens: { opus: { input: 30, output: 10, cache_read: 10, cache_creation: 2 }, sonnet: { input: 3, output: 2, cache_read: 5, cache_creation: 1 } },
+    tokens: {
+      opus: { input: 30, output: 10, cache_read: 10, cache_creation: 2, cache_creation_1h: 1 },
+      sonnet: { input: 3, output: 2, cache_read: 5, cache_creation: 1, cache_creation_1h: 0 },
+    },
   })
 })

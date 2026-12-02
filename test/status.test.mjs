@@ -524,6 +524,6 @@ test('cost reads what the driving sessions spent between their first and last sn
   append(repo, E, 'state:' + X1, snap(25, 2500))
   append(repo, E, 'state:' + X1, { kind: 'session_read', session: 'S2', turns: 7, tokens: { opus: { input: 70, output: 7, cache_read: 0, cache_creation: 0 } } })
   const c = costOf(repo, E)
-  assert.deepEqual(c.session, { sessions: 2, turns: 30, tokens: { opus: { input: 3000, output: 30, cache_read: 0, cache_creation: 0 } } })
+  assert.deepEqual(c.session, { sessions: 2, turns: 30, tokens: { opus: { input: 3000, output: 30, cache_read: 0, cache_creation: 0, cache_creation_1h: 0 } } })
   assert.equal(costOf(effortWith([composite('.')]), E).session, null, 'no snapshot is unmeasured, never zero')
 })

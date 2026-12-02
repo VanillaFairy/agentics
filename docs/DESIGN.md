@@ -1289,14 +1289,13 @@ Cost is shown at two moments, composed by code from the records (`lib/status.mjs
 wherever it is read, informing and asking nothing.
 
 **The price line, at approval** (`status.mjs price`): "If nothing is answered late or tried again:
-about $A dispatched, from n earlier efforts; such figures have been off by up to x times. This
-session about … (n). About N questions of yours (n). Build: … On record more was spent after
-answers, retries and findings than before them; on record a to b tasks were added per 100 planned
+about $A dispatched, from n earlier efforts. This session about $C (n). About N questions of yours
+(n). Build: … On record more was spent after answers, retries and findings than before them; on record a to b tasks were added per 100 planned
 once a folder's build began (added to planned in n). Ceiling: …". Every figure is read from the
 earlier efforts (`earlierEfforts`: each begun before this one), never from this effort's own first
-tasks: `$A` the middle of their design's first passes; "off by" the largest ratio, over those
-efforts, between a price made from the efforts before one and what it then spent (`offBy`); the
-session in tokens, since the driving session's records carry no dollars; the questions their
+tasks: `$A` the middle of their design's first passes; `$C` the middle of their driving sessions'
+dollars, priced from the price table (`sessionUsd`; a session with a model the table has no row for
+is not priced, never counted as nothing); the questions their
 `asked` lines; the build, once this effort's folders hold tasks, its tasks times the middle of the
 earlier first-pass dollars per task, so the line is refreshed as each folder compiles; the added
 clause from `addedOf`. A part with no measurement says so in place of its figure.
@@ -1755,7 +1754,8 @@ merge's load is split, how long a wait or a lock lasts, the model's window — i
 backs it) and a `note` saying what it decides. A row's kind is `user` when a key of the project's
 `.agentics/config.json` overrides it (`max_parallel`, `max_agents`), `host`
 when it is a property of the host or the machine (a timeout, a heartbeat, the model's window, bytes
-per token), and `measured` otherwise. Code reads a number only through `num(name)` in
+per token, the price of a model's tokens), and `measured` otherwise. A `price_*` row's value is a
+model's dollars per million tokens of each kind, its `count` the page they were read from. Code reads a number only through `num(name)` in
 `lib/numbers.mjs`, which reads the table once at import and throws on a name it lacks; a user's
 config key still overrides where it did, falling back to `num`. The `numbers-table` lint rule holds
 it: in a program or a boundary, an ALL_CAPS top-level const of numeric literals is a finding, and so
@@ -4774,7 +4774,11 @@ the effort `run.mjs --for-effort` started it for, or in `scope`); and
 recorded one. A run records `session_read` when it starts and when it ends: what the session that
 started it has spent so far by its transcript (`sessionUsage` in `lib/host.mjs`), and per session
 the report takes its latest snapshot less its earliest (`sessionSpend`). The host's transcript
-holds tokens and no dollars, so the session's line is tokens. A snapshot asks each execution once whether its run is live and reads its records once, so
+holds tokens and no dollars, so the session's line prices them per model from the price table
+(`sessionUsd` in `lib/status.mjs`, the `price_*` rows of [the numbers table](#the-numbers-table)):
+input, output, cache read, and cache write at 5 minutes and at 1 hour, a write the transcript does
+not split by lifetime counting as 5 minutes. A model is matched to its row by its exact id; one
+with no row reads "not priced", never zero or a guess. A snapshot asks each execution once whether its run is live and reads its records once, so
 its `cost` and every node's `live` read the same answer.
 
 `node lib/status.mjs node --repo <r> --effort <e> --node <id> [--json]` prints one entry of
@@ -5063,7 +5067,7 @@ usage, context, opened, cost_total, cost_usd, denials[]}`, a `cut_off` caused `o
 `process_gone`; `host_stop {dispatch, cause,
 until, said?}`; `checkout_changed {dispatch, paths[]}`; `thread_renewed {thread, gen, why}`; `tool_used
 {dispatch, thread, tool, input}`, one per host `WebSearch` call as the call streams; `message
-{thread, from, msg, payload, round}`; `step {key, value}`, a side effect the program journaled; `session_read {session, turns, tokens}`, what the session that started the run has spent so far, `tokens` per model `{input, output, cache_read, cache_creation}`; `fault {node, channel, detail}` with `node` empty; and `ended {result: {status: done | failed | launch_failed, file, complete}}`. No
+{thread, from, msg, payload, round}`; `step {key, value}`, a side effect the program journaled; `session_read {session, turns, tokens}`, what the session that started the run has spent so far, `tokens` per model `{input, output, cache_read, cache_creation, cache_creation_1h}`, the last the part of `cache_creation` the host recorded as a 1-hour write (absent before it was recorded: read as 0); `fault {node, channel, detail}` with `node` empty; and `ended {result: {status: done | failed | launch_failed, file, complete}}`. No
 field of a record is named `kind`: the log's port sets it, so a call's failure or stop class is its
 `cause`.
 

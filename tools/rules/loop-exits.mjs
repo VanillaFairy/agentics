@@ -1,18 +1,20 @@
-// tools/rules/no-loop-bounds.mjs — L2: a loop in a program or in lib/search ends on a state, never on a count.
+// tools/rules/loop-exits.mjs — L2: every exit from a loop other than a pass writes a skip, a hold or
+// a failure, on a number that is the user's or a cell of the numbers table.
 //
-// Design: docs/DESIGN.md#l2--states-write-verdicts-numbers-dont. A loop that stops after N rounds ends
-// work on a counter, and what it leaves looks like a finished result. A program that wants to ask
-// after N rounds calls `askAfter` (`lib/programs/converge.mjs`), which asks a ruler and never
-// decides the answer.
+// Design: docs/DESIGN.md#l2--states-write-verdicts-numbers-dont. A loop a counter ends leaves work
+// that looks finished unless the exit says what stopped it, and the number it stopped on must be one
+// L2 admits. A program that wants to ask after N rounds calls `askAfter` (`lib/programs/converge.mjs`).
 //
-// A finding is a loop whose condition, or an `if` inside its body that leaves it (`break`,
+// A loop a counter ends is one whose condition, or an `if` inside its body that leaves it (`break`,
 // `return`, `throw`), compares a counter the loop increments against a bound: a number, a
-// SCREAMING_CASE name, or a name with a part `max`, `limit` or `cap`. A collection's `length` or
-// `size` is not a bound, and a `for…of` or `for…in` loop has no counter. The match is textual over
-// the source with comments and string contents blanked: a counter that is a property
-// (`seen.round++`) is not seen.
+// SCREAMING_CASE name, or a name with a part `max`, `limit` or `cap`. It is a finding unless the
+// bound is a name this file assigns from `num(` or a field of the user's `args`, and the exit writes
+// a record: the `if`'s branch, or the statement after a loop its condition ends, calls one of
+// `EXIT_WRITERS`. A collection's `length` or `size` is not a bound, and a `for…of` or `for…in` loop
+// has no counter. The match is textual over the source with comments and string contents blanked: a
+// counter that is a property (`seen.round++`) is not seen.
 
-export const id = 'no-loop-bounds'
+export const id = 'loop-exits'
 
 export const applies = /^lib\/(programs\/.+|search\/[^/]+|run)\.mjs$/
 
@@ -144,16 +146,26 @@ function isBound(operand) {
 /** A number or a dotted name, taken whole; a name followed by `(` is a call, not a bound. */
 const OPERAND = '(?<![\\w$.])(\\d[\\d_.]*|' + NAME + '(?:\\.' + NAME + ')*)(?![\\w$.]|\\s*\\()'
 
-/** Pure. The counter of `counters` that `text` compares against a bound, or ''. */
+/** Pure. The counter of `counters` that `text` compares against a bound, with the bound; null when none is. */
 function boundedCounter(text, counters) {
   for (const c of counters) {
     const after = new RegExp('(?<![\\w$.])' + c.replace(/\$/g, '\\$') + '\\s*' + COMPARE + '\\s*' + OPERAND, 'g')
-    for (const m of text.matchAll(after)) if (isBound(m[1])) return c
+    for (const m of text.matchAll(after)) if (isBound(m[1])) return { counter: c, bound: m[1] }
     const before = new RegExp(OPERAND + '\\s*' + COMPARE + '\\s*' + c.replace(/\$/g, '\\$') + '(?![\\w$])', 'g')
-    for (const m of text.matchAll(before)) if (isBound(m[1])) return c
+    for (const m of text.matchAll(before)) if (isBound(m[1])) return { counter: c, bound: m[1] }
   }
-  return ''
+  return null
 }
+
+/** The calls that write what an exit stops on: a hold (an `item`), a failure (an escalation, a fault), a skip. */
+const EXIT_WRITERS = ['escalated', 'item', 'fault', 'skip', 'recordAll']
+
+/** Pure. Whether `bound` is a number L2 admits: a name `code` assigns from `num(`, or a field of the user's `args`. */
+const admitted = (bound, code) => /^args\./.test(bound) ||
+  new RegExp('\\b(?:const|let|var)\\s+' + bound.split('.')[0].replace(/\$/g, '\\$') + '\\s*=\\s*num\\(').test(code)
+
+/** Pure. Whether `text` calls one of `EXIT_WRITERS`. */
+const writes = (text) => new RegExp('(?<![\\w$.])(?:' + EXIT_WRITERS.join('|') + ')\\s*\\(').test(text)
 
 const lineOf = (code, at) => code.slice(0, at).split('\n').length
 
@@ -189,24 +201,30 @@ function loopsOf(code) {
   return loops
 }
 
-/** Pure. The `if`s in `body` whose branch leaves the loop at once: its test and its offset in `body`. */
+/** Pure. The `if`s in `body` whose branch leaves the loop: its test, its offset in `body` and its branch. */
 function exitsOf(body) {
   const exits = []
   for (const m of body.matchAll(/\bif\s*\(/g)) {
     const open = m.index + m[0].length - 1
     const close = closer(body, open)
     if (close === -1) continue
-    const [from] = statementAt(body, close + 1)
-    const rest = body.slice(from).replace(/^\{\s*/, '')
-    if (/^(break|return|throw)\b/.test(rest)) exits.push({ test: body.slice(open + 1, close), at: m.index })
+    const [from, to] = statementAt(body, close + 1)
+    const branch = body.slice(from, to)
+    const rest = branch.replace(/^\{\s*/, '')
+    if (/^(break|return|throw)\b/.test(rest) || (branch.startsWith('{') && /(?:^|[;\n]\s*)(break|return|throw)\b/.test(rest))) {
+      exits.push({ test: body.slice(open + 1, close), at: m.index, branch })
+    }
   }
   return exits
 }
 
 /** Pure. What a finding says. */
-const loopMessage = (counter) =>
-  'this loop ends when `' + counter + '` reaches a bound: L2, a loop ends on a state, never on a count. ' +
-  'To ask after N rounds, call askAfter (lib/programs/converge.mjs)'
+const loopMessage = ({ counter, bound }) =>
+  'this loop ends when `' + counter + '` reaches `' + bound + '`: L2, an exit other than a pass writes a skip, a hold or a failure (' +
+  EXIT_WRITERS.join(', ') + '), on a number read through num() or the user\'s args. To ask after N rounds, call askAfter (lib/programs/converge.mjs)'
+
+/** Pure. Whether an exit on `found` is lawful: an admitted bound, and a record written where it leaves. */
+const lawful = (found, code, leaving) => admitted(found.bound, code) && writes(leaving)
 
 /**
  * Pure. No filesystem, no other rules, no globals.
@@ -221,12 +239,13 @@ export function check(source) {
     if (counters.size === 0) continue
     const inCond = boundedCounter(loop.cond, counters)
     if (inCond) {
-      violations.push({ line: lineOf(code, loop.at), message: loopMessage(inCond) })
+      const [from, to] = statementAt(code, loop.bodyAt + loop.body.length)
+      if (!lawful(inCond, code, code.slice(from, to))) violations.push({ line: lineOf(code, loop.at), message: loopMessage(inCond) })
       continue
     }
     for (const exit of exitsOf(loop.body)) {
-      const c = boundedCounter(exit.test, counters)
-      if (c) violations.push({ line: lineOf(code, loop.bodyAt + exit.at), message: loopMessage(c) })
+      const found = boundedCounter(exit.test, counters)
+      if (found && !lawful(found, code, exit.branch)) violations.push({ line: lineOf(code, loop.bodyAt + exit.at), message: loopMessage(found) })
     }
   }
   return violations

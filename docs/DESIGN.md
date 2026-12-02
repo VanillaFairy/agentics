@@ -134,16 +134,17 @@ is the one count in a search: a stall detector the tool server owns, never a cap
 something new. An external stop — a usage limit, a host error, a crash, the user — leaves work in
 progress, resumed from the records.
 
-*Not in force until later in step 2:* every exit from a loop other than a pass writes a skip, a hold
-or a failure, held by a lint on exits in place of `no-loop-bounds`. Until then `no-loop-bounds`
-refuses any loop a counter ends, the stricter rule. *Until step 6:* a check is not cut by its line;
-every check is bought.
+Every exit from a loop other than a pass writes a skip, a hold or a failure, on a number L2 admits:
+the `loop-exits` lint holds it. *Until step 6:* a check is not cut by its line; every check is
+bought.
 
 *Enforced by:* the `no-turn-caps` lint rule (no turn or spend cap on a dispatch, over the programs,
-the execute program's units, `lib/search/`, `lib/run.mjs`, skills and roles); the `no-loop-bounds`
-lint rule (no loop in a program, `lib/search/` or `lib/run.mjs` that a counter ends — a condition, or
+the execute program's units, `lib/search/`, `lib/run.mjs`, skills and roles); the `loop-exits`
+lint rule (a loop in a program, `lib/search/` or `lib/run.mjs` that a counter ends — a condition, or
 an `if` that leaves the loop, comparing a counter the loop increments to a number, a SCREAMING_CASE
-name or a `max`/`limit`/`cap` name), the guard's `STALL_WINDOW` its one named exemption; the
+name or a `max`/`limit`/`cap` name — only on a bound read through `num()` or the user's `args`, and
+only where the exit calls a writer of a hold, a failure or a skip: `escalated`, `item`, `fault`,
+`skip` or `recordAll`); the
 `numbers-table` lint rule and `num` in `lib/numbers.mjs`, through which every compared number is a
 row of the table; `ceilingOf` in `lib/items.mjs`, the user's ceiling and no number of the plugin's;
 the convergence predicates in `lib/verdict.mjs`, which compare states; `sendBack` in
@@ -5651,8 +5652,9 @@ which `recordCommands` writes as the investigator's.
 - **Lint** (`tools/lint.mjs`, one module per rule under `tools/rules/`) checks form: no turn or
   spend cap on a dispatch (L2; `no-turn-caps`, over `lib/programs/`, its `execute/` units and its
   `search/` modules, `lib/search/`, `lib/run.mjs`, every `SKILL.md` and every role file in
-  `roles/`); no loop bound in a program or a search module except through `askAfter` (L2;
-  `no-loop-bounds`, over `lib/programs/**`, `lib/search/` and `lib/run.mjs`; the tool server's
+  `roles/`); no loop a counter ends unless its exit writes a hold, a failure or a skip on a number
+  read through `num()` or the user's `args` (L2; `loop-exits`, over `lib/programs/**`, `lib/search/`
+  and `lib/run.mjs`; the tool server's
   `STALL_WINDOW` is a stall detector over the journal, no loop's bound); a
   coverage block on every program result (L1; the `coverage-block` rule requires every program file
   but `common.mjs` and `converge.mjs` to build its result in a `resultOf` with a `coverage` key that

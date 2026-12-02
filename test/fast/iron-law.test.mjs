@@ -20,7 +20,7 @@ test('the Laws section matches its pinned hash', () => {
   //   node -e "const f=require('fs'),c=require('crypto');const r=f.readFileSync('docs/DESIGN.md','utf8').replace(/\r\n/g,'\n');
   //   console.log(c.createHash('sha256').update(r.slice(r.indexOf('## Laws'),r.indexOf('## Principles'))).digest('hex'))"
   const laws = design.slice(design.indexOf('## Laws'), design.indexOf('## Principles'))
-  assert.equal(createHash('sha256').update(laws).digest('hex'), '49166c7c192e4e959e52a66933380cf060f5cb0055d521c2340211b0e9dc26f4')
+  assert.equal(createHash('sha256').update(laws).digest('hex'), '53ed7bc28098ce9a089e80f88d61aefb5b407927d546fd737ac49ec559523be9')
 })
 
 test('each law names its enforcement', () => {

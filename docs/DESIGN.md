@@ -340,11 +340,11 @@ what it read, and for built work its commits and the head it was measured on, an
 answer, a relaunch, a new execution or a new plan basis. Every `replanned` record **releases** its
 node's stop, which ends the stop as an item, and **voids** exactly the classes of stored result its
 `voids` names, written when it is recorded (`releaseRecord` in `lib/keys.mjs`): a retry from the
-stop it answers (`stop`), by the `VOIDS` table — a park nothing, so the stopped step goes on; a
-listed escalation its row; any other the failed step of the stopped unit and the measurement it stopped on, since the user retries once they fixed what failed it and no key holds the environment — and a revision of the
+stop it answers (`stop`), by the `VOIDS` table — a listed park its row, a `contract_drift` the leaf's
+read and not its approval; any other park nothing, so the stopped step goes on; a listed escalation its row; any other the failed step of the stopped unit and the measurement it stopped on, since the user retries once they fixed what failed it and no key holds the environment — and a revision of the
 node every class, since it is what the node's work was made from; a folder's re-approved text its review's ruling (`respecced`), since the spec that review ruled moved; an answer voids nothing. The
 classes are `RESULTS`: a merge batch's outcome, a journalled measurement, a loop's history, a
-judge's standing ruling, the failed step, a leaf's approval. Each consumer asks `voidedAt` for its
+judge's standing ruling, the failed step, a leaf's approval, a leaf's read of what landed under it. Each consumer asks `voidedAt` for its
 own class, the later of the node's revision and the latest release naming it; the stop's lifecycle
 reads `releasedAt`. A unit's journal replays nothing between the stop a retry answers and the retry
 (`stepVoids`), so the step that stopped goes on. A retry says what it runs again and what the
@@ -1504,7 +1504,7 @@ owns the record, its validation and every node's derived status.
 Events: `planned`, `replanned`, `dispatched`, `approved`, `merged`, `escalated`, `parked`,
 `landed`, `claims`, `noted`, `message`, `outside`, `nets`. A leaf's status is, first match: `merged`; `escalated` or
 `parked` when newer than its last release (`releasedAt`: a `replanned` or its revision) and closed
-by no item; `approved` when newer than its last dispatch and than any release voiding its approval
+by no item; `approved` when newer than the last dispatch of its work (`isWork`: its read is none) and than any release voiding its approval
 (`voidedAt`) (a held cycle member is approved and not merged), and for a cycle member only while its predecessor's latest approval is at the head of the one
 before the member's (`predecessorMoved` in `lib/tree.mjs`): a predecessor reopened and approved
 again elsewhere holds work the member never ran against;
@@ -2167,8 +2167,9 @@ every task that does not depend on the parked one, and the session's watch asks 
 ([Progress](#progress)). **The answer is a re-spec:** the session edits the spec that owns the
 fault (a decision only ever goes into a spec the user wrote), the user re-approves it, and compile
 writes the revision that clears the park (its result's `answered`), which the running program picks
-up at its next tick. A park no spec change answers (a `contract_drift` the user rules unaffected)
-is released by `retry`, and the read whose `gone` raised it then stands answered.
+up at its next tick. A park no spec change answers (a `contract_drift` the user rules unaffected,
+or whose ground they fixed) is released by `retry`, which runs the read before merge again
+([Landing and drift](#landing-and-drift)).
 
 **Autonomous replans preserve decisions.** The planner may split, merge or re-derive nodes only
 while every decision id stays realised; anything else is user-bound. `lib/tree.mjs` `addNodes`
@@ -4165,7 +4166,7 @@ design node with no contracts and no children is counted unexamined.
 
 **A marked leaf is read before its work is used.** A leaf owes the marks on it and on the folders
 above it that are newer than its revision (a plan written after a landing was written on its ground)
-and newer than its latest read of that revision (`marksOwed`). A read stands while what it was shown
+and newer than its latest read of that revision that no release voided (`marksOwed`). A read stands while what it was shown
 and what it opened are byte-equal at the ground it next opens on (`readDue`, `keyStands`): a later
 landing that touched none of them only lengthens its list. When a leaf opens a new round owing a read,
 and when an approved leaf marked since it opened is about to merge, one fresh ruler reads it
@@ -4181,7 +4182,11 @@ consumes changed (`shownOf`). It rules each leaf:
   producer's own return is ([Replanning](#replanning)), or `needs_respec` in a folder the user wrote;
   before a merge, where work already stands on the plan, a `contract_drift` park with what is gone,
   and the leaf stays out of the batch. A `gone` nothing answered — no revision of the leaf, no
-  release after it — stands (`goneStands`) and does the same again at the next open, asking nobody;
+  release after it — stands (`goneStands`) and does the same again at the next open, asking nobody.
+  A retry of the `contract_drift` park voids the read (`VOIDS`), not the approval: the read is owed
+  again over every mark since the revision, asked under a key naming that release so no earlier
+  return is replayed, and the leaf merges on the approval it kept if the read stands, or parks again
+  if it finds the premise gone. The leaf does not run again: its read's dispatch is no work (`isWork`);
 - `cannot_tell`, naming what to check — a `premise_check` message, the producer round's first, with
   the changed files and the return to give if the premise fails. No replan and no park.
 

@@ -4,13 +4,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { RESULTS, againOf, againText, askedMoved, equalKeys, madeAt, releaseRecord, releasedAt, runsAgainOf, stepVoids, voidedAt, voidsOf } from '../../lib/keys.mjs'
+import { RESULTS, THREADS, againOf, againText, askedMoved, equalKeys, madeAt, releaseRecord, releasedAt, runsAgainOf, stepVoids, voidedAt, voidsOf } from '../../lib/keys.mjs'
 
 const nodes = (seq = 1) => new Map([['a', { id: 'a', seq }]])
 const stop = (kind, why, seq) => (kind === 'parked' ? { kind, node: 'a', return: why, seq } : { kind, node: 'a', reason: why, seq })
 
-test('a retry of a park voids nothing, a listed escalation its row, and any other escalation its failed step and measurement', () => {
+test('a retry of a park voids its row or nothing, a listed escalation its row, and any other escalation its failed step and measurement', () => {
   assert.deepEqual(voidsOf(stop('parked', 'contract_changed', 5)), [])
+  assert.deepEqual(voidsOf(stop('parked', 'contract_drift', 5)), ['read'], 'the read before merge runs again; the approval stands')
+  assert.deepEqual(voidsOf(stop('parked', 'integration_critical', 5)), [], 'a drift the review found keeps the approval')
   assert.deepEqual(voidsOf(stop('escalated', 'merge_conflict', 5)), ['batch', 'loop', 'approval'])
   assert.deepEqual(voidsOf(stop('escalated', 'blocked', 5)), ['step', 'measure'])
   for (const none of [null, undefined, {}, { kind: 'noted' }]) assert.deepEqual(voidsOf(none), [], 'no stop behind a retry voids nothing')
@@ -66,7 +68,7 @@ test('what a retry runs again reads from the classes it voids', () => {
   assert.equal(runsAgainOf([]), 'runs nothing again; the stopped step goes on')
 })
 
-test('what a retry cost last time: the calls on its node in the attempt its stop ended', () => {
+test("what a retry cost last time: the calls on its node in the attempt its stop ended, only the read's own for a read", () => {
   const failed = stop('escalated', 'blocked', 9)
   const events = [{ kind: 'replanned', node: 'a', voids: ['step'], stop: 3, seq: 4 }, failed]
   const call = (seq, usd, node = 'a', thread = 'producer:a') => ({ node, seq, usd, thread })
@@ -74,6 +76,10 @@ test('what a retry cost last time: the calls on its node in the attempt its stop
   const again = againOf(nodes(), events, 'a', failed, calls)
   assert.deepEqual(again, { runs_again: runsAgainOf(voidsOf(failed)), cost_usd: 0.75, calls_n: 2 })
   assert.equal(againText(again), runsAgainOf(voidsOf(failed)) + '; $0.75 last time (2 calls)')
+
+  const drift = stop('parked', 'contract_drift', 9)
+  const read = againOf(nodes(), [drift], 'a', drift, [call(5, 2), call(8, 0.125, 'a', THREADS.read + 'a:x1')])
+  assert.deepEqual([read.cost_usd, read.calls_n], [0.13, 1], 'the build before the approval is not what runs again')
 
   const park = stop('parked', 'needs_decision', 9)
   const none = againOf(nodes(), [park], 'a', park, calls)

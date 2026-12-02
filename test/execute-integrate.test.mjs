@@ -7,7 +7,8 @@
 //   mergeUnit   the batch's outcome and lists passed through; a consumer the landing reached is
 //               marked and nobody is asked; an approved leaf marked since it opened is read once
 //               before it merges, in its worktree (a read that stands merges it and is not asked
-//               again, `gone` parks it `contract_drift` and keeps it out, a failed read holds it);
+//               again, `gone` parks it `contract_drift` and keeps it out, a retry of that park reads
+//               again on the approval it kept, a failed read holds it);
 //               a leaf failing alone gets its failures; a batch that cannot run stops its target;
 //               a killed batch is reset and merged again; a refusal is a `program` fault on the target
 //   gateUnit    a refusal is a `program` fault on the target
@@ -30,7 +31,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
 import { ensureIntegration, ensureLeaf } from '../lib/integration.mjs'
-import { releaseRecord } from '../lib/keys.mjs'
+import { releaseRecord, retryOf } from '../lib/keys.mjs'
 import { append } from '../lib/ledger.mjs'
 import { readOnlyPermissions } from '../lib/permissions.mjs'
 import { loadRole } from '../lib/roles.mjs'
@@ -223,6 +224,28 @@ test('a read before merge that finds the premise gone parks the leaf contract_dr
   const parks = kinds(w.rig, 'parked')
   assert.deepEqual(parks.map((p) => [p.node, p.return]), [['b', 'contract_drift']])
   assert.match(parks[0].question, /api\.load no longer exists/)
+})
+
+test('a retry of a contract_drift park reads again: gone again parks again, a read that stands merges on the approval kept', SLOW, async (t) => {
+  const w = await markedApproved(t)
+  const retry = () => w.rig.log.append('replanned', retryOf(readTree(w.rig.repo, w.rig.effort), 'b', 'session'))
+  w.rig.script({ [READ_B]: [read('gone', 'api.load no longer exists')] })
+  await w.mergeB()
+  retry()
+  assert.equal(statusOf(w.rig, 'b'), 'approved', 'the approval stands')
+
+  w.rig.script({ [READ_B]: [read('gone', 'still gone')] })
+  const again = await w.mergeB()
+  assert.equal(w.rig.calls.length, 2, 'the read is asked again, not replayed')
+  assert.deepEqual(again.merged, [])
+  assert.deepEqual(kinds(w.rig, 'parked').map((p) => p.return), ['contract_drift', 'contract_drift'])
+
+  retry()
+  w.rig.script({ [READ_B]: [read('stands')] })
+  const out = await w.mergeB()
+  assert.equal(w.rig.calls.length, 3)
+  assert.deepEqual(out.merged.map((m) => m.id), ['b'])
+  assert.equal(kinds(w.rig, 'dispatched').filter((d) => d.node === 'b' && d.role !== 'ruler').length, 1, 'the leaf does not run again')
 })
 
 test('a read before merge that failed holds the leaf on its fault, out of the batch', SLOW, async (t) => {

@@ -4,6 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
+import { retryOf } from '../../lib/keys.mjs'
 import { goneStands, groundLines, handedOf, keyStands, markRecord, marksOwed, reachOf, readDue, readState, shownOf } from '../../lib/reach.mjs'
 import { deriveStatus, liveNodes } from '../../lib/tree.mjs'
 
@@ -70,6 +71,20 @@ test('a gone read stands until a plan revises the leaf, a clearing answers it, o
   assert.equal(goneStands(treeOf([marked('f', 20), gone, { kind: 'replanned', node: 'f/b', reason: 'retry_escalated', seq: 23 }]), 'f/b'), null)
   assert.equal(goneStands(treeOf([marked('f', 20), gone, marked('f', 23)]), 'f/b'), null)
   assert.equal(goneStands(treeOf([marked('f', 20), read('f/b', 22)]), 'f/b'), null, 'a read that stands moves nothing')
+})
+
+test('a retry of a contract_drift park voids the read: it is owed again over every mark, and the approval stands', () => {
+  const park = { kind: 'parked', node: 'f/b', return: 'contract_drift', seq: 23 }
+  const parked = [{ kind: 'dispatched', node: 'f/b', seq: 10 }, { kind: 'approved', node: 'f/b', head_sha: 'h', seq: 15 },
+    marked('f', 20), read('f/b', 22, { state: 'gone', at: 'merge' }), park]
+  const blobs = () => new Map([['src/api/a.mjs', 'b1']])
+  assert.equal(readDue(treeOf(parked), 'f/b', blobs).due, false)
+  const tree = treeOf([...parked, { kind: 'replanned', ...retryOf(treeOf(parked), 'f/b', 'session'), seq: 24 }])
+  assert.equal(goneStands(tree, 'f/b'), null)
+  const owed = readDue(tree, 'f/b', blobs)
+  assert.equal(owed.due, true, 'asked again though what it saw is byte-equal')
+  assert.deepEqual(owed.marks.map((m) => m.seq), [20])
+  assert.equal(tree.status.get('f/b').status, 'approved')
 })
 
 test('a read is shown in full what the entry names, what its checks name and what a provider of its contract changed', () => {

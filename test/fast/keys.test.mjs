@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { RESULTS, askedMoved, equalKeys, madeAt, releaseRecord, releasedAt, runsAgainOf, stepVoids, voidedAt, voidsOf } from '../../lib/keys.mjs'
+import { RESULTS, againOf, againText, askedMoved, equalKeys, madeAt, releaseRecord, releasedAt, runsAgainOf, stepVoids, voidedAt, voidsOf } from '../../lib/keys.mjs'
 
 const nodes = (seq = 1) => new Map([['a', { id: 'a', seq }]])
 const stop = (kind, why, seq) => (kind === 'parked' ? { kind, node: 'a', return: why, seq } : { kind, node: 'a', reason: why, seq })
@@ -64,6 +64,22 @@ test('a journal replays nothing between the stop a retry answers and the retry, 
 test('what a retry runs again reads from the classes it voids', () => {
   assert.equal(runsAgainOf(['step', 'loop']), "runs again the step that failed, its loop's count of rounds")
   assert.equal(runsAgainOf([]), 'runs nothing again; the stopped step goes on')
+})
+
+test('what a retry cost last time: the calls on its node in the attempt its stop ended', () => {
+  const failed = stop('escalated', 'blocked', 9)
+  const events = [{ kind: 'replanned', node: 'a', voids: ['step'], stop: 3, seq: 4 }, failed]
+  const call = (seq, usd, node = 'a', thread = 'producer:a') => ({ node, seq, usd, thread })
+  const calls = [call(2, 5), call(5, 0.25), call(8, 0.5), call(6, 9, 'b'), call(10, 7)]
+  const again = againOf(nodes(), events, 'a', failed, calls)
+  assert.deepEqual(again, { runs_again: runsAgainOf(voidsOf(failed)), cost_usd: 0.75, calls_n: 2 })
+  assert.equal(againText(again), runsAgainOf(voidsOf(failed)) + '; $0.75 last time (2 calls)')
+
+  const park = stop('parked', 'needs_decision', 9)
+  const none = againOf(nodes(), [park], 'a', park, calls)
+  assert.deepEqual(none, { runs_again: runsAgainOf([]), cost_usd: null, calls_n: 0 })
+  assert.equal(againText(none), 'runs nothing again; the stopped step goes on')
+  assert.equal(againText(againOf(nodes(), [failed], 'a', failed, [])), runsAgainOf(voidsOf(failed)), 'no call on record, no figure')
 })
 
 test('a task is new as planned only when a field its brief is composed from moved', () => {

@@ -348,7 +348,8 @@ judge's standing ruling, the failed step, a leaf's approval. Each consumer asks 
 own class, the later of the node's revision and the latest release naming it; the stop's lifecycle
 reads `releasedAt`. A unit's journal replays nothing between the stop a retry answers and the retry
 (`stepVoids`), so the step that stopped goes on. A retry says what it runs again and what the
-attempt that ended in its stop cost (`attemptOf`). A `brief_changed` message releases and voids
+attempt that ended in its stop cost, and so does a failure's retry choice before it is chosen: one
+owner, `againOf`. A `brief_changed` message releases and voids
 nothing: it is code telling a resumed thread its context moved, never the user's word on the node.
 
 A replay identity is the question code puts to a judge — a digest of its observations — and stands
@@ -1252,6 +1253,10 @@ a permission asked; later a look owed. An item's id is the seq of the record tha
 then questions and permissions, then failures, veto rows and looks, oldest first; each line says
 its kind, its node, its reason, when it was opened, what the run already tried, and its choices: a
 question is answered by a re-spec; a failure is retried, handed to the user, or its task dropped.
+A failure's retry choice says before it is chosen what it runs again and what that cost last time,
+"retry — runs again <what>; $x last time (n calls)" or "retry — runs nothing again; the stopped step
+goes on", from the one owner the `retry` call's `runs_again` reads too (`againOf` in `lib/keys.mjs`,
+over the effort's calls, `effortCalls` in `lib/run.mjs`).
 A veto or a permission is answered like a question, one of its choices, and `lib/answers.mjs close
 --effort <e> --item <id> --answered <seq>` closes it on that recorded answer (`closeItem`), refusing
 an answer that picks none of its choices (`not_a_choice`) or an item not open (`unknown_item`).

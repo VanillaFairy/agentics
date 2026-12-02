@@ -414,8 +414,8 @@ dispatched; what it found is printed by
 card (step 0), read from the return `said` names. A failure on built work or a folder's design the run has already
 retried once by itself (`status.mjs items` says `tried`). A failure is never put to the user as a
 question. Where the table makes its cause yours, settle it, note what you ruled (below) and name
-it in your report; every other failure is reported in the list with its choices (retry, hand it to
-me, drop the task), and the user takes it up when they choose. Once a cause is dealt with, release
+it in your report; every other failure is reported in the list with its choices (retry, saying what it
+runs again and what that cost; hand it to me; drop the task), and the user takes it up when they choose. Once a cause is dealt with, release
 the stop; `retry` prints what it runs again and what that cost last time (`runs_again`): tell the user, and it starts the stopped run again by itself:
 
 ```bash

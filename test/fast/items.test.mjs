@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { NEXT_MEANS, heldTasks, itemsOf, modeOf, retriesDue, vetoRows } from '../../lib/items.mjs'
-import { releasedAt } from '../../lib/keys.mjs'
+import { againOf, againText, releasedAt } from '../../lib/keys.mjs'
 import { deriveStatus, normalizeNode } from '../../lib/tree.mjs'
 
 const leaf = (id) => normalizeNode({ id, kind: 'leaf', title: id, rigor: 'trivial', expects: ['src/' + id + '.mjs'], decisions: ['D1'], seq: 1 })
@@ -32,6 +32,16 @@ test('a stop is an item by its kind, open while it stands; an item_closed closes
   assert.deepEqual(itemsOf(t).map((i) => i.id), [3])
   assert.notEqual(t.status.get('a').status, 'parked', 'the node no longer stands on the stop')
   assert.equal(releasedAt(t.nodes, t.events, 'a'), releasedAt(t.nodes, events, 'a'), 'closing the item is no release')
+})
+
+test("a failure's retry choice says what it runs again and what that cost last time, as the retry itself says it", () => {
+  const events = [{ kind: 'escalated', node: 'a', reason: 'blocked', seq: 4 }, { kind: 'parked', node: 'b', return: 'needs_decision', seq: 5 }]
+  const calls = [{ node: 'a', seq: 2, usd: 0.4, thread: 'producer:a' }, { node: 'b', seq: 3, usd: 1, thread: 'producer:b' }]
+  const t = treeOf(['a', 'b'], events)
+  const [question, failure] = itemsOf(t, [], calls)
+  assert.equal(failure.choices[0], 'retry — runs again the step that failed, its measurement at that head; $0.40 last time (1 calls)')
+  assert.equal(failure.choices[0], 'retry — ' + againText(againOf(t.nodes, t.events, 'a', events[0], calls)))
+  assert.deepEqual(question.choices, itemsOf(t)[0].choices, 'a question offers no retry')
 })
 
 test('an item record is open until an item_closed names it, and the list leads with what holds work', () => {

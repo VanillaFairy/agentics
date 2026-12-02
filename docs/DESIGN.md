@@ -847,7 +847,7 @@ remainder of zero or less starts nothing and fails the call `budget`; any other 
 `--max-budget-usd`, and the host's stop at it (`error_max_budget_usd`) fails the call `budget`,
 which `dispatch` does not wait out.
 The runner records every renewal it makes as `thread_renewed {thread, gen, why}`, `why` being `too_large`,
-`session_missing` or `context_exceeded`, and the thread's next session id is minted from its new
+`session_missing`, `context_exceeded` or `host_stop` (the call after a host stop's wait), and the thread's next session id is minted from its new
 generation. `dispatch` records it too when it starts a thread's next session itself: on a `fresh`
 call, and, for a call with `renewOnChange` (a search's), when the thread's last `dispatched` entry
 ran under another system prompt or cwd (`prompt_changed`, `cwd_changed`) — even over a started
@@ -864,8 +864,9 @@ part}` and stored nowhere; the call that completes the return stores the merged 
 records `returned`. A part that adds no array element the merged return lacks and fills no field
 the merged return holds empty ends the call failed, `no_progress`: a reworded field is not
 progress, so a session that restates itself part after part ends. The parts so far are kept only in the session: the runner
-holds them in memory, so a host stop or a relaunch between parts drops them, and the `cut_off`
-resume asks the session for its whole return again, from the start. No return schema carries a
+holds them in memory, so a host stop or a relaunch between parts drops them: the `cut_off`
+resume after a relaunch asks the session for its whole return again, from the start, and the next
+session after a host stop is briefed afresh. No return schema carries a
 bound that would make an agent drop what does not fit (the `no-schema-bounds` lint rule).
 
 **Denials are observations.** Every tool call the permissions refused is in `denials`, on the
@@ -918,8 +919,10 @@ The runner classifies a call that failed from what the host said (`classifyCall`
 an error, never the model's own words. A usage or rate limit, an overloaded or unavailable host
 and a network failure are **host stops**: the dispatch stays in progress, the runner records
 `host_stop {dispatch, cause, until, said}` (`until` the reset in the host's words when it named
-one, `said` its message on a usage limit), and the program waits and then resumes the same session
-with the `cut_off` message. The host's limit message is a usage limit whatever status code it
+one, `said` its message on a usage limit), and the program waits and then starts the call again
+in the thread's next session (`renewFor: host_stop`), briefed as any renewal is: the stopped
+session's cache is gone after the wait, so resuming it would read its whole history again at full
+price. The host's limit message is a usage limit whatever status code it
 carries. It names its reset as a clock time in a zone, with a date or without, and `resetAt` in
 `lib/runner.mjs` reads that as the next instant that zone's clock shows it. The program asks again
 a minute past that instant, and never sooner than a minute; when the host named no time, or one
@@ -1074,7 +1077,7 @@ sent where is the routing table (`ROUTES`):
 | `findings` of a probe | the autonomous review | the planner session that wrote the spec | dispositions |
 | `problems` | the spec check (code) | the planner session that wrote the spec | a corrected spec |
 | `refusals` | the evidence recorder, settling a probe's findings, or settling a changed spec (code) | the thread whose return was refused: the judge's session for items, the planner's for dispositions, the ruler's for rulings | corrected items, dispositions or rulings |
-| `cut_off` | code, for a call started and never returned, or one a host stop cut short | the thread's session | the turn finished and its whole structured output returned, from the start |
+| `cut_off` | code, for a call started and never returned | the thread's session | the turn finished and its whole structured output returned, from the start |
 | `left_out` | code, leading a fresh session's replay that left its oldest messages out to fit ([The agent runner](#the-agent-runner)) | the thread's session | the round goes on from the latest messages |
 
 - **Recorded before delivered, delivered once.** `message {node, thread, from, msg, payload,
@@ -2876,8 +2879,9 @@ hits whose `session` is one of the round's.
 **Resume.** The journal is the artifact. Each round runs one dispatch through `dispatch`, with
 `renewOnChange`:
 
-- A host stop or a cut-off resumes the same session, which still holds its context and its opening
-  brief. Nothing is sent again but `cut_off`.
+- A cut-off resumes the same session, which still holds its context and its opening brief. Nothing
+  is sent again but `cut_off`. A host stop's wait starts the thread's next session (`host_stop`),
+  briefed as below: the stopped session's cache did not outlive the wait.
 - A session that is lost (`session_missing`), renewed for size (`too_large`, [The agent
   runner](#the-agent-runner)) or refused as too long (`context_exceeded`, renewed once; a second
   refusal fails) starts fresh on the same charge, briefed with `briefNow()`, the resume brief
@@ -5011,7 +5015,7 @@ one per run of the execution; `returned {dispatch, session, status, cause, usage
 cost_total, cost_usd, denials[]}` (`usage` the host's own figure for the call, `context` its last
 model turn's and `opened` its first's, `null` when unmeasured), one per call the runner made,
 written when the call ends; `host_stop {dispatch, cause, until, said?}`; `checkout_changed {dispatch,
-paths[]}`; `thread_renewed {thread, gen, why: too_large | session_missing | context_exceeded |
+paths[]}`; `thread_renewed {thread, gen, why: too_large | session_missing | context_exceeded | host_stop |
 prompt_changed | cwd_changed | raised | nothing_pending}`; `step {key,
 value}` or `step {key, value_file, bytes}`; `batch {target, identity, merged[], head_sha, verified, failed_alone[], combination[], conflict}`,
 landing before the batch's `merged` events; `gate {target, head_sha, passed, checks}`, `checks` the digest of the criterion checks it ran, one per suite gate

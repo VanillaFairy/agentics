@@ -239,12 +239,17 @@ test('one renewal record per renewal', async (t) => {
   assert.ok(!killed.starts[1].args.includes('--resume'))
 })
 
-test('a host stop resumes with cut_off alone', async (t) => {
-  const { ctx, starts } = host(t, ['stop', 'return'])
+// The stopped session's cache is gone after the wait, so resuming it re-reads its whole history at
+// full price; the call after the wait opens the thread's next session instead.
+test('the call after a host stop runs under a new session, briefed as a renewal is', async (t) => {
+  const { ctx, starts, renewals } = host(t, ['stop', 'stop', 'return'])
   const out = await dispatch(ctx, round(1))
   assert.equal(out.status, 'returned')
-  assert.equal(valueAfter(starts[1].args, '--resume'), starts[0].session)
-  assert.equal(starts[1].stdin, CUT_OFF)
+  const sessions = starts.map((s) => s.session)
+  assert.equal(new Set(sessions).size, 3, 'each start after a wait has a session id of its own')
+  assert.ok(starts.slice(1).every((s) => !s.args.includes('--resume')))
+  assert.equal(starts[1].stdin, 'brief 1')
+  assert.deepEqual(renewals().map((e) => [e.gen, e.why]), [[1, 'host_stop'], [2, 'host_stop']])
 })
 
 test('a thread names the session of every later generation', async (t) => {

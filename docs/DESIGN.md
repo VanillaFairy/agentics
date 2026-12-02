@@ -172,11 +172,15 @@ a return addresses; code combines observations and rulings into every **verdict*
 itself ruled on; its coverage is shown as declared. A producer may **declare** — that it is done,
 that its search found what there is — and a declaration may steer what runs next.
 
-*Not in force until step 3:* a takeover by replay; until then code takes no judge's question that is
-not a function of the records. *Until step 6:* a unit closes "not read"; until then every ruling a
-plan names is bought and code counts a unit nobody ruled on as open.
+*Not in force until step 6:* a unit closes "not read"; until then every ruling a plan names is
+bought and code counts a unit nobody ruled on as open.
 
-*Enforced by:* the role table ([Roles](#roles)), where every role is a producer, a searcher or a
+*Enforced by:* for a takeover, the `left` row the `static-counts` lint rule requires of every judge's
+dispatch site that leaves `tools/counts.json`, naming the replay that admitted it and the miss rate it
+bounds — the one in force is code's "resolve" at a merge ([The judge](#the-judge)); for a mark,
+`reachOf` and `groundLines` in `lib/reach.mjs`, where a mark is a record that rules nothing, a
+consumer no mark reached is counted (`unmarked`) and never shown unaffected, and a read that saw
+none of what an entry names reads `not_read`; the role table ([Roles](#roles)), where every role is a producer, a searcher or a
 judge, and `dispatchJudge` in `lib/programs/common.mjs`, which refuses to put a unit before the
 session that produced it or any session of its thread; the `no-self-verdict` lint rule over
 `lib/schemas.mjs` (producer and searcher schemas carry no ruling fields, and a judge's schema rules
@@ -341,9 +345,9 @@ clears nothing: it is code telling a resumed thread its context moved, never the
 node.
 
 A replay identity is the question code puts to a judge (a digest of its observations) plus where the
-node it rules on was cleared, wherever the user's word may re-ask the same observations: a contention
-or conflict ruler's thread (`judgeThread`), a merge-batch's identity, the standing of a `judged`
-ruling, the cut-off of a journalled measurement. Content-addressed caches — anchors, surveys, probe
+node it rules on was cleared, wherever the user's word may re-ask the same observations: a
+merge-batch's identity, a rebase a conflict already sent (`rebaseDue`), the cut-off of a journalled
+measurement. Content-addressed caches — anchors, surveys, probe
 steps, a measurement's key — take no clearing, and nor do the threads a retry resumes on purpose: a
 leaf's producers, its reviewers and its convergence ruler. A ruling recorded from a dispatch stands
 exactly while a record with the same `said` does: the same dispatch replayed lands nothing, any other
@@ -637,7 +641,7 @@ over:
 
 | program | scope | threads (roles) |
 |---|---|---|
-| `execute` | the effort and the folder | `producer:<leaf>` (implementer or test-author; a cycle's test rounds on `producer:<red>`), `auditor:<leaf>` (auditor), `reviewer:<leaf>:<n>` and `integration:<folder>:<n>` (reviewer), `planner:<folder>` (planner), `ruler:drift:<target key>:<digest of its open drift>` (`driftThread`), `ruler:<trigger>:<unit key>:<head8>:<digest>:c<cleared>` (`judgeThread`) and `ruler:stale:<base head>` (ruler), `ruler:converge:<leaf>:<n>` (ruler, the convergence ruling after a leaf's review round `n`), `investigator` (investigator), and its nested runs' own under `survey:<folder>:<basis>/` and `probe:<folder>:<n>/` |
+| `execute` | the effort and the folder | `producer:<leaf>` (implementer or test-author; a cycle's test rounds on `producer:<red>`), `auditor:<leaf>` (auditor), `reviewer:<leaf>:<n>` and `integration:<folder>:<n>` (reviewer), `planner:<folder>` (planner), `ruler:read:<leaf key>:<digest of when, the revision and the marks>` (ruler, the read of a marked leaf, `readUnit`), `ruler:converge:<leaf>:<n>` (ruler, the convergence ruling after a leaf's review round `n`), `investigator` (investigator), and its nested runs' own under `survey:<folder>:<basis>/` and `probe:<folder>:<n>/` |
 | `survey` | the question's digest, the roots, the ground | `plan` (analyst), `scout:<topic>` (scout), `history` (historian), `docs` (doc-researcher), `ruler:search:<name>:<turn>` (ruler, a search's convergence ruling), `judge:<n>` and `rejudge:<n>` (analyst), a split one `<n>.<half>…` ([Survey](#survey)) |
 | `probe` | the artefact, by its absolute path | `locate` (scout), `ruler:search:locate:<turn>` (ruler), `axes` (analyst), `relocate` (analyst), `prober:<n>` (analyst) |
 | `solutions` | the capability's digest | `frame` (analyst), `research:<angle>` (doc-researcher), `repo` (scout), `ruler:search:<name>:<turn>` (ruler), `assess` (analyst) |
@@ -724,7 +728,9 @@ give (`{}` on every other call), `prompt` the digest of the system prompt it ran
 where it ran and `deny_read`, only when there is any, the paths the call was denied reading. `tier_by` names what
 chose the call's tier and `facts`, on a leaf's producer or reviewer call, what its entry says of its size and kind
 ([Model tier](#model-tier)). While the call streams, each host `WebSearch` call is appended as `tool_used
-{dispatch, thread, tool, input}`, so a search can journal what its scout searched for.
+{dispatch, thread, tool, input}`, so a search can journal what its scout searched for, and so is each
+`Read` of a file in a store, or of any file where the call asks for its reads (`recordReads`: the read
+of marked work, whose count of what it saw is code's, [Landing and drift](#landing-and-drift)).
 When it ends, the runner appends `returned {dispatch, session, status, cause, usage, context,
 opened, cost_total, cost_usd, denials}` — a host stop records
 `host_stop` instead ([Host stops](#host-stops)) — `status` `returned`, `part`, `failed` or `cut_off`, and `cause` naming why a call that did not
@@ -950,7 +956,7 @@ committed; `lib/roles.mjs` refuses a bad one when a dispatch loads it.
 | historian | searcher | find what one search of the repository's history is charged with, one session a round, through code's tools | `mcp__search__log`, `mcp__search__show`, `mcp__search__grep`, `mcp__search__read`, `mcp__search__hit` | — |
 | doc-researcher | searcher | find what one search of what vendors and specifications say is charged with; its fetches go through code | WebSearch, `mcp__search__fetch`, `mcp__search__hit` | — |
 | analyst | judge | judge what it is handed: plan a survey, judge evidence into items, re-judge suspect items, derive a review's axes, name the ground a narrowed review has not located, rule as a prober, frame and assess a solutions sweep, draft an approach from a stance, answer an investigation or turn it into tasks | Read | — |
-| ruler | judge | rule whether a change moved a node's premise; rule whether a loop converges | Read | — |
+| ruler | judge | read whether what landed moved a marked leaf's premise; rule a changed spec's reach; rule whether a loop converges | Read | — |
 | reviewer | judge | rule every unit of a span: findings with severity, a ruling per criterion, per file, per claim | Read, Grep, Glob, Bash | read-only git |
 | auditor | judge | declare mutations an implementation's tests must catch, and name tests to retire | Read, Grep, Glob | — |
 | planner | producer | write the spec of a folder develop owns, and settle its review | Read, Grep, Glob, Edit, Write | — |
@@ -1071,10 +1077,11 @@ sent where is the routing table (`ROUTES`):
 | `tests_ready` | code, once the test round is measured | the green's implementer session | a round against the new tests |
 | `declined` | the cycle's test session, declining an implementer's `needs_tests` | that implementer's session | a round without the tests, or `blocked` |
 | `needs_context` | a producer, as its status | the folder's planner session when the planner wrote the folder; otherwise the node parks for the user | a spec edit, checked, probed and prepared like any; the asker then receives `brief_changed` |
-| `rebase` | code, when the judge ruled a leaf's merge conflict resolvable ([The judge](#the-judge)) | the leaf's producer session | a round whose worktree holds the merge of the folder's head in progress: the conflict resolved and the merge concluded, then the work checked against what merged |
+| `rebase` | code, when a leaf's merge conflicted and its executor can conclude a merge (`rebaseDue`, [The judge](#the-judge)) | the leaf's producer session | a round whose worktree holds the merge of the folder's head in progress: the conflict resolved and the merge concluded, then the work checked against what merged |
 | `brief_changed` | code, when a thread's brief no longer matches the records | the thread's session | the work goes on against the new brief, told what changed |
 | `retried` | code, when the user's `retry` cleared a leaf's stop, or a relaunch its fault (a fault holds its node only in the run that recorded it), after a round this execution dispatched on the thread | the thread's session | the round goes on from where its series stands, told the cleared reason and the text of each note left on the leaf since the stop or the thread's latest return, whichever is later |
 | `predecessor_moved` | code, on a new round of a cycle member whose predecessor was approved again at another head since the member's latest round (`predecessorMoved`) | the member's thread | the round goes on against the predecessor's new head, which leaf-open merged into its branch, told the files between the two heads |
+| `premise_check` | code, when the read of a leaf at its round's open could not tell, or saw none of what the entry names ([Landing and drift](#landing-and-drift)) | the round's producer thread | the round, after checking what it names first, or `premise_mismatch` naming what no longer holds |
 | `notes` | code, on a new round of a thread this execution never dispatched | the thread's session | the round goes on, told the text of every note left on the leaf since the latest dispatch of any execution on it, the notes no session of it has seen |
 | `findings` of a probe | the autonomous review | the planner session that wrote the spec | dispositions |
 | `problems` | the spec check (code) | the planner session that wrote the spec | a corrected spec |
@@ -1505,7 +1512,7 @@ standing event's `done` or `not_earned` — so the review is a step of its own w
 read: a todo and a snapshot entry after the composite's children. Merged children alone never read
 as integrated, so nothing lands, merges up or reports a folder finished before its review. A
 `reviewing` folder's own work is done all the same: re-approval parks it no more than an
-integrated one, and contract drift passes it over. A group summarizes its children the same way,
+integrated one, and a landing marks nothing on it. A group summarizes its children the same way,
 except that it is `merged` once all of them are: it has no branch of its own to merge and no
 integration review.
 
@@ -1563,7 +1570,7 @@ nothing outside compile calls `addNodes`.
       executions/<stamp>/         one execution of a subtree, the home of its runs:
                                   execution.json, run.json, heart.jsonl, state.jsonl, journal.jsonl,
                                   result.json, run.log, returns/, live/, roles/, closes/,
-                                  reviews/, merges/, gates/, stale-<head>.md and .json
+                                  reviews/, merges/, gates/
       locks/                      branch locks
 ```
 
@@ -1884,8 +1891,8 @@ rest of the folder.
 A commit the driving session makes to clear a named stop is not such work and asks nobody: the
 session records it as it makes it, `boundary.mjs own --folder <id> --node <stopped id> --commit
 <sha>` ([Session calls](#session-calls)), an `outside {commits, by: session, stop}` event on the
-folder that accounts for it as any `outside` event does, and that the drift ruler and the folder
-review read as work the run did not produce. Only a commit no record accounts for goes through the
+folder that accounts for it as any `outside` event does, which marks what it reaches and which the
+folder review reads as work the run did not produce. Only a commit no record accounts for goes through the
 user's word below.
 
 The mapping the user's word covers has four shapes:
@@ -2095,7 +2102,7 @@ independently correct.
 
 ### Replanning
 
-A leaf's producer or a planner returns one of these instead of finishing; a ruler's `affected`
+A leaf's producer or a planner returns one of these instead of finishing; a read's `gone` at a round's open
 ([Landing and drift](#landing-and-drift)) is handled as a `premise_mismatch`, and a dispatch of a
 leaf refused `brief_too_large` for a part of the leaf's own work ([The agent
 runner](#the-agent-runner)) as a `decompose`, the refusal its text (`tooLarge` in
@@ -2139,7 +2146,7 @@ every task that does not depend on the parked one, and the session's watch asks 
 fault (a decision only ever goes into a spec the user wrote), the user re-approves it, and compile
 writes the revision that clears the park (its result's `answered`), which the running program picks
 up at its next tick. A park no spec change answers (a `contract_drift` the user rules unaffected)
-is cleared by `retry`.
+is cleared by `retry`, and the read whose `gone` raised it then stands answered.
 
 **Autonomous replans preserve decisions.** The planner may split, merge or re-derive nodes only
 while every decision id stays realised; anything else is user-bound. `lib/tree.mjs` `addNodes`
@@ -3393,24 +3400,23 @@ attached).
 
 | boundary | steps |
 |---|---|
-| **preflight** | refuse what cannot run — a git older than 2.38 (`git_too_old`, `GIT_MIN` in `lib/store.mjs`: the series check reads `merge-tree --write-tree` and `log --remerge-diff`, [Role rules](#role-rules)), an effort it cannot read (`unreadable`), a folder that is no node (`no_such_node`), an effort root that is a leaf (`root_is_leaf`), a landed effort (`landed`), an execution whose envelope names another root (`wrong_root`), a store whose stamp is not this version (`store_version`, [Store stamp](#store-stamp)), and, writing a new envelope, a `base_ref` that names no commit (`no_base`) or a `commands_file` that is not readable JSON (`commands_unreadable`, on a resumed execution too) — writing nothing; adopt or write the envelope (`execution.json`: base, pace, and the commands the session wrote to `commands_file`); write the session's commands as command gotchas ([Gotchas](#gotchas)) — refusing `commands_unwritable`, naming each command the gotcha store refused, once the envelope is written, so a run again writes only what is missing, and on a resumed execution the commands file handed to it, recording each command its `replace` corrects as `command-replaced`; read every integration branch in scope for commits no record accounts for ([Outside work](#outside-work)), refusing `unreadable_branch` when git cannot read one; traceability; stop at `integration_lost` ([Outside work](#outside-work)) and then at `outside_work` before every other checkpoint, and never confirm past either, and then at a checkpoint not confirmed past ([Resume and checkpoints](#resume-and-checkpoints)), its lists (the overlapping executions, the gaps, the branches with their unaccounted commits) on its state line, for the session to read with `lib/status.mjs checkpoint`; on a resumed execution with no checkpoint, check whether the base moved under its leaves and write the ruler's brief and its record, and, with no checkpoint, write the brief on the drift of adopted records no ruling covers yet ([Landing and drift](#landing-and-drift)); free this execution's slots, its dead worktrees and merged leaves' worktrees (clean ones only — a dirty one is reported, never forced) |
+| **preflight** | refuse what cannot run — a git older than 2.38 (`git_too_old`, `GIT_MIN` in `lib/store.mjs`: the series check reads `merge-tree --write-tree` and `log --remerge-diff`, [Role rules](#role-rules)), an effort it cannot read (`unreadable`), a folder that is no node (`no_such_node`), an effort root that is a leaf (`root_is_leaf`), a landed effort (`landed`), an execution whose envelope names another root (`wrong_root`), a store whose stamp is not this version (`store_version`, [Store stamp](#store-stamp)), and, writing a new envelope, a `base_ref` that names no commit (`no_base`) or a `commands_file` that is not readable JSON (`commands_unreadable`, on a resumed execution too) — writing nothing; adopt or write the envelope (`execution.json`: base, pace, and the commands the session wrote to `commands_file`); write the session's commands as command gotchas ([Gotchas](#gotchas)) — refusing `commands_unwritable`, naming each command the gotcha store refused, once the envelope is written, so a run again writes only what is missing, and on a resumed execution the commands file handed to it, recording each command its `replace` corrects as `command-replaced`; read every integration branch in scope for commits no record accounts for ([Outside work](#outside-work)), refusing `unreadable_branch` when git cannot read one; traceability; stop at `integration_lost` ([Outside work](#outside-work)) and then at `outside_work` before every other checkpoint, and never confirm past either, and then at a checkpoint not confirmed past ([Resume and checkpoints](#resume-and-checkpoints)), its lists (the overlapping executions, the gaps, the branches with their unaccounted commits) on its state line, for the session to read with `lib/status.mjs checkpoint`; on a resumed execution with no checkpoint, mark each leaf the base moved under, and, with no checkpoint, mark each consumer the adopted records no mark covers yet reached ([Landing and drift](#landing-and-drift)); free this execution's slots, its dead worktrees and merged leaves' worktrees (clean ones only — a dirty one is reported, never forced) |
 | **schedule** | compute what to launch from the records (`lib/schedule.mjs`, see [Scheduling](#scheduling)); park a folder the user writes that has nothing planned (`needs_design`); approve a leaf the resume ladder finds measured green, with no review loop of its own and no approval standing; what a pass records is recorded and the launch computed again, until a pass records nothing |
 | **leaf-open** | acquire a slot, asked once (`no_slot` goes back to the program, which waits); ensure the parent's integration branch (lazily, refreshed from its own parent, each branch of the chain under its own lock in turn) and cut or attach the leaf's branch and worktree, brought up to that parent's head, a cycle member's to its predecessor's whenever that moved ([Integration branches](#integration-branches)) — a round a `rebase` message waits for leaves a conflicting refresh in the worktree for its producer, and an open run again takes that merge in progress as its own ([The judge](#the-judge)); compute the round — the round of a dispatch this execution started and never got back, else one past the latest; only a producer's or an auditor's dispatch is a round — a leaf that expects a file under a folder the host keeps every agent from writing (`HOST_PROTECTED` in `lib/permissions.mjs`: `.claude/`) escalates `session_write` before any producer round while its branch lacks one, naming the files, the branch and the worktree, and once the session committed every such file and retried, a leaf that expects nothing else opens with no role and is measured as it stands; its role from the records, its thread (resumed, fresh, or fresh on a raise, [Conversations](#conversations)), its tier and its permissions from its role ([Role rules](#role-rules)); build its thread brief; for a producer's round, prepare the worktree by the established `setup` ([Gotchas](#gotchas)), escalating the leaf on a `setup_failed` or `setup_dirtied`; record `retried` when the round resumes a thread after the user's `retry` cleared the leaf's stop, `notes` when the round starts a thread this execution never dispatched, and `predecessor_moved` when a cycle member's predecessor, approved again at another head since the member's latest round, was merged into its branch ([Conversations](#conversations)); a refusal escalates `open_refused` |
 | **leaf-close** | first put right what a verify cut off in the worktree left ([Verification](#verification)); read the producer's stored return — a round closed again with no `dispatch`, over the work a retry measures first, has none to read and is measured as no producer's ([Resume and checkpoints](#resume-and-checkpoints)); none, or a producer's with no string `status`, holds the leaf on a `role` fault, and an auditor's, which carries no status, reads as `done`: a park, an escalation, a request for the planner (or the `needs_respec` park of a folder the user writes), a `needs_tests` or a `declined` for another session is recorded and routed without measuring, and so is a return naming what it could not read (`unread`), but a path its `dispatched` line's `deny_read` holds, escalated `unread_reference` ([Producer returns](#producer-returns)); otherwise, a round that returned no commits included: measure nothing while a rebase merge the round opened is unconcluded (a `failures` message, `source: the rebase`, naming the unmerged paths; at a head the leaf was sent back at already, the rebase's among them, it escalates `merge_conflict`); commit a shell-less author's files its role may write (`authored`) (a close cut off after that commit finds it in git and journals it), and put every other uncommitted file back to the head; journal the series as `series-done`, from git, when the producer declared it done; measure by rigor — build, typecheck, its own tests, discriminator, declared mutations and named checks; write and delete the gotchas it returned, never a command one; compute the close decision and record it — the approval, the escalation, the next round's message (`failures`, `surviving_mutations`, `tests_ready`), a verify leaf's finding (the `needs_respec` park of a folder the user writes beside the leaf's escalation; under a planner's folder the finding is the route and the leaf is not escalated, [Replanning](#replanning)), every send-back through the loop guard (`sendBack` in `lib/boundaries/loop-guard.mjs`, [L2](#l2--states-write-verdicts-numbers-dont)): `fix_without_commits`, carrying the measured failures, when the round returned a head the leaf was already sent back at, unmoved — a test round's redeclared mutations count as moving it — and it still fails, `verify_not_converging` when the failures repeat the last verification send-back at a moved head, and failures an earlier one held marked to ask the leaf's convergence ruler; hand back `command_unknown` until an investigator of this execution has returned, and escalate it after; a cycle's consolidation round approves instead of any other decision, at its commit when it passes and on its revert otherwise ([Rigor](#rigor)); write the round's close record. What it reads of the rounds before spans executions, as a leaf's rounds do ([Resume and checkpoints](#resume-and-checkpoints)) |
 | **leaf-review** | read the reviewer's stored rulings over the units its brief listed; compute the review loop's exit (`reviewExit`) against what the round before left open; record the approval or the escalation, or the open findings as `findings` messages, one per thread, for the next round — an approval a cycle's last member owes its consolidation round records the `consolidate` message instead; write the review record, its `retire` findings and its `rulings` kept; read the stored ruling of the leaf's convergence ruler, asked before a round opened (`convergenceRuling`): `not_converging` escalates `not_converging`, `said` the ruler's dispatch, `converging` records nothing, and a return with no ruling holds the leaf on a `role` fault; and, once the session retried a leaf its review loop stopped, record the stopping review's open findings as the next round's `findings` messages (`reviewResumed`) |
-| **merge-batch** | under the branch lock, set aside for the judge each leaf or cycle whose contention facts no standing ruling covers ([The judge](#the-judge)); read back the outcome of a batch already taken at its identity, and escalate each child `merge_no_progress` when every part of it was taken up ([Merging](#merging)); record `batch-started` with the head it starts from and its identity; merge every other approved child into one integration branch in dependency order; verify the merged head with the fast suite; bisect a red one; write the batch's record and the ruler's brief, then append the `batch` state line, then `merged` and `merge-observed` for each child not merged before, so a batch run again never resets the merges its outcome names; remove each merged leaf's clean worktree, keeping its branch; send each leaf that fails alone a `failures` message (`source: integration`); hand a leaf's conflict to the judge when its executor can conclude a merge and no failed resolve of it stands; record what stops — any other conflict, a combination failure, a composite or a cycle failing alone, a batch that could not run. A batch that started and never recorded its outcome is reset to where it started and done again, so an unverified merge is never recorded as landed; one during which the user's checkout moved is reset and decides nothing (a `checkout` fault) |
+| **merge-batch** | under the branch lock, compute each leaf or cycle's contention facts, which merge without a ruling ([The judge](#the-judge)); read back the outcome of a batch already taken at its identity, and escalate each child `merge_no_progress` when every part of it was taken up ([Merging](#merging)); record `batch-started` with the head it starts from and its identity; merge every other approved child into one integration branch in dependency order; verify the merged head with the fast suite; bisect a red one; write the batch's record and record what the landing reached (`marked`) and the paths each landed unit shares with another folder's leaf (`overlap`, on both), then append the `batch` state line, then `merged` and `merge-observed` for each child not merged before, so a batch run again never resets the merges its outcome names; remove each merged leaf's clean worktree, keeping its branch; send each leaf that fails alone a `failures` message (`source: integration`); send a leaf's conflict back to it as a `rebase` message when its executor can conclude a merge and no rebase of it already failed (`rebaseDue`); record what stops — any other conflict, a combination failure, a composite or a cycle failing alone, a batch that could not run. A batch that started and never recorded its outcome is reset to where it started and done again, so an unverified merge is never recorded as landed; one during which the user's checkout moved is reset and decides nothing (a `checkout` fault) |
 | **suite-gate** | on a composite whose children have all merged, under its branch lock: run the full suite and the criterion checks of its plan on its integration head, against the head it was cut from; record the measurement and a `gate` state line; escalate `fails_full_suite`, `fails_on_integration` or `suite_gate_failed`. It runs nothing where the repository does not split its tests and its plan names no check, or where a gate over the same checks already passed at that head in this execution ([The suite gate](#the-suite-gate)). A gate that passes says whether the integration review is earned, and records one that is not as `claims` with `review: not_earned`; one during which the user's checkout moved decides nothing (a `checkout` fault) |
 | **folder-review** | read the integration reviewer's stored rulings; record its claim rulings as `claims` at the head it judged, `said` the reviewer's dispatch, with the prior claims it left standing and the anchor of each unit that holds a ruling ([Review delta](#review-delta)); record the one park they earn, a new record after the claims it follows even where an older park stood; a review that returned nothing holds the folder on a `role` fault |
-| **rule-close** | read a ruler's stored rulings on drift or a moved base; record `drift-ruled` or `stale-ruled` with the ruler's `why`; park what the user must answer and hand the program what the planner replans; park a drifted consumer no ruling reached (`contract_drift`), hold a moved leaf no ruling reached on a `role` fault |
 | **postflight** | release this execution's slots; summarize the subtree from the records (the nodes the user must act on, the leaves waiting behind each, cycle members held); append `closed {status: done}` when every leaf in scope merged; count the branches eligible for cleanup. The run's `ended` is `lib/run.mjs`'s |
 
 The spec boundaries of a planner's folder are in [Autonomous review](#autonomous-review).
 
 **A record lands once.** A boundary appends a record only while it is not already the node's word
 (`freshRecords`): a stop while it stands, an approval at the same head, a review's claims at the
-same head while they stand, a fault once per node and channel in a run, a ruling (`judged`,
-`drift-ruled`, `stale-ruled`) once per node and ruling dispatch (`said`), a
-message once per node, thread, round and `msg`. So a boundary run again
+same head while they stand, a fault once per node and channel in a run, a `read` once per node and
+ruling dispatch (`said`), a `marked` once per node, source, ranges, files and contract, an `overlap`
+once per pair and head, a message once per node, thread, round and `msg`. So a boundary run again
 after a crash lands nothing twice, and the same decision taken again — after a retry cleared a stop,
 at a new round — lands again.
 
@@ -3453,10 +3459,9 @@ concurrent leaf-opens and a merge-batch bisecting into the parent never race.
 
 **What only the program sees, it records.** A throw inside the program, and a dispatch that ended
 without a return, are faults ([Faults](#faults)), recorded by the program itself on the node they
-hit; a fault on a consumer whose drift a ruler ruled affected, and that nothing answered yet, parks
-it `contract_drift` as well, because drift is found only on the batch that landed it. The user is
-reached for two things only: a premise a parallel change made obsolete (after the ruler ruled it
-so, [Landing and drift](#landing-and-drift)), and a complication no agent could resolve: a review,
+hit; a mark is a record, so a fault loses nothing a landing reached. The user is reached for two
+things only: a premise a parallel change made obsolete (after a read found it gone and the planner
+could not settle it, [Landing and drift](#landing-and-drift)), and a complication no agent could resolve: a review,
 a conversation or a replan that does not converge, a merge conflict, a broken environment, a
 producer that is blocked.
 
@@ -3479,9 +3484,9 @@ once refreshed, its units' heads, and where the target and each child were clear
 ([P3](#p3--state-is-derived-records-are-written-as-things-happen)), recorded on its `batch-started`
 and `batch` lines and naming its record, `merges/<key>-<identity>.json`. A batch whose identity has a
 `batch` line already is not merged or measured again: its outcome is read back from the record, and
-each part of it no record took up after that line goes through the outcome again — a conflict or a
-contended unit to the judge (`judged`), a leaf failing alone to its `failures`, a stop to its
-escalation, drift to its ruler, each replayed by its ruler's `said`. When every part was taken up,
+each part of it no record took up after that line goes through the outcome again — a conflict to its
+`rebase` unless one was sent at its head, a leaf failing alone to its `failures`, a stop to its
+escalation — and its marks and overlaps are recorded again, once. When every part was taken up,
 the same children at the same heads were handed again for nothing, and each child — never the
 target, whose stop would hold its other children — escalates `merge_no_progress`, the one place
 that reason is raised. A leaf with a `rebase` message newer than its latest round opens that round, whatever its
@@ -3506,7 +3511,7 @@ runs; a composite or a cycle that fails alone has no one producer to send it to,
 (`fails_on_integration`); leaves that each pass alone and fail together escalate as a **combination
 failure** naming all of them — it is a design question, not a leaf's. A conflict the batch's first
 merge met stands through the bisect: the unit it stopped at was never merged, so no bisect measures
-it, and it goes to the judge or escalates `merge_conflict` in the same batch. A batch that cannot run at all escalates
+it, and it goes back as a rebase or escalates `merge_conflict` in the same batch. A batch that cannot run at all escalates
 its target (`merge_batch_failed`): nothing is re-batched into a stopped target.
 
 ### The judge
@@ -3514,57 +3519,44 @@ its target (`merge_batch_failed`): nothing is re-batched into a stopped target.
 Inside one folder merge-batch already serializes: a later unit merges on top of an earlier one, the
 fast suite measures the combination, and the bisect finds a pair that fails together. What it cannot
 see is two folders' work meeting: each merges cleanly into its own branch, and they first meet when
-the folders merge up, as a composite conflict no producer can resolve. So the ruler is asked at the
-merge, a `ruler_contention` ruling, about two things (`lib/contention.mjs`, `lib/boundaries/judge.mjs`):
+the folders merge up. A ruler used to be asked about that at every merge; code takes its answer now,
+"resolve", and asks nobody (`lib/contention.mjs`):
 
 - **Contention.** Before a leaf or a cycle (through its last member) merges, code computes its facts
-  against every leaf of another folder that no dependency or standing serialize ruling orders with
-  it, outside its cycle, whose work has not merged where the two meet (its ancestor just below their
-  lowest common ancestor has not merged): a path of the unit's net diff that the other leaf's net
-  diff also holds is an `overlap`; one the other leaf only expects is a `folder` fact. A fact a
-  standing `resolve` ruling of the unit covers is none, and a ruling stands only while the unit's
-  head and the other leaf's are the ones it was given and its node has not been cleared since
-  ([P3](#p3--state-is-derived-records-are-written-as-things-happen)). A unit with facts is set aside from the
-  batch.
-- **Conflict.** A leaf whose executor has a shell to conclude a merge, whose merge conflicted — of a
-  cycle, its tip, whose rebase round goes to its implementer — unless a `resolve` of a conflict on the same paths at an earlier approved head stands
-  since the leaf was cleared: that remedy failed, and the conflict escalates `merge_conflict` until the user's retry asks again.
+  against every leaf of another folder that no dependency orders with it, outside its cycle, whose
+  work has not merged where the two meet (its ancestor just below their lowest common ancestor has
+  not merged): a path of the unit's net diff that the other leaf's net diff also holds is an
+  `overlap`; one the other leaf only expects is a `folder` fact (`contentionOf`). The unit merges as
+  any other. Once it has landed, an `overlap {with, paths, head_sha}` event on each of the two leaves
+  records the paths they share, "merged without a ruling" (`overlapRecords`), and the integration
+  review of the folder where the two meet (`meetsAt`) is handed each pair as a unit to rule,
+  `overlap:<a>|<b>`, anchored to those paths' blobs ([Executors and review](#executors-and-review) has the
+  review's units).
+- **Conflict.** A leaf whose merge conflicted goes back to its producer as a rebase round when its
+  executor has a shell to conclude a merge — of a cycle, its tip, whose rebase round goes to its
+  implementer — and no rebase on the same paths was sent it at an earlier head since it was cleared
+  (`rebaseDue`): merge-batch sends the `rebase` message through the loop guard, and the program
+  relaunches the leaf as it does one that failed alone, kept out of merges until approved again. Any
+  other conflict, and one whose rebase already failed, escalates `merge_conflict` until the user's
+  retry asks again.
 
-The merge unit dispatches the ruler on `judgeThread`'s `ruler:<trigger>:<unit key>:<head8>:<digest>:c<cleared>`
-— the digest of the facts, the other leaves' heads and the paths, and where the unit was cleared —
-so the same question replays its ruling and changed facts or the user's word ask a fresh one, on the folder being
-merged into, tool-less, handed both sides' plan entries and changes (for a conflict, what merged into
-the folder since the unit was cut); it rules each contended leaf, or the one unit `integration` for a
-conflict, `serialize`, `resolve`, `replan` or `cant_rule`. A unit the ruler left out of its rulings is
-its miss, as a reviewer's is ([Executors and review](#executors-and-review)): a fresh ruler on
-`<thread>:<n>` is handed only the units still unruled, and their rulings join the first
-(`judgeClose`'s `also`); a unit an earlier ruler of the question missed too ends the asking and
-escalates the leaf `review_incomplete`. Code combines (`combineRulings`): a `cant_rule` escalates the
-leaf (`contention_unruled`, or `merge_conflict` for a conflict) — with a miss, the only ways the judge
-reaches the user; else a `replan` goes to the program's replan, as
-a ruler's `affected` does ([Replanning](#replanning)), and the unit stays out of merges until its
-plan revised it; else a `serialize` makes the unit wait, but only on a leaf first dispatched before
-it, so waits never form a cycle (a serialize against a later leaf reads as `resolve`, and that leaf's
-own merge meets this unit); else it is resolved. Every outcome is one `judged` event, once per node,
-trigger and ruling dispatch (`said`).
-
-- **serialize** — the unit stays approved, so it occupies no slot, and `schedule` merges it only once
-  each leaf it waits on has merged where they meet. It then merges into its folder's branch, which
-  merge-batch first refreshes from the branches above, so it lands on top of that work: a conflict
-  there is a conflict, a combination failure the bisect's. A stopped leaf it waits on is what the
-  execution's summary names it held behind.
-- **resolve** — contention: the unit merges in the next batch. A conflict: a `rebase` message waits
-  for the leaf's next round, and the program relaunches it as it does a leaf that failed alone, kept
-  out of merges until approved again.
+**Why code answers.** This is a takeover by replay ([L3](#l3--separate-judges)): over the 21
+contention and conflict rulings recorded in six efforts, 20 said resolve and one was a unit the ruler
+left out, ruled resolve once the user retried; none said wait or replan. That bounds what code's
+"resolve" misses at about one in seven. What resolve gets wrong is caught next by code or by a
+judge: a conflict is aborted by code and rebased by the later leaf's own session; a clean merge that
+breaks something is the red merged head, which names the unit; and a clean merge that disagrees in
+meaning is the `overlap:` unit of the folder review. A rebase round that fails again ends as any
+loop does, never in a ruler.
 
 **The rebase round.** A round that a `rebase` message waits for refreshes the leaf's branch from its
 parent's head and, on a conflict, leaves the merge in progress in the worktree (`mergeForRebase` in
 `lib/merge.mjs`) for the producer to resolve and conclude with `git add` and `git commit`; its base
 is the head it merges, so its series is its own work over it. The round may write what its role's
-rule admits plus exactly the conflicted paths the judge sent (`resolves` of `rolePermissions` in
+rule admits plus exactly the conflicted paths the rebase named (`resolves` of `rolePermissions` in
 `lib/permissions.mjs`), so a green's implementer can resolve a conflicted test. A deny wins over every
 allow, so a test path to resolve lifts a `no-tests` round's test denials; what else of the tests it
-writes, the series check finds: every path the judge ever sent the leaf (verify's `resolves`) is
+writes, the series check finds: every path a rebase ever named to the leaf (verify's `resolves`) is
 judged per commit and admitted only in a merge commit's resolution, its remerge diff, so a later
 ordinary commit to it is held to the role; each other path is judged by the role, and a test it resolved is named in
 `tests_rewritten` for the leaf's reviewer whatever the leaf expects ([L3](#l3--separate-judges)). A leaf owes the rebase until a
@@ -3696,8 +3688,8 @@ what the effort spent passes it, and holds the execution's root on a `hold` item
 `pause` call ([Session calls](#session-calls)) stops a live run at once, launching nothing, a merge
 included, until `resume`. Either way the
 units in flight finish, folders are still planned and merges still run, and the run ends `stopped:
-ceiling` or `stopped: pause`. While a merge runs, no leaf that consumes a contract starts: its drift
-is known only once that merge is ruled on. A leaf that failed alone on an integration head is
+ceiling` or `stopped: pause`. While a merge runs, no leaf that consumes a contract starts: what
+that merge reaches is marked only once it has landed, and the leaf's read at open needs the mark. A leaf that failed alone on an integration head is
 relaunched by the program and kept out of merges until it is approved again; merges, reviews and
 merge children a fault of this run holds are not launched again in the run.
 
@@ -3752,9 +3744,9 @@ the folder's integration reviewer, as a `file:` unit to rule closely: a weakened
 change pass is no longer stopped by a fence, so a reviewer must see it.
 
 **Expected files.** A leaf's `expects` is the planner's prediction of what it will change, and what
-reads it is the scheduler ([Scheduling](#scheduling)), the coupled lane, drift on a moved base
+reads it is the scheduler ([Scheduling](#scheduling)), the coupled lane, the marks of a moved base
 ([Landing and drift](#landing-and-drift)), the fit estimate, the brief's evidence, gotchas and
-guidance, and the judge's `folder` facts. A leaf that changes a file it did not expect is measured
+guidance, and the `folder` facts at a merge ([The judge](#the-judge)). A leaf that changes a file it did not expect is measured
 and reviewed like any other.
 
 ### Review delta
@@ -3779,7 +3771,7 @@ its open items are still carried.
 | Review | Units, each anchored to | Owner | The prior it reads |
 |---|---|---|---|
 | a leaf's review | `criterion:<n>`: its text, the head and the work the leaf's own brief asks (`workDigest` in `lib/brief.mjs`), so a ruling made under one brief never covers another · `file:<path>`: its blob at the head · `approved-case:<file>#<id>`: the head · a unit the review before left unruled and the span no longer names: the head | `reviewUnits` in `lib/boundaries/leaf-review.mjs` | the review record before it in the execution: its `rulings` ([Executors and review](#executors-and-review)) |
-| a folder's integration review | `decision:<id>`: its text, the merges beneath the folder carrying an entry that realises it, and the blob at the head of each file those merges touched · `file:<path>`: its blob at the head (`fileUnits` in `lib/review-delta.mjs`) · `spec`: the spec's text hash · `claim:<n>`: the head under review | `integrationUnits` and `priorRulings` in `lib/boundaries/integration.mjs` | the folder's last `claims` event with `review: done` (`lastReview`): its `anchors`, and its passing claims at its `head_sha`, none of them when the spec's edit since its `spec` ruling cannot be shown (`integrationDelta`) ([Executors and review](#executors-and-review)) |
+| a folder's integration review | `decision:<id>`: its text, the merges beneath the folder carrying an entry that realises it, and the blob at the head of each file those merges touched · `file:<path>`: its blob at the head (`fileUnits` in `lib/review-delta.mjs`) · `overlap:<a>|<b>`: the blobs at the head of the paths the pair shares · `spec`: the spec's text hash · `claim:<n>`: the head under review | `integrationUnits` and `priorRulings` in `lib/boundaries/integration.mjs` | the folder's last `claims` event with `review: done` (`lastReview`): its `anchors`, and its passing claims at its `head_sha`, none of them when the spec's edit since its `spec` ruling cannot be shown (`integrationDelta`) ([Executors and review](#executors-and-review)) |
 | a probe's narrowed round — a spec's review, and a plan's, which `planFolder` runs as one | `<axis>@<section>`: its section's text | `sectionUnits` in `lib/evidence.mjs` | the `since` round's kept rulings beside its snapshot (`<hash>.rulings.json`, [Probe](#probe)) |
 
 **Why:** a ruling stands until what it judged moves. Narrowing grew in each review on its own terms,
@@ -4018,6 +4010,8 @@ the same way, and a fallback is no longer a separate path but the empty prior.
   the folder defines, anchored to its text, the merges beneath the folder that carry an entry
   realising it, and the blob at the head of each file those merges touched (a commit that changes
   code a decision rests on moves it without naming it); `file:<path>` for each file the span changed, anchored to its blob at the head;
+  `overlap:<a>|<b>` for each pair of leaves that merged on shared paths without a ruling and meet at
+  this folder ([The judge](#the-judge)), anchored to those paths' blobs at the head;
   `spec`, the claims the spec makes, anchored to the spec's text hash; and `claim:<n>` for each claim
   of the folder's last finished review, anchored to the head under review. The prior is that review's
   `claims` event (`priorRulings`): each unit it anchored, and each claim it ruled `met`, `equivalent`
@@ -4119,85 +4113,76 @@ producer round it read.
 An execution delivers into its root's parent integration branch, and ultimately the effort branch,
 without asking; the user's tree is not involved.
 
-After each merge-batch, the landed diff is intersected with the `consumes` path prefixes of every
-pending designed node. Merge-batch writes the ruler one brief
-(`merges/<key>-<identity>.drift.md`): per consumer, the node as its executor will be briefed (intent,
-context, criteria, what it writes, reads and consumes) and the merged change to the files it
-consumes. One ruler, handed it as its prompt, rules each consumer `unaffected` or `affected`, with
-the one question its owner must answer; either ruling is a `drift-ruled` state line. A consumer is
-not launched while it is being ruled on or replanned.
+**Code marks what a landing reaches; it rules nothing** (`lib/reach.mjs`). Three kinds of landing
+move ground under planned work, and each writes one `marked {node, source, files, ranges, contract?}`
+event per node it reaches, the git `ranges` that hold the change beside it:
 
-**A ruling of unaffected stands for the change it ruled on.** The same change reaches a consumer
-again at every merge that carries it up the tree, so a ruling that did not stand would be asked
-again at each one, and the user's answer put to the ruler as if it had never been given. The
-standing ruling on a consumer's contract (`standingRulings` in `lib/boundaries/integration.mjs`, over
-the state lines of every execution of the effort) is the latest of: a ruler's `drift-ruled` line
-ruling it unaffected, at the head it ruled; and the user's ruling, a `contract_drift` park on an
-affected ruling that the session cleared with `retry` (which, on that park, means the user ruled it
-unaffected), at that ruling's head. A later affected ruling nobody cleared takes its place. Before
-a batch writes its ruler's brief, each drift item under a standing ruling is compared in git: when
-its files read at the merged head as they did at the ruled head, it is `standing` (the ruling's
-seq, head and author on the drift record), no ruler is asked, and the execute program notes it;
-when they changed, the ruler is asked, handed the earlier ruling — its head, the ruler's why, the
-park's question and the answers the user recorded on the node between the park and the retry — and
-only the change to those files since the ruled head. A head git cannot compare counts as changed.
+- **a merge-batch**: the landed diff intersected with the `consumes` path prefixes of every node not
+  yet merged (`reachOf`), `source: merge`;
+- **a base that moved under a resumed execution**: preflight measures each unmerged leaf from its
+  anchor — the base head the execution's branch already holds (the merge-base of the base branch
+  with the root's integration branch, or with the nearest one above it while the root's is not cut
+  yet; never older than the envelope's base), or the head the leaf was last marked at when that is
+  newer — and marks each whose `expects` or `reads` files moved since, `source: base`, `base` the head
+  now. A base head merged into the execution's branch is the ground its leaves are cut from, not a
+  move under them;
+- **work adopted on the user's word** ([Outside work](#outside-work)): a leaf adopted by `done`
+  landed files, and `outside` commits touched some; each adopted record — a `merged` event with
+  `by`, an `outside` event — is marked once, on the consumers its commits reach, `source: adopted`
+  with its `adopted_seq`. A record whose files reach no consumer is looked at again at the next
+  launch, at no cost; a commit git cannot read leaves the record unmarked, and the run notes it.
 
-The same holds for a base branch that moved under a resumed execution. Preflight measures each
-unmerged, unstopped leaf from its own **anchor**: the base head the execution's branch already
-holds (the merge-base of the base branch with the root's integration branch, or with the nearest
-one above it while the root's is not cut yet; never older than the envelope's base), or the head
-the leaf was last ruled against when that is newer. A base head merged into the execution's branch
-is the ground its leaves are cut from, not a move under them, and a leaf ruled against one head is
-asked only about what moved after it. For the leaves whose files moved since their anchor,
-preflight writes the same kind of brief to `stale-<head>.md` beside the state log, each leaf with
-its own diff, and its record (`stale-<head>.json {now, nodes}`); one ruler rules them before
-anything runs. Every ruling is a `stale-ruled` state line naming that base head, with the ruler's
-`why`; an affected one anchors the leaf only once something answered it on disk (a revision of the
-leaf, or a stop or a replan on it after the ruling), so a replan a plugin fault ended is ruled on
-again by the next run. A ruler is one dispatch, and its failure ends the ruling: a leaf no ruling
-reached is held on a `role` fault and ruled on by the next run; a leaf already stopped is left out
-until its stop clears. No checkpoint stops the run for it.
+A stopped node is marked like any other; its read waits for its open. A contract the landed work
+itself provides is the change its consumers were planned against: that consumer is not marked, and
+the batch counts it as `unmarked` — the **zero line**, a landed file under a path a planned task
+consumes and no mark on that task — on its record and in the run's notes, never as unaffected. A
+design node with no contracts and no children is counted unexamined.
 
-Work adopted on the user's word ([Outside work](#outside-work)) is drift too: a leaf adopted by
-`done` landed files, and `outside` commits touched some, that a node not yet merged may consume.
-Each adopted record — a `merged` event with `by`, an `outside` event — is covered once a
-`drift-ruled` line carrying its `adopted_seq` stands in the state log of any execution of the
-effort, so it is ruled once, not once per execution. When preflight stops at no checkpoint, it
-intersects the files of every uncovered record with the `consumes` prefixes of the nodes not yet
-merged and not stopped, and writes the ruler one brief, `merges/adopted-<seq>.drift.md` (`<seq>` the
-newest record's) with its record beside it, each consumer with the diff of the records that touch
-it. The ruler is one dispatch on `ruler:adopted:<newest seq>`, run before anything else; each ruling
-is a `drift-ruled` line with its record's `adopted_seq`, and an affected consumer is handled as
-above. A record whose files touch no consumer writes no line and is looked at again at the next
-launch, at no cost. A consumer no ruling reached is held on a `role` fault and ruled on again by
-the next run, where merge-batch drift would park it, because adopted drift is found again at every
-launch and a held consumer loses nothing. A commit git cannot read leaves the records uncovered and
-the ruler undispatched; the run notes it.
+**A marked leaf is read before its work is used.** A leaf owes the marks on it and on the folders
+above it that are newer than its revision (a plan written after a landing was written on its ground)
+and newer than its latest read of that revision (`marksOwed`). A read stands while what it was shown
+and what it opened are byte-equal at the ground it next opens on (`readDue`, `keyStands`): a later
+landing that touched none of them only lengthens its list. When a leaf opens a new round owing a read,
+and when an approved leaf marked since it opened is about to merge, one fresh ruler reads it
+(`readUnit` in `lib/programs/execute/read.mjs`, `ruler_read`), in the leaf's worktree with Read,
+every Read it makes recorded. Code builds its brief (`readBrief`): what each landing was, the plan
+entry and the decisions it realises, every changed file under the marks with its lines added and
+removed, those created since marked new, and the diff in full only of the files the entry names
+(`reads`, `expects`), its criteria's checks name, or the merges of a provider of a contract it
+consumes changed (`shownOf`). It rules each leaf:
 
-**An unaffected node runs on, and the user never hears of it. An affected one goes to the planner
-first**, with the ruler's question as the reason, exactly as an executor's `premise_mismatch` does
-([Replanning](#replanning)): a leaf under a folder the planner wrote is a request to that
-folder's planner, and a folder the planner wrote is rewritten; a leaf under a folder the user wrote
-parks `needs_respec` with the ruler's question, and a folder the user wrote parks `needs_respec`.
-The user is reached only by what the planner cannot settle (its own `needs_decision`,
-`contract_changed` or `premise_mismatch`), and a replan that leaves the leaf as it was escalates
-`replan_not_converging`. A node with work already standing on its plan (a leaf approved and
-waiting to merge, a folder with children dispatched or merged; or a unit of this run running on it
-or under it) is never replanned under that work: it parks with the ruler's question,
-`premise_mismatch` for a moved base and `contract_drift` for drift. Two more cases park
-`contract_drift`: a consumer no ruling reached, at once, and one whose replan a plugin fault
-ended, because drift is found only on the batch that landed it and a held consumer would lose it.
-Everything else keeps running. Undesigned nodes are reported as unexamined.
+- `stands` — the round dispatches, or the leaf merges;
+- `gone`, naming what — at a round's open, a request to the leaf's planner, `premise_mismatch` as a
+  producer's own return is ([Replanning](#replanning)), or `needs_respec` in a folder the user wrote;
+  before a merge, where work already stands on the plan, a `contract_drift` park with what is gone,
+  and the leaf stays out of the batch. A `gone` nothing answered — no revision of the leaf, no
+  clearing after it — stands (`goneStands`) and does the same again at the next open, asking nobody;
+- `cannot_tell`, naming what to check — a `premise_check` message, the producer round's first, with
+  the changed files and the return to give if the premise fails. No replan and no park.
 
-**Why the brief is written by the lib:** the ruler has no search tools, and a ruling made without
-the entry is a guess that lands on the user. The node record is what the executor will be handed,
-so it is the premise itself, and it is always on disk.
+Code counts how many listed files the read was shown or opened. A read that saw none of the changed
+files its entry names, or left the leaf out, is `not_read` whatever it returned, and the producer is
+told to check as for `cannot_tell`. Each read is a `read` event: its state, what it named, `listed`,
+`seen`, its `key` (the paths it saw with their blobs) and `said`. A read that failed is that
+dispatch's failure on the leaf, taken up once by the run and then held.
 
-**Why a ruler, then the planner:** hash drift says a premise may have moved, not that it did. Most
-drift touches what a consumer does not rely on, and putting every hit to the user makes the user
-the filter for noise; a reader that did not write either side rules first. A premise that did move
-is a planning fault before it is a decision: the planner can re-derive a task on the new ground
-without touching a decision or a contract, and only a change to one of those is the user's.
+**Every unit says where it stands** (`groundLines`, the execute result's `ground`): `paths shared
+with <task>, merged without a ruling` ([The judge](#the-judge)); `read at open` or `read before merge`
+with its state and `n of m changed files seen`; `ground moved, not yet read` while marks wait; and
+`measured at the merged head only` for a leaf that merged with marks no read covered. A unit no
+landing reached carries no line, and no line reads "unaffected".
+
+**Why a read at open and not a ruler at every merge:** the same change reaches a consumer again at
+every merge that carries it up the tree, and only the last ruling before the consumer opens is the
+one it is built on; nearly all consumers ruled were not started yet. Read once, when the work is next
+used, the question is asked once, on the tree the work will meet. **Why a reader, then the planner:**
+a mark says a premise may have moved, not that it did; most landings touch what a consumer does not
+rely on, and a doubt costs nothing — the producer opens on the real tree and is the next catch, then
+the measure, then the merge's gate, then the folder review. A premise that did move is a planning
+fault before it is a decision: the planner re-derives a task on the new ground, and only a change to
+a decision or a contract is the user's. **Why the brief is written by the lib:** a ruling made without
+the entry and the change is a guess that lands on the user; the node record is what the executor will
+be handed, so it is the premise itself.
 
 **Landing is the one ask.** When the effort is complete, or the user says to land what exists, the
 session runs `lib/boundary.mjs land --action check`: how the user's branch drifted since the
@@ -4715,7 +4700,8 @@ Two conventions hold throughout:
 
 - **Owner:** `normalizeNode`, `nodeProblems`, `treeProblems`, `deriveStatus`, `claimsOf` in
   `lib/tree.mjs`; `EVENT_KINDS` in `lib/ledger.mjs`; `lib/adopt.mjs` (writes the adopted `merged`,
-  `outside` and `noted` events); `judgeClose` in `lib/boundaries/judge.mjs` (writes `judged`).
+  `outside` and `noted` events); `markRecord` in `lib/reach.mjs` (`marked`); `readUnit` in
+  `lib/programs/execute/read.mjs` (`read`); `overlapRecords` in `lib/contention.mjs` (`overlap`).
 - **Restated in:** `roles/planner.md`; `skills/develop` and `skills/design` (the root and design
   node JSON); `lib/schedule.mjs` (it reads `author`); `todoFor` in `lib/status.mjs`; the
   entry-to-node mapping in `lib/compile.mjs`; `lib/next.mjs` and `lib/render.mjs` (readers).
@@ -4734,9 +4720,13 @@ question, said?}` (`said` is the dispatch whose stored return holds the agent's 
 either)
 (`return` is a replanning return, `needs_design`, `needs_respec`, `integration_critical`,
 `spec_defect`, `cant_tell` or `contract_drift`) ·
-`judged {trigger: contention | conflict, head_sha, heads{<leaf>: sha}, facts[{node, kind: overlap | folder, paths[]}], paths[],
-outcome: serialize | resolve | replan | cant_rule, after[], why, said}` (the judge's ruling on a unit
-at its approved head, [The judge](#the-judge); `contentionOf`, `waitsOn` and `conflictJudged` read it) ·
+`marked {source: merge | base | adopted | migration, files[], ranges[[from, to]], contract?, target?, base?, adopted_seq?,
+question?}` (what a landing reached on the node, ruling nothing; `ranges` the git spans that hold the
+change, `question` a released drift park's, [Landing and drift](#landing-and-drift)) · `read {rev, at: open | merge,
+head_sha, state: stands | gone | cannot_tell | not_read, what, why, said, marks[], listed, seen, key[[path, blob]]}`
+(the read of a marked leaf at the node revision `rev`; `key` what it was shown and opened, at `head_sha`) ·
+`overlap {with, paths[], head_sha}` (the paths the node merged sharing with another folder's leaf,
+without a ruling, [The judge](#the-judge)) ·
 `landed {into, merged_sha, by}` (`by` who confirmed the word: `user` or `terminal`, or `session` for a landing recorded over work the user's branch already held) · `nets {head_sha,
 nets[{file, blob, why}], by}` (the ruling, the session's or the user's, that test files are regression nets, each at
 the blob the measurement it was ruled over read, `net` under [Session calls](#session-calls)) · `claims
@@ -4764,9 +4754,8 @@ closed it) · `ceiling {scope, unit,
 amount, folder, text, by: user, answered}` (node `''`, the user's sentence on spend, `answered` the typed answer that keeps it; [Items](#items)) · `mode {mode, text, by}`
 (node `''`, whether the run may count on the user being there; [Items](#items)) · `goal {head_sha,
 lines[{id, form, state, text}]}` (the goal test at a folder's suite gate, [The goal](#the-goal)). A boundary appends an event only while it is not
-already the node's word (`freshRecords` in `lib/boundaries/records.mjs`, [Boundaries](#boundaries)); a
-`judged` lands once per node, trigger and `said`, and is read only while it is newer than where its
-node was cleared, so the ruling a retried node is given again at the same head is recorded and read.
+already the node's word (`freshRecords` in `lib/boundaries/records.mjs`, [Boundaries](#boundaries)). A
+`judged` event an earlier version wrote, a contention or conflict ruler's, is read by nothing.
 
 ### Snapshot
 
@@ -5043,10 +5032,9 @@ fix, answers?}]}`, one per unit of the brief.
 
 ### State and journal lines
 
-- **Owner:** the boundaries in `lib/boundaries/` (`fault`, `drift-ruled`, `stale-ruled`, `batch`,
+- **Owner:** the boundaries in `lib/boundaries/` (`fault`, `batch`,
   `batch-started`, `gate`, `checkpoint`, `checkpoint-confirmed`, `command-replaced`, `closed`, `merge-observed`,
-  `series-done`, `authored`); preflight in `lib/boundaries/execution.mjs` also owns
-  the adopted drift record file; `lib/runner.mjs` (`dispatched`, `returned`,
+  `series-done`, `authored`); `lib/runner.mjs` (`dispatched`, `returned`,
   `host_stop`, `checkout_changed`, `thread_renewed`, `tool_used`); `deliver` and `step` in
   `lib/programs/common.mjs` (`message`, `step`);
   `lib/run.mjs` (`run`, `ended`, and `fault` on the
@@ -5084,9 +5072,7 @@ that ran; `checkpoint {reason, detail, executions?, gaps?, branches?, lost?}` (t
 reason and what the confirmed checkpoint line found; `command-replaced {name, path, value, absent,
 was {value, absent}}`, a command the session's commands file corrected on a resume (`path` the
 `test_one` scope, `''` for the whole tree); `closed {status: done | migrated}`; `batch-started {target, pre, children, heads?, identity?}` (`heads` the units' heads, in order; `identity` the batch's `batchIdentity`, absent on a line from before it was recorded, which no batch reads back);
-`drift-ruled {node, contract, head_sha, ruling, why, said, adopted_seq?}` (`adopted_seq` the seq of the adopted record the ruling covers, [Landing and drift](#landing-and-drift)) and `stale-ruled {node, base_now,
-ruling, why, said}` (`said` the ruler's dispatch; the newest `stale-ruled` of a leaf is its anchor
-for the next moved base once it is `unaffected` or answered on disk); `tiers_named {rows{<row>: {model,
+`tiers_named {rows{<row>: {model,
 effort}}, ground}`, the tier rows named for this execution, the latest read as named rows
 (`namedRows` in `lib/tiers.mjs`, [Model tier](#model-tier)); `fault {node, channel, detail}`, once per node and channel
 in a run (the faults after the latest `run` are what the schedule holds); `ended {result}`, one per
@@ -5098,10 +5084,10 @@ at the start), and `commands` the session's commands file as it was handed over,
 typecheck, lint, suite, suite_fast, test_one, absent, replace}`, `test_one` and `setup` each a command or a
 map from a path (`.` the whole tree) to one, `absent` a map from a command name to `true`, `replace` the names a
 resumed execution's file corrects — a record of what the session gave, which nothing that measures
-reads. Beside it,
-`stale-<head>.json {now, nodes}` names the leaves a ruler on a moved base was briefed on, and
-`merges/adopted-<seq>.json {kind: adopted, target, seqs[], head_sha, drift[{node, contract, files,
-adopted_seq, stopped?}]}` beside its brief `adopted-<seq>.drift.md` those a ruler on adopted work was.
+reads. Beside it, `merges/<key>-<identity>.json` is a batch's record: `{target, pre, identity, head_sha,
+merged[], conflict, judging, shared[{id, head, facts}], verified, measurement, failed_alone[], combination[],
+marks[{node, contract, files, ranges, target}], unmarked[{node, contract, files}], notes}` (`judging` the
+conflict a rebase is sent for).
 
 `journal.jsonl` (what was observed, by whoever observed it): `verify-observed {node, branch,
 worktree, base_sha, head_sha, producer, key, stop_reason, setup, build, typecheck, lint, lint_base,
@@ -5122,7 +5108,7 @@ prompt, cwd, pid, deny_read[]?, left_out[]?}`; `returned {dispatch, session, sta
 usage, context, opened, cost_total, cost_usd, denials[]}`, a `cut_off` caused `orphan_ended` or
 `process_gone`; `host_stop {dispatch, cause,
 until, said?}`; `checkout_changed {dispatch, paths[]}`; `thread_renewed {thread, gen, why}`; `tool_used
-{dispatch, thread, tool, input}`, one per host `WebSearch` call as the call streams; `message
+{dispatch, thread, tool, input}`, one per host `WebSearch` call and per recorded `Read` as the call streams; `message
 {thread, from, msg, payload, round}`; `step {key, value}`, a side effect the program journaled; `session_read {session, turns, tokens}`, what the session that started the run has spent so far, `tokens` per model `{input, output, cache_read, cache_creation, cache_creation_1h}`, the last the part of `cache_creation` the host recorded as a 1-hour write (absent before it was recorded: read as 0); `fault {node, channel, detail}` with `node` empty; and `ended {result: {status: done | failed | launch_failed, file, complete}}`. No
 field of a record is named `kind`: the log's port sets it, so a call's failure or stop class is its
 `cause`.
@@ -5561,7 +5547,7 @@ directory; `sessions` every session the search's thread ran in; `rounds` each ro
   execution, checkpoint {reason, detail, seq}, nodes_n, implemented[{id, rigor, role, rounds,
   review_rounds, at_integration, salvaged, nets, undiscriminated, majors[{id, claim, failure_scenario}]}], escalations[{id, reason, said}], parked[{id, return,
   said}], faults[{id, channel}], blocked[{blocked_by, leaves_n}], integration{branch, head_sha,
-  reviews[{target, said}]}, drift[{node, contract}], cleanup_n, stopped: '' | ceiling | pause,
+  reviews[{target, said}]}, ground[{node, lines[]}], cleanup_n, stopped: '' | ceiling | pause,
   paused, notes, coverage}`: `root` is the folder it ran, `paused` the seq of the session's pause the
   run stopped for (0 when it did not, a `--pause` flag's stop included), `checkpoint` null when none stopped the run, and
   `implemented[].role` the node's role (`none` outside a cycle), `nets` the test files whose
@@ -5704,18 +5690,15 @@ edit goes through the autonomous review before the asker runs again.
 
 ### Ruler and investigator returns
 
-- **Owner:** `rulingOutcome` in `lib/boundaries/integration.mjs` (the rulings); `convergenceRuling`
-  in `lib/boundaries/leaf-review.mjs` (the convergence ruling); `judgeClose` in
-  `lib/boundaries/judge.mjs` (the contention ruling); `recordCommands` in
+- **Owner:** `readUnit` in `lib/programs/execute/read.mjs` (a read's rulings); `convergenceRuling`
+  in `lib/boundaries/leaf-review.mjs` (the convergence ruling); `recordCommands` in
   `lib/boundaries/leaf-close.mjs` (the commands).
 - **Restated in:** `roles/ruler.md`; `roles/investigator.md`.
 
-The ruler returns `{rulings[{node, ruling: unaffected | affected, why, question, fix?}]}`
-(`ruler_premises`; a changed spec's ruling, `ruler_respec`, is under
-[Changed-spec results](#changed-spec-results)), or, asked whether a loop converges, `{ruling:
-converging | not_converging, why}` (`ruler_convergence`), or, at a merge, `{rulings[{unit, ruling:
-serialize | resolve | replan | cant_rule, why, question?}]}` (`ruler_contention`, one per contended
-leaf, or the one unit `integration` for a conflict, [The judge](#the-judge)).
+The ruler returns, reading marked work, `{rulings[{node, state: stands | gone | cannot_tell, why,
+what}]}` (`ruler_read`, one per leaf, [Landing and drift](#landing-and-drift)); on a changed spec
+`ruler_respec`, under [Changed-spec results](#changed-spec-results); or, asked whether a loop
+converges, `{ruling: converging | not_converging, why}` (`ruler_convergence`).
 The investigator returns
 `{commands[], unresolved[], text}`, `commands` its `command` gotchas ([Gotcha file](#gotcha-file)),
 which `recordCommands` writes as the investigator's.
@@ -5907,6 +5890,14 @@ were raised under, so its meaning stays what it was whatever the live reader bec
 ceiling holds work on cost ([Items](#items)), releases every `design_spend` park still standing with
 an `item_closed {by: migration}`, never a `replanned`: the folder goes on where it stood and buys
 nothing again. A dry run by default, `--yes` writes, and a second run finds nothing.
+
+`tools/migrate-drift-parks.mjs`, run once after upgrading to the release where a marked leaf is read
+when it opens ([Landing and drift](#landing-and-drift)), releases every `contract_drift` park still
+standing with an `item_closed {by: migration}` and, beside it, a `marked {source: migration}` that
+carries the park's question and, where the batch that drifted it kept its record, the files and the
+range: nothing is bought again, and the node is read when it next opens. A dry run by default,
+`--yes` writes, and a second run finds nothing. It moves no stamp: the rulings, standing rulings and
+briefs of the rulers it replaces are left on disk, read by nothing.
 
 `tools/migrate-dial-to-rows.mjs`, run once after upgrading to the release where every tier comes from
 the tier table ([Model tier](#model-tier)), keeps each execution opened at the `low` or `max` dial on

@@ -1253,11 +1253,13 @@ a permission asked; later a look owed. An item's id is the seq of the record tha
 then questions and permissions, then failures, veto rows and looks, oldest first; each line says
 its kind, its node, its reason, when it was opened, what the run already tried, and its choices: a
 question is answered by a re-spec; a failure is retried, handed to the user, or its task dropped.
-A failure's retry choice says before it is chosen what it runs again and what that cost last time,
+A park whose answer can be more than a re-spec offers its return's own choices (`PARK_CHOICES`): a
+`contract_drift` park also offers retry and "accept — the premise stands, by your word"
+([Landing and drift](#landing-and-drift)). A retry choice says before it is chosen what it runs again and what that cost last time,
 "retry — runs again <what>; $x last time (n calls)" or "retry — runs nothing again; the stopped step
 goes on", from the one owner the `retry` call's `runs_again` reads too (`againOf` in `lib/keys.mjs`,
 over the effort's calls, `effortCalls` in `lib/run.mjs`).
-A veto or a permission is answered like a question, one of its choices, and `lib/answers.mjs close
+A veto, a permission or a park's accept is answered like a question, one of its choices, and `lib/answers.mjs close
 --effort <e> --item <id> --answered <seq>` closes it on that recorded answer (`closeItem`), refusing
 an answer that picks none of its choices (`not_a_choice`) or an item not open (`unknown_item`).
 
@@ -2167,9 +2169,9 @@ every task that does not depend on the parked one, and the session's watch asks 
 ([Progress](#progress)). **The answer is a re-spec:** the session edits the spec that owns the
 fault (a decision only ever goes into a spec the user wrote), the user re-approves it, and compile
 writes the revision that clears the park (its result's `answered`), which the running program picks
-up at its next tick. A park no spec change answers (a `contract_drift` the user rules unaffected,
-or whose ground they fixed) is released by `retry`, which runs the read before merge again
-([Landing and drift](#landing-and-drift)).
+up at its next tick. A park no spec change answers is released by `retry`: a `contract_drift` whose
+ground the user fixed runs the read before merge again. One they rule unaffected is closed by their
+accept, which records the read's ruling in their word ([Landing and drift](#landing-and-drift)).
 
 **Autonomous replans preserve decisions.** The planner may split, merge or re-derive nodes only
 while every decision id stays realised; anything else is user-bound. `lib/tree.mjs` `addNodes`
@@ -4186,7 +4188,14 @@ consumes changed (`shownOf`). It rules each leaf:
   A retry of the `contract_drift` park voids the read (`VOIDS`), not the approval: the read is owed
   again over every mark since the revision, asked under a key naming that release so no earlier
   return is replayed, and the leaf merges on the approval it kept if the read stands, or parks again
-  if it finds the premise gone. The leaf does not run again: its read's dispatch is no work (`isWork`);
+  if it finds the premise gone. The leaf does not run again: its read's dispatch is no work (`isWork`).
+  Or the user accepts the park, "accept — the premise stands, by your word": their recorded answer,
+  closed by `lib/answers.mjs close` (`closeItem`), is the read's ruling, a `read` `stands` with `by:
+  user` and `answered` its seq over the marks the gone read answered (`acceptedRead`), and the
+  `item_closed` beside it releases the park and voids nothing, so the leaf merges on its approval
+  with no read bought again. L3 admits it: the ruling is the user's, on what is theirs. Nobody looked,
+  so its key is empty and it covers only the marks it answered: any later mark owes the read again
+  (`readDue`), and an accept after a landing the gone read never saw is refused `ground_moved`;
 - `cannot_tell`, naming what to check — a `premise_check` message, the producer round's first, with
   the changed files and the return to give if the premise fails. No replan and no park.
 
@@ -4199,12 +4208,12 @@ text around them the entry relies on, so being shown it is not looking.
 A read that saw none of the changed files its entry names, or left the leaf out, is `not_read`
 whatever it returned, and the producer is told to check as for `cannot_tell`. Each read is a `read`
 event: its state, what it named, `listed`, `seen`, its `key` (the paths it was shown or opened, with
-their blobs) and `said`. A read that failed is that
+their blobs) and `said`; the user's accept writes `by` and `answered` instead of a dispatch. A read that failed is that
 dispatch's failure on the leaf, taken up once by the run and then held.
 
 **Every unit says where it stands** (`groundLines`, the execute result's `ground`): `paths shared
 with <task>, merged without a ruling` ([The judge](#the-judge)); `read at open` or `read before merge`
-with its state and `n of m changed files seen`; `ground moved, not yet read` while marks wait; and
+with its state and `n of m changed files seen`, or `by your word` for the user's accept; `ground moved, not yet read` while marks wait; and
 `measured at the merged head only` for a leaf that merged with marks no read covered. A unit no
 landing reached carries no line, and no line reads "unaffected".
 
@@ -4737,7 +4746,8 @@ Two conventions hold throughout:
 - **Owner:** `normalizeNode`, `nodeProblems`, `treeProblems`, `deriveStatus`, `claimsOf` in
   `lib/tree.mjs`; `EVENT_KINDS` in `lib/ledger.mjs`; `lib/adopt.mjs` (writes the adopted `merged`,
   `outside` and `noted` events); `markRecord` in `lib/reach.mjs` (`marked`); `readUnit` in
-  `lib/programs/execute/read.mjs` (`read`); `overlapRecords` in `lib/contention.mjs` (`overlap`).
+  `lib/programs/execute/read.mjs` (`read`), and `acceptedRead` in `lib/reach.mjs`, which `closeItem`
+  in `lib/answers.mjs` writes (a `read` on the user's word); `overlapRecords` in `lib/contention.mjs` (`overlap`).
 - **Restated in:** `roles/planner.md`; `skills/develop` and `skills/design` (the root and design
   node JSON); `lib/schedule.mjs` (it reads `author`); `todoFor` in `lib/status.mjs`; the
   entry-to-node mapping in `lib/compile.mjs`; `lib/next.mjs` and `lib/render.mjs` (readers).
@@ -4759,8 +4769,9 @@ either)
 `marked {source: merge | base | adopted | migration, files[], ranges[[from, to]], contract?, target?, base?, adopted_seq?,
 question?}` (what a landing reached on the node, ruling nothing; `ranges` the git spans that hold the
 change, `question` a released drift park's, [Landing and drift](#landing-and-drift)) · `read {rev, at: open | merge,
-head_sha, state: stands | gone | cannot_tell | not_read, what, why, said, marks[], listed, seen, key[[path, blob]]}`
-(the read of a marked leaf at the node revision `rev`; `seen` how many listed files it opened or was handed whole; `key` what it was shown and opened, at `head_sha`) ·
+head_sha, state: stands | gone | cannot_tell | not_read, what, why, said, marks[], listed, seen, key[[path, blob]], by?, answered?}`
+(the read of a marked leaf at the node revision `rev`; `seen` how many listed files it opened or was handed whole; `key` what it was shown and opened, at `head_sha`;
+`by: user` and `answered`, the seq of their recorded answer, only on the user's accept of a `contract_drift` park: `stands`, `said` empty, `seen` 0, `key` empty) ·
 `overlap {with, paths[], head_sha}` (the paths the node merged sharing with another folder's leaf,
 without a ruling, [The judge](#the-judge)) ·
 `landed {into, merged_sha, by}` (`by` who confirmed the word: `user` or `terminal`, or `session` for a landing recorded over work the user's branch already held) · `nets {head_sha,
@@ -5020,7 +5031,7 @@ the `problems` that stop a spec never approved or edited from being approved and
 `node lib/answers.mjs ask --repo <r> --effort <e> [--node <id>…]` prints `{ok, asked, token}`, and
 `record --repo <r> --effort <e> --asked <seq>` prints `{ok, answered, answers[], nodes[]}` or a
 typed refusal; `close --repo <r> --effort <e> --item <id> --answered <seq>` prints `{ok, closed,
-choice}`. `skip-review` takes its
+choice}`, or a refusal: `not_a_choice`, `unknown_item`, `ground_moved` for an accept. `skip-review` takes its
 `reason` as `--reason <line>` or `--reason-file <path>`. A folder a planner wrote is
 prepared in-process, by the spec boundary (`recordPreparation`). `reviewed
 --from-run <run>` records a probe run's round from its result, so no list passes through a model:

@@ -28,7 +28,7 @@ judgment.
 | `lib/search/` | What a search is made of ([Searches](#searches)): the query dialect, the tree tools, the tool server and the pinned tree. |
 | `lib/briefs/` | The prompts the programs build, one file per program: the execution's (its reviewers, integration reviewers, rulers, planner and investigator; a leaf round's thread brief is `lib/brief.mjs`'s), the survey's, the probe's, the solutions sweep's, the search's (a scout's charge and its resume brief), the drafts', the inline review's, the investigation's and a ruling's (see [Briefs and returns](#briefs-and-returns)). |
 | `roles/` | One file per agent role: its instructions, tools and kind (see [Roles](#roles)). The host never loads them as agents: only the runner starts one. |
-| `tools/` | `lint.mjs`, its rules under `tools/rules/`, `budgets.json`, and the one-shot migrations. |
+| `tools/` | `lint.mjs`, its rules under `tools/rules/`, `budgets.json`, `counts.json`, and the one-shot migrations. |
 | `test/` | The `node --test` suite, including the scripted runner; `test/fast/` holds the tests that spawn no process. |
 
 **Programs are code with the filesystem.** A program reads and writes the store and git itself,
@@ -5459,6 +5459,19 @@ which `recordCommands` writes as the investigator's.
   Defined-never-dispatched, written-never-read and read-never-written fail the suite.
 - **Budgets:** each skill and role file has a size budget in `tools/budgets.json`; the
   `size-budget` lint rule fails a file over it, or one with no budget.
+- **Static counts** (P4, the `static-counts` lint rule over `tools/counts.json`): each release is
+  to start agents from fewer places and stop in fewer ways, and the reference shows it. It lists
+  every dispatch site in `lib/` — a call of `dispatch`, `deliver` or `dispatchJudge`, the judge's
+  guarded `dispatch` counted with it, named `<file>:<top-level function>:<role>` (`dynamic` where
+  the role is not a literal; a repeat numbered `#2`, `#3`) — and every kind of stop: the literal
+  reason of each `escalated`, return of each `parked` and channel of each `fault`, or
+  `<file>:<function>:dynamic` where it is computed. A site or kind in source and not in the
+  reference joins the count, and the commit that adds it names the line that pays for it. One that
+  leaves needs a `left` row naming what admitted its leaving (a replay, a count, a ruling of the
+  user's) and `next_catch`, the `<file>:<export>` where its class of defect is next caught, which
+  must resolve; a `left` row for something still in source is a finding too. `lib_lines`,
+  `record_kinds` and `migrations` are shown and refuse nothing. `node
+  tools/rules/static-counts.mjs --write` refreshes the reference and keeps `left`.
 - **Cost:** every call's usage and cost are the host's own figures, recorded by the runner on
   `returned`; `lib/status.mjs cost` aggregates them per node, folder and effort, so triage quotes
   measured figures. A call that never returned is reported as unmeasured, never as zero.

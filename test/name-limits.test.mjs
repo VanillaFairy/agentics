@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 
 import {
   NAME_KEY_MAX, ROOT_ID, WORKTREE_KEY_MAX, branchOf, closePath, gatePath, mergePath, nameKey, nodeIdProblem, nodeKey,
-  respecPath, reviewPath, specCopyPath, stalePath, worktreeOf,
+  respecPath, reviewPath, specCopyPath, worktreeOf,
 } from '../lib/store.mjs'
 import { EFFORT, PROJECT_PATH_BUDGET, ROOT, overruns } from './fast/harness/path-limits.mjs'
 
@@ -45,9 +45,8 @@ test('every name minted from the longest node id fits on Windows under a long ch
     worktree: worktreeOf(ROOT, EFFORT, LONGEST_ID),
     spec_copy: specCopyPath(ROOT, EFFORT, LONGEST_ID, DIGEST),
     close: closePath(ROOT, EFFORT, STAMP, LONGEST_ID, 'test-author', 99),
-    merge_drift: mergePath(ROOT, EFFORT, STAMP, LONGEST_ID, SHA).replace(/\.json$/, '.drift.md'),
+    merge: mergePath(ROOT, EFFORT, STAMP, LONGEST_ID, SHA),
     gate: gatePath(ROOT, EFFORT, STAMP, LONGEST_ID, SHA),
-    stale: stalePath(ROOT, EFFORT, STAMP, SHA),
     review: reviewPath(ROOT, EFFORT, STAMP, LONGEST_ID, 99),
   }
   for (const [what, path] of Object.entries(byAgents)) assert.deepEqual(overruns(path), [], what)

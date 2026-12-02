@@ -113,9 +113,9 @@ test("a first call's system prompt file holds the role's body", async (t) => {
 
 test('a first call carries the schema it names', async (t) => {
   const rig = rigFor(t, { script: { 'ruler||a': [{ output: { rulings: [] } }], 'ruler||b': [{ output: { ruling: 'converging', why: 'w' } }] } })
-  await dispatch(rig.ctx, { role: 'ruler', schema: 'ruler_premises', thread: 'a', brief: BRIEF })
+  await dispatch(rig.ctx, { role: 'ruler', schema: 'ruler_read', thread: 'a', brief: BRIEF })
   await dispatch(rig.ctx, { role: 'ruler', schema: 'ruler_convergence', thread: 'b', brief: BRIEF })
-  assert.deepEqual(rig.calls[0].schema, schemaOf('ruler_premises'))
+  assert.deepEqual(rig.calls[0].schema, schemaOf('ruler_read'))
   assert.deepEqual(rig.calls[1].schema, schemaOf('ruler_convergence'))
 })
 

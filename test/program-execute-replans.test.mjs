@@ -4,10 +4,10 @@
 //
 // What is pinned here:
 //
-//   replans   a moved base is ruled before any leaf runs; an affected ruling goes to the planner (a
-//             decision parks the folder, an unchanged leaf escalates, a fault holds the asking
-//             leaf); a leaf's request goes to its planner folder with its slot given back; a stale
-//             ruler that rejects holds its leaves
+//   replans   a moved base marks its leaves, each read when it opens; a read that finds the premise
+//             gone goes to the planner (a decision parks the folder, an unchanged leaf escalates, a
+//             fault holds the asking leaf and the gone read stands for the next run); a leaf's
+//             request goes to its planner folder with its slot given back; a read that rejects holds its leaf
 //
 // Every claim is read from the records (`executionLog(...).entries()`, `readTree(...).status`), the
 // result and the calls the runner received. Expected values are computed: heads with `git
@@ -27,7 +27,7 @@ import { heldBy } from '../lib/locks.mjs'
 import { specPath } from '../lib/store.mjs'
 import { closedSearch } from './fast/harness/scout.mjs'
 import {
-  T, E, leafEntry, subEffort, specText, done, said, failed, ruling, rulings, claim, staleRuler, rootReview,
+  T, E, leafEntry, subEffort, specText, done, said, failed, reader, reading, claim, rootReview,
   IMPL, world, entriesOf, kinds, statusOf, callsOf, dispatchedOf, seqOfFirst, moveBase, assertComplete,
 } from './harness/execute-program-world.mjs'
 
@@ -71,26 +71,27 @@ describe('the execute program', { concurrency: 4 }, () => {
 
   // ------------------------------------------------------------------ a moved base and replans
 
-  test('a moved base is ruled before any leaf runs', T, async (t) => {
+  test('a moved base marks the leaf, which is read when it opens, before its round dispatches', T, async (t) => {
     const w = world(t, { leaves: ['a'] })
     const { rig } = w
     const head = moveBase(rig, 'src/a.txt')
-    w.script(staleRuler(head, rulings(ruling('a', 'unaffected', 'the base change is elsewhere'))), { [IMPL('a')]: [done()] }, rootReview(1, claim('D1 holds')))
+    w.script(reader('a', reading('a', 'stands')), { [IMPL('a')]: [done()] }, rootReview(1, claim('D1 holds')))
     const res = await w.run()
 
-    assert.equal(w.calls[0].role.name, 'ruler', 'the first call is the ruler\'s')
-    assert.ok(seqOfFirst(dispatchedOf(rig, '.', 'ruler')) < seqOfFirst(dispatchedOf(rig, 'a')), 'its dispatched is before a\'s')
-    assert.deepEqual(kinds(rig, 'stale-ruled').map((r) => [r.node, r.base_now, r.ruling]), [['a', head, 'unaffected']])
+    assert.deepEqual(kinds(rig, 'marked', 'a').map((m) => [m.source, m.base]), [['base', head]])
+    assert.equal(w.calls[0].role.name, 'ruler', 'the first call is the read')
+    assert.ok(seqOfFirst(dispatchedOf(rig, 'a', 'ruler')) < seqOfFirst(dispatchedOf(rig, 'a', 'implementer')), 'its dispatched is before a\'s round')
+    assert.deepEqual(kinds(rig, 'read', 'a').map((r) => [r.at, r.state]), [['open', 'stands']])
     assertComplete(res)
   })
 
-  test("a leaf ruled affected on a moved base goes to its planner with the ruler's question; a planner that needs a decision parks its folder, the leaf waits and the rest runs", T, async (t) => {
+  test("a leaf whose read finds its premise gone goes to its planner with what is gone; a planner that needs a decision parks its folder, the leaf waits and the rest runs", T, async (t) => {
     const w = plannerWorld(t)
     const { rig } = w
     const Q = 'Does p/x still hold on the new base?'
     const head = moveBase(rig, 'src/x.txt')
     w.script(
-      staleRuler(head, rulings(ruling('p/x', 'affected', 'x\'s file moved', Q))),
+      reader('p/x', reading('p/x', 'gone', Q)),
       { [PLANNER]: [said('needs_decision', 'Which reading is meant?')], [IMPL('q')]: [done()] },
       rootReview(1, claim('D1 holds')),
     )
@@ -103,7 +104,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     assert.deepEqual(res.parked, [{ id: 'p', return: 'needs_decision', said: planners[0].dispatch }])
     assert.equal(dispatchedOf(rig, 'p/x').length, 0, 'p/x never dispatched')
     assert.equal(statusOf(rig, 'q'), 'merged', 'the rest runs')
-    assert.deepEqual(kinds(rig, 'stale-ruled').map((r) => [r.node, r.ruling]), [['p/x', 'affected']])
+    assert.deepEqual(kinds(rig, 'read').map((r) => [r.node, r.state]), [['p/x', 'gone']])
   })
 
   test('a moved premise the planner answers without changing the leaf escalates replan_not_converging, and the leaf never runs', T, async (t) => {
@@ -113,7 +114,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     const untouched = plannerSpec(leafEntry('x')).replace('Files under src.', 'Files under src, and a paragraph that answers nothing about x.')
     w.jobs['planner|p#1'] = () => putSpec(rig, 'p', untouched)
     w.script(
-      staleRuler(head, rulings(ruling('p/x', 'affected', 'x\'s file moved', 'Does p/x still hold?'))),
+      reader('p/x', reading('p/x', 'gone', 'Does p/x still hold?')),
       { [PLANNER]: [{ output: { status: 'written', text: '' } }], [IMPL('q')]: [done()] },
       probing(1, untouched),
       rootReview(1, claim('D1 holds')),
@@ -125,12 +126,12 @@ describe('the execute program', { concurrency: 4 }, () => {
     assert.equal(statusOf(rig, 'q'), 'merged')
   })
 
-  test('a replan a fault ended holds the asking leaf, and its ruling stays unanswered for the next run', T, async (t) => {
+  test('a replan a fault ended holds the asking leaf, and its gone read stands unanswered for the next run', T, async (t) => {
     const w = plannerWorld(t)
     const { rig } = w
     const head = moveBase(rig, 'src/x.txt')
     w.script(
-      staleRuler(head, rulings(ruling('p/x', 'affected', 'x\'s file moved', 'Does p/x still hold?'))),
+      reader('p/x', reading('p/x', 'gone', 'Does p/x still hold?')),
       { [PLANNER]: [failed('host_error')], [IMPL('q')]: [done()] },
       rootReview(1, claim('D1 holds')),
     )
@@ -138,15 +139,15 @@ describe('the execute program', { concurrency: 4 }, () => {
 
     assert.deepEqual(res.faults.map((f) => [f.id, f.channel]).sort(), [['p', 'host_error'], ['p/x', 'program']])
     assert.deepEqual(res.parked, [], 'no park')
-    const ruled = kinds(rig, 'stale-ruled')
-    assert.deepEqual(ruled.map((r) => [r.node, r.ruling]), [['p/x', 'affected']])
+    const ruled = kinds(rig, 'read')
+    assert.deepEqual(ruled.map((r) => [r.node, r.state]), [['p/x', 'gone']])
     const after = entriesOf(rig).filter((e) => e.seq > ruled[0].seq && e.node === 'p/x' && ['parked', 'escalated', 'replanned'].includes(e.kind))
-    assert.deepEqual(after, [], 'nothing answers the ruling on p/x')
+    assert.deepEqual(after, [], 'nothing answers the read on p/x')
     assert.equal(dispatchedOf(rig, 'p/x').length, 0, 'p/x never dispatched')
     assert.equal(statusOf(rig, 'q'), 'merged')
   })
 
-  test('a stale ruler that rejects is a program fault on every leaf it was to rule on, and none runs unruled', T, async (t) => {
+  test('a read that rejects is a program fault on its leaf, and the leaf does not run unread', T, async (t) => {
     const w = world(t, { leaves: ['a'] })
     const { rig } = w
     moveBase(rig, 'src/a.txt')

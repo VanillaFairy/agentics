@@ -26,7 +26,7 @@ import { MARKED } from '../lib/tiers.mjs'
 import { readTree } from '../lib/tree.mjs'
 import { DEAD_PID } from './harness/dead-pid.mjs'
 import {
-  T, E, YIELD, done, ruling, rulings, claim, staleRuler, rootReview, IMPL, world, kinds, stateOf, callsOf,
+  T, E, YIELD, done, reader, reading, claim, rootReview, IMPL, world, kinds, stateOf, callsOf,
   startsOf, moveBase, assertComplete,
 } from './harness/execute-program-world.mjs'
 
@@ -141,18 +141,18 @@ describe('the execute program', { concurrency: 4 }, () => {
 
   // ------------------------------------------------------------------ the rows named
 
-  test("a relaunch tiers every unit, the stale ruler first, at the rows its execution's tiers_named record names", T, async (t) => {
+  test("a relaunch tiers every unit, the read at open first, at the rows its execution's tiers_named record names", T, async (t) => {
     const w = world(t, { leaves: ['a'] })
     const { rig } = w
     const low = { model: 'sonnet', effort: 'xhigh' }
     const rows = { ruler: low, reviewer: low, implementer: low, [MARKED]: low }
     executionLog(rig.repo, E, rig.stamp).append('tiers_named', { rows, ground: 'from the dial it was opened with: low' })
-    const head = moveBase(rig, 'src/a.txt')
-    w.script(staleRuler(head, rulings(ruling('a', 'unaffected', 'the base change is elsewhere'))), { [IMPL('a')]: [done()] }, rootReview(1, claim('D1 holds')))
+    moveBase(rig, 'src/a.txt')
+    w.script(reader('a', reading('a', 'stands')), { [IMPL('a')]: [done()] }, rootReview(1, claim('D1 holds')))
     const out = await w.start(['--effort', E])
 
     assert.equal(out.ok, true, JSON.stringify(out))
-    assert.deepEqual(w.calls.map((c) => c.role.name), ['ruler', 'implementer', 'reviewer'], 'the stale ruler first')
+    assert.deepEqual(w.calls.map((c) => c.role.name), ['ruler', 'implementer', 'reviewer'], 'the read at open first')
     assert.deepEqual(w.calls.map((c) => c.tier), [low, low, low])
   })
 })

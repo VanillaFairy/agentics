@@ -10,7 +10,7 @@ import { executionLog, readLog } from '../../lib/ledger.mjs'
 import { programContext } from '../../lib/programs/common.mjs'
 import { execute } from '../../lib/programs/execute.mjs'
 import { launch } from '../../lib/run.mjs'
-import { configPath, dispatchKey, writeJson } from '../../lib/store.mjs'
+import { configPath, dispatchKey, nodeKey, writeJson } from '../../lib/store.mjs'
 import { readTree } from '../../lib/tree.mjs'
 import { executionRig } from './program-rig.mjs'
 import { scriptedRunner } from '../fast/harness/scripted-runner.mjs'
@@ -87,7 +87,11 @@ const script = (...parts) => new Proxy({}, {
   },
 })
 
-export const staleRuler = (head, ...steps) => ({ ['ruler|.|ruler:stale:' + head]: steps })
+/** The read of leaf `node` at its open or before its merge, whatever its digest. */
+export const reader = (node, ...steps) => new Proxy({}, {
+  get: (_, key) => (String(key).startsWith('ruler|' + node + '|ruler:read:' + nodeKey(node) + ':') ? steps : undefined),
+})
+export const reading = (node, state, what = '') => ({ output: { rulings: [{ node, state, why: 'because ' + node, what }] } })
 export const rootReview = (n = 1, ...claims) => ({ ['reviewer|.|integration:.:' + n]: [reviewed(...(claims.length ? claims : [claim('the leaves are there')]))] })
 export const IMPL = (id) => `implementer|${id}|producer:${id}`
 

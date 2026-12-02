@@ -41,6 +41,7 @@ const TABLE = [
   { msg: 'retried', from: 'code', to: 'thread' },
   { msg: 'notes', from: 'code', to: 'thread' },
   { msg: 'predecessor_moved', from: 'code', to: 'thread' },
+  { msg: 'premise_check', from: 'code', to: 'producer' },
 ]
 
 const SENDERS = ['reviewer', 'code', 'implementer', 'test-author', 'probe', 'producer', 'judge',

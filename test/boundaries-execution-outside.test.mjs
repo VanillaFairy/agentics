@@ -35,7 +35,7 @@ test('a commit straight on the effort branch stops the launch at outside_work, n
   assert.equal(out.checkpoint.reason, 'outside_work')
   assert.ok(out.checkpoint.detail.includes(branchOf(E, '.')) && out.checkpoint.detail.includes(stray.slice(0, 8)), out.checkpoint.detail)
   assert.deepEqual(stateKind(r, 'checkpoint').pop().branches, [{ branch: branchOf(E, '.'), commits: [stray] }])
-  assert.equal(out.stale, null, 'nothing else is examined at a checkpoint')
+  assert.deepEqual(out.marked, { base: [], adopted: [], error: '' }, 'nothing else is examined at a checkpoint')
 })
 
 test('a confirmation does not pass outside_work', async (t) => {

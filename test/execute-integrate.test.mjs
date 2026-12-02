@@ -4,17 +4,12 @@
 //
 // What is pinned here:
 //
-//   mergeUnit   the batch's outcome and lists passed through; the ruler on a drift brief (one fresh
-//               ruler on the root's thread, briefed with the file merge-batch wrote); drift ruled
-//               affected comes back for the planner, ruled unaffected never reaches anyone, a ruler
-//               that failed or a consumer in flight parks `contract_drift`, a stopped consumer's
-//               drift goes to no ruler; a leaf failing alone gets its failures; a batch that cannot
-//               run stops its target; a killed batch is reset and merged again; a refusal is a
-//               `program` fault on the target
-//   ruleUnit    the same ruler on a moved base (`stale`): an approved leaf stays approved or parks
-//               `premise_mismatch`, a planned one comes back for the planner, one the ruler left
-//               unruled is held on a `role` fault, never parked; the ruler's thread for a drift
-//               over a sub-folder
+//   mergeUnit   the batch's outcome and lists passed through; a consumer the landing reached is
+//               marked and nobody is asked; an approved leaf marked since it opened is read once
+//               before it merges, in its worktree (a read that stands merges it and is not asked
+//               again, `gone` parks it `contract_drift` and keeps it out, a failed read holds it);
+//               a leaf failing alone gets its failures; a batch that cannot run stops its target;
+//               a killed batch is reset and merged again; a refusal is a `program` fault on the target
 //   gateUnit    a refusal is a `program` fault on the target
 //   reviewUnit  the gate first (a failing one escalates the composite unreviewed, a review that is
 //               not earned is `not_earned`); one fresh read-only reviewer in the folder's worktree,
@@ -40,11 +35,11 @@ import { readOnlyPermissions } from '../lib/permissions.mjs'
 import { loadRole } from '../lib/roles.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import { parseSpec } from '../lib/spec.mjs'
-import { dispatchKey, mergePath, nodeKey, posix, readJson, specPath, stalePath, writeWhole } from '../lib/store.mjs'
+import { dispatchKey, nodeKey, posix, readJson, specPath } from '../lib/store.mjs'
 import { TIERS } from '../lib/tiers.mjs'
 import { readTree } from '../lib/tree.mjs'
 import { programContext } from '../lib/programs/common.mjs'
-import { driftThread, gateUnit, mergeUnit, reviewUnit, ruleUnit } from '../lib/programs/execute/integrate.mjs'
+import { gateUnit, mergeUnit, reviewUnit } from '../lib/programs/execute/integrate.mjs'
 import { executionRig } from './harness/program-rig.mjs'
 
 // merge-batch and the gate measure through `node --test` grandchildren, which refuse to run under
@@ -163,110 +158,80 @@ const claim = (text, kind = 'met') => ({
 const reviewed = (claims, findings = []) => ({ output: { ...REVIEW_EMPTY, claims, findings } })
 const CRITICAL = { id: 'F1', severity: 'critical', claim: 'the pair breaks', evidence: 'src/a.mjs:1', failure_scenario: 'a and b disagree' }
 
-/** The drift world: a merged into the root drifts b. `pre` is the root's head before the batch. */
+/** The drift world: a merged into the root reaches b, which consumes the api a changed. */
 function driftWorld(t) {
   const rig = executionRig(t, { spec: DRIFT_SPEC })
   const a = readyLeaf(rig, 'a', { 'src/api.mjs': 'export const api = 2\n' }, 'Change the api')
-  const pre = rootHead(rig)
-  return {
-    rig, a, pre, thread: 'ruler:drift:root:*',
-    // The brief the last batch wrote, beside its record, named by its identity.
-    brief: () => mergePath(rig.repo, rig.effort, rig.stamp, '.', kinds(rig, 'batch').at(-1).identity).replace(/\.json$/, '.drift.md'),
-    merge: (extra = {}) => mergeUnit(rig.ctx, rig.xc, { target: '.', children: handed(a), ...extra }),
-  }
+  return { rig, a, merge: (extra = {}) => mergeUnit(rig.ctx, rig.xc, { target: '.', children: handed(a), ...extra }) }
 }
 
-// ================================================================== the merge unit and the ruler on its drift
+// ================================================================== the merge unit: marks, and the read before a merge
 
-test('drift a ruler rules affected comes back for the planner with its question, and parks nothing', SLOW, async (t) => {
+test('a merge marks the consumer it reached and asks nobody: no ruler, no park, no replan', SLOW, async (t) => {
   const w = driftWorld(t)
-  const question = 'Does b still read the api as it was?'
-  w.rig.script({ [rulerKey(w.thread)]: [rulings(ruling('b', 'affected', 'the api changed', question))] })
+  const pre = rootHead(w.rig)
   const out = await w.merge()
 
   assert.equal(out.outcome, 'done')
   assert.deepEqual(out.merged.map((m) => m.id), ['a'])
-  assert.deepEqual(out.drift, [{ node: 'b', contract: 'api', stopped: '' }])
-  assert.deepEqual(out.replan, [{ id: 'b', question }])
-  assert.equal(statusOf(w.rig, 'b'), 'planned')
-  assert.equal(w.rig.calls.length, 1)
-  const ruled = kinds(w.rig, 'drift-ruled')
-  assert.equal(ruled.length, 1)
-  assert.deepEqual([ruled[0].node, ruled[0].contract, ruled[0].ruling, ruled[0].why], ['b', 'api', 'affected', 'the api changed'])
-  assert.equal(ruled[0].said, call(w.rig).dispatch, 'said names the ruler\'s dispatch')
+  assert.deepEqual(out.marks, [{ node: 'b', contract: 'api', files_n: 1 }])
+  assert.deepEqual(kinds(w.rig, 'marked').map((m) => [m.node, m.source, m.files, m.ranges]), [['b', 'merge', ['src/api.mjs'], [[pre, rootHead(w.rig)]]]])
+  assert.equal(w.rig.calls.length, 0, 'no dispatch')
+  assert.deepEqual(out.replan, [])
   assert.equal(kinds(w.rig, 'parked').length, 0)
+  assert.equal(statusOf(w.rig, 'b'), 'planned')
 })
 
-test('the drift ruler is one fresh ruler on its own thread of the root, briefed with the file merge-batch wrote', SLOW, async (t) => {
+/** The world after a merged and marked b, with b approved on its own branch: `b` the leaf, `merge` its merge. */
+async function markedApproved(t) {
   const w = driftWorld(t)
-  w.rig.script({ [rulerKey(w.thread)]: [rulings(ruling('b', 'unaffected'))] })
   await w.merge()
+  const b = readyLeaf(w.rig, 'b', { 'src/b.mjs': 'export const b = () => 1\n' }, 'Change b')
+  approve(w.rig, b)
+  return { ...w, b, mergeB: () => mergeUnit(w.rig.ctx, w.rig.xc, { target: '.', children: handed(b) }) }
+}
+const READ_B = rulerKey('ruler:read:' + nodeKey('b') + ':*', 'b')
+const read = (state, what = '') => ({ output: { rulings: [{ node: 'b', state, why: 'because', what }] } })
 
-  assert.equal(w.rig.calls.length, 1, 'one ruler, no second one')
+test("an approved leaf marked since it opened is read once before it merges, in its worktree, on the read's own thread", SLOW, async (t) => {
+  const w = await markedApproved(t)
+  w.rig.script({ [READ_B]: [read('stands')] })
+  const out = await w.mergeB()
+
+  assert.deepEqual(out.merged.map((m) => m.id), ['b'])
+  assert.equal(w.rig.calls.length, 1)
   const c = call(w.rig)
   assert.equal(c.role.name, 'ruler')
-  assert.equal(c.node, '.')
-  assert.equal(c.thread.key, driftThread(readJson(w.brief().replace(/\.drift\.md$/, '.json'))), "the thread names the record's open drift")
-  assert.equal(c.resume, false)
-  assert.deepEqual(c.schema, schemaOf('ruler_premises'))
-  assert.equal(c.brief, readFileSync(w.brief(), 'utf8'), 'the brief is the text of the drift brief file')
-  assert.ok(c.brief.includes('b'), 'and the file is not empty')
-  assert.deepEqual(c.tier, TIERS.ruler)
-  const dispatched = dispatchedOf(w.rig, 'ruler')
-  assert.equal(dispatched.length, 1)
-  assert.equal(dispatched[0].node, '.')
+  assert.deepEqual(c.schema, schemaOf('ruler_read'))
+  assert.ok(same(c.cwd, resolve(w.b.worktree)), 'the reader works in the leaf\'s tree')
+  assert.match(c.brief, /^- src\/api\.mjs \(\+1 -\d\)/m, 'the changed file with its counts')
+  assert.deepEqual(kinds(w.rig, 'read').map((r) => [r.node, r.at, r.state, r.head_sha, r.said]), [['b', 'merge', 'stands', w.b.head_sha, c.dispatch]])
+
+  const again = await mergeUnit(w.rig.ctx, w.rig.xc, { target: '.', children: handed(w.b) })
+  assert.equal(w.rig.calls.length, 1, 'a read that stands is not asked again')
+  assert.equal(again.outcome, 'done')
 })
 
-test('drift ruled unaffected never reaches the user: nothing parks and nothing is replanned', SLOW, async (t) => {
-  const w = driftWorld(t)
-  w.rig.script({ [rulerKey(w.thread)]: [rulings(ruling('b', 'unaffected', 'the api is the same'))] })
-  const out = await w.merge()
+test('a read before merge that finds the premise gone parks the leaf contract_drift and keeps it out of the batch', SLOW, async (t) => {
+  const w = await markedApproved(t)
+  w.rig.script({ [READ_B]: [read('gone', 'api.load no longer exists')] })
+  const out = await w.mergeB()
 
-  assert.equal(out.outcome, 'done')
-  assert.deepEqual(out.replan, [])
-  assert.deepEqual(kinds(w.rig, 'drift-ruled').map((r) => [r.node, r.ruling]), [['b', 'unaffected']])
-  assert.equal(kinds(w.rig, 'parked').length, 0)
-  assert.equal(kinds(w.rig, 'escalated').length, 0)
-  assert.equal(statusOf(w.rig, 'b'), 'planned')
-})
-
-test('a drift ruler that fails parks the consumer contract_drift: the drift would not be found again', SLOW, async (t) => {
-  const w = driftWorld(t)
-  w.rig.script({ [rulerKey(w.thread)]: [{ status: 'failed', cause: 'host_error' }] })
-  const out = await w.merge()
-
-  assert.equal(out.outcome, 'done', 'the merge itself stands')
-  assert.deepEqual(out.merged.map((m) => m.id), ['a'])
-  assert.deepEqual(out.replan, [])
+  assert.deepEqual(out.merged, [])
+  assert.deepEqual(out.read_held, ['b'])
   const parks = kinds(w.rig, 'parked')
   assert.deepEqual(parks.map((p) => [p.node, p.return]), [['b', 'contract_drift']])
-  assert.match(parks[0].question, /no ruler/)
-  assert.equal(kinds(w.rig, 'drift-ruled').length, 0)
-  assert.equal(statusOf(w.rig, 'b'), 'parked')
+  assert.match(parks[0].question, /api\.load no longer exists/)
 })
 
-test('a drifted consumer in flight ruled affected parks contract_drift, never replanned under its work', SLOW, async (t) => {
-  const w = driftWorld(t)
-  const question = 'b is mid-flight: what does it assume?'
-  w.rig.script({ [rulerKey(w.thread)]: [rulings(ruling('b', 'affected', 'the api changed', question))] })
-  const out = await w.merge({ running: ['leaf:b'] })
+test('a read before merge that failed holds the leaf on its fault, out of the batch', SLOW, async (t) => {
+  const w = await markedApproved(t)
+  w.rig.script({ [READ_B]: [{ status: 'failed', cause: 'host_error' }] })
+  const out = await w.mergeB()
 
-  assert.deepEqual(out.replan, [])
-  const parks = kinds(w.rig, 'parked')
-  assert.deepEqual(parks.map((p) => [p.node, p.return, p.question]), [['b', 'contract_drift', question]])
-  assert.equal(kinds(w.rig, 'drift-ruled').length, 1, 'the ruling is recorded all the same')
-})
-
-test("a stopped consumer's drift is reported and goes to no ruler", SLOW, async (t) => {
-  const w = driftWorld(t)
-  w.rig.log.append('escalated', { node: 'b', reason: 'merge_conflict', detail: 'stopped before the batch' })
-  const out = await w.merge()
-
-  assert.equal(out.outcome, 'done')
-  assert.deepEqual(out.drift, [{ node: 'b', contract: 'api', stopped: 'escalated' }])
-  assert.deepEqual(out.replan, [])
-  assert.equal(w.rig.calls.length, 0, 'no dispatch')
-  assert.equal(kinds(w.rig, 'drift-ruled').length, 0)
+  assert.deepEqual(out.merged, [])
+  assert.deepEqual(kinds(w.rig, 'fault').map((f) => f.node), ['b'])
+  assert.equal(kinds(w.rig, 'read').length, 0)
 })
 
 test('a merge-batch that cannot run stops its target and rules nothing', SLOW, async (t) => {
@@ -633,112 +598,3 @@ test('a relaunch takes a lost integration review up again in its own session', S
   assert.equal(kinds(again, 'claims').length, 1)
 })
 
-// ================================================================== a ruler on a moved base
-
-const NOW = 'f00dcafe1234'
-
-/** A moved base as preflight leaves it, over leaf a; `approved` leaves a approved first. */
-function staleWorld(t, { approved = false } = {}) {
-  const rig = executionRig(t)
-  if (approved) approve(rig, readyLeaf(rig, 'a', { 'src/a.mjs': 'export const a = () => 1\n' }))
-  const brief = stalePath(rig.repo, rig.effort, rig.stamp, NOW)
-  const record = brief.replace(/\.md$/, '.json')
-  const text = 'THE STALE BRIEF ' + NOW + '\nNode a was planned against the old base.\n'
-  writeWhole(brief, text)
-  writeWhole(record, { now: NOW, nodes: ['a'] })
-  return { rig, brief, record, text, thread: 'ruler:stale:' + NOW, rule: (extra = {}) => ruleUnit(rig.ctx, rig.xc, { kind: 'stale', record, brief, ...extra }) }
-}
-
-test('a ruler on an approved leaf leaves it approved', SLOW, async (t) => {
-  const w = staleWorld(t, { approved: true })
-  w.rig.script({ [rulerKey(w.thread)]: [rulings(ruling('a', 'unaffected', 'the base change is elsewhere'))] })
-  const out = await w.rule()
-
-  assert.equal(out.outcome, 'ruled')
-  assert.deepEqual(out.replan, [])
-  assert.equal(statusOf(w.rig, 'a'), 'approved')
-  assert.equal(out.dispatch, call(w.rig).dispatch)
-  assert.equal(dispatchedOf(w.rig, 'ruler')[0].node, '.')
-  const ruled = kinds(w.rig, 'stale-ruled')
-  assert.equal(ruled.length, 1)
-  assert.deepEqual([ruled[0].node, ruled[0].base_now, ruled[0].ruling, ruled[0].said], ['a', NOW, 'unaffected', call(w.rig).dispatch])
-  assert.equal(kinds(w.rig, 'parked').length, 0)
-})
-
-test("a leaf with approved work ruled affected on a moved base parks premise_mismatch with the ruler's question", SLOW, async (t) => {
-  const w = staleWorld(t, { approved: true })
-  const question = 'The approved work assumed the old base: which one wins?'
-  w.rig.script({ [rulerKey(w.thread)]: [rulings(ruling('a', 'affected', 'the base moved', question))] })
-  const out = await w.rule()
-
-  assert.equal(out.outcome, 'ruled')
-  assert.deepEqual(out.replan, [], 'never replanned under approved work')
-  const parks = kinds(w.rig, 'parked')
-  assert.deepEqual(parks.map((p) => [p.node, p.return, p.question]), [['a', 'premise_mismatch', question]])
-})
-
-test('a planned leaf ruled affected on a moved base comes back for the planner; the ruler is briefed with the stale file', SLOW, async (t) => {
-  const w = staleWorld(t)
-  const question = 'Which of the two bases does a build on?'
-  w.rig.script({ [rulerKey(w.thread)]: [rulings(ruling('a', 'affected', 'the base moved', question))] })
-  const out = await w.rule()
-
-  assert.equal(out.outcome, 'ruled')
-  assert.deepEqual(out.replan, [{ id: 'a', question }])
-  assert.equal(kinds(w.rig, 'parked').length, 0)
-  const ruled = kinds(w.rig, 'stale-ruled')
-  assert.deepEqual(ruled.map((r) => [r.node, r.ruling]), [['a', 'affected']])
-  assert.equal(w.rig.calls.length, 1)
-  const c = call(w.rig)
-  assert.equal(c.thread.key, w.thread)
-  assert.equal(c.role.name, 'ruler')
-  assert.equal(c.node, '.')
-  assert.equal(c.resume, false)
-  assert.deepEqual(c.schema, schemaOf('ruler_premises'))
-  assert.equal(c.brief, w.text, 'exactly the stale brief\'s text')
-  assert.deepEqual(c.tier, TIERS.ruler)
-})
-
-test('a leaf the ruler leaves unruled on a moved base is held on a role fault, never parked', SLOW, async (t) => {
-  const w = staleWorld(t)
-  w.rig.script({ [rulerKey(w.thread)]: [rulings()] })
-  const out = await w.rule()
-
-  assert.equal(out.outcome, 'ruled')
-  assert.deepEqual(out.replan, [])
-  assert.deepEqual(kinds(w.rig, 'fault').map((f) => [f.node, f.channel]), [['a', 'role']])
-  assert.equal(kinds(w.rig, 'parked').length, 0)
-  assert.equal(kinds(w.rig, 'stale-ruled').length, 0)
-})
-
-test('a stale ruler whose dispatch failed is unruled: the leaf is held on a role fault, and no second ruler runs', SLOW, async (t) => {
-  const w = staleWorld(t)
-  w.rig.script({ [rulerKey(w.thread)]: [{ status: 'failed', cause: 'host_error' }] })
-  const out = await w.rule()
-
-  assert.equal(out.outcome, 'unruled')
-  assert.deepEqual(out.replan, [])
-  assert.equal(w.rig.calls.length, 1)
-  assert.deepEqual(kinds(w.rig, 'fault').map((f) => [f.node, f.channel]), [['a', 'role']])
-  assert.equal(kinds(w.rig, 'parked').length, 0)
-})
-
-test("a drift over a sub-folder is ruled on the folder's own thread, named by the record's open drift", SLOW, async (t) => {
-  const rig = executionRig(t, { spec: TRIVIAL_FOLDER })
-  const pre = 'abcdef0123456789abcdef0123456789abcdef01'
-  const record = mergePath(rig.repo, rig.effort, rig.stamp, 'c', pre)
-  const brief = record.replace(/\.json$/, '.drift.md')
-  const text = 'DRIFT BRIEF OVER c\n'
-  writeWhole(brief, text)
-  writeWhole(record, { target: 'c', pre, head_sha: pre, drift: [{ node: 'y', contract: 'api', files: ['src/y.mjs'] }] })
-  const thread = driftThread(readJson(record))
-  assert.ok(thread.startsWith('ruler:drift:' + nodeKey('c') + ':'))
-  rig.script({ [rulerKey(thread)]: [rulings(ruling('y', 'unaffected'))] })
-  const out = await ruleUnit(rig.ctx, rig.xc, { kind: 'drift', record, brief })
-
-  assert.equal(out.outcome, 'ruled')
-  assert.equal(call(rig).thread.key, thread)
-  assert.equal(call(rig).node, '.', 'the ruler\'s node is the execution\'s root')
-  assert.equal(call(rig).brief, text)
-  assert.deepEqual(kinds(rig, 'drift-ruled').map((r) => [r.node, r.contract, r.ruling]), [['y', 'api', 'unaffected']])
-})

@@ -7,8 +7,8 @@
 //
 //   integration   a leaf failing alone on the merged head gets its fix round, a resumed approval
 //                 merges the head it approved, a lost review, a checkout fault and a rejecting
-//                 unit hold their node; drift is ruled before its consumer starts, and a consumer
-//                 ruled affected under a folder the user wrote parks needs_respec
+//                 unit hold their node; a consumer a merge marked is read when it opens, and one
+//                 whose premise is gone under a folder the user wrote parks needs_respec
 //
 // Every claim is read from the records (`executionLog(...).entries()`, `readTree(...).status`), the
 // result and the calls the runner received. Expected values are computed: heads with `git
@@ -22,7 +22,7 @@ import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ensureLeaf } from '../lib/integration.mjs'
 import {
-  T, E, leafEntry, specText, done, failed, ruling, rulings, claim, rootReview, IMPL, git, work, until, world,
+  T, E, leafEntry, specText, done, failed, reader, reading, claim, rootReview, IMPL, git, work, until, world,
   kinds, stateOf, statusOf, callsOf, startsOf, dispatchedOf, producerKey, rootHead, isAncestor,
   assertComplete,
 } from './harness/execute-program-world.mjs'
@@ -30,10 +30,6 @@ import {
 // leaf-close, merge-batch and the suite gate measure through `node --test` grandchildren, which
 // refuse to run under the test runner's marker; the rig does not clear it.
 delete process.env.NODE_TEST_CONTEXT
-
-/** Steps for every key starting with `prefix` (a computed thread name). */
-const byPrefix = (prefix, ...steps) => new Proxy({}, { get: (_, key) => (String(key).startsWith(prefix) ? steps : undefined) })
-const driftRuler = (...steps) => byPrefix('ruler|.|ruler:drift:', ...steps)
 
 /**
  * The drift world: `p` provides `api (src/api/)` and merged before the run, `q` writes under src/api/
@@ -160,46 +156,58 @@ describe('the execute program', { concurrency: 4 }, () => {
 
   // ------------------------------------------------------------------ drift
 
-  test('a consumer is not launched while the merge that drifted it is being ruled', T, async (t) => {
+  test('a consumer the merge marked opens only once the mark is recorded, and is read before its round dispatches', T, async (t) => {
     const w = driftWorld(t)
     const { rig } = w
     w.script(
       { [IMPL('q')]: [done()], [IMPL('s')]: [done()], [IMPL('c')]: [done()] },
-      driftRuler(rulings(ruling('c', 'unaffected', 'the api is the same'))),
+      reader('c', reading('c', 'stands')),
       rootReview(1, claim('D1 holds')),
     )
-    // s ends only once the merge of q is under way, and q's ruler answers only once s is approved:
-    // the ticks s's end wakes see c ready on disk while the merge that drifted it is still out.
-    w.before.push(async (call) => {
-      if (call.role.name === 'implementer' && call.node === 's') await until(() => stateOf(rig).some((e) => e.kind === 'batch-started'), 'the merge of q starts')
-      if (call.role.name === 'ruler') await until(() => kinds(rig, 'approved', 's').length > 0, 's is approved')
-    })
     const res = await w.run()
 
-    const ruled = kinds(rig, 'drift-ruled')
-    assert.deepEqual(ruled.map((r) => [r.node, r.contract, r.ruling]), [['c', 'api', 'unaffected']])
-    assert.ok(kinds(rig, 'approved', 's')[0].seq < ruled[0].seq, 's was approved before the ruling')
-    const opened = dispatchedOf(rig, 'c')
+    const [mark] = kinds(rig, 'marked', 'c')
+    const [read] = kinds(rig, 'read', 'c')
+    assert.deepEqual([mark.source, mark.contract], ['merge', 'api'])
+    assert.deepEqual([read.at, read.state], ['open', 'stands'])
+    const opened = dispatchedOf(rig, 'c').filter((d) => d.role === 'implementer')
     assert.equal(opened.length, 1)
-    assert.ok(opened[0].seq > ruled[0].seq, 'c opened only after the ruling')
-    assert.deepEqual(res.drift, [{ node: 'c', contract: 'api' }])
+    assert.ok(mark.seq < read.seq && read.seq < opened[0].seq, 'marked, then read, then dispatched')
+    assert.ok(res.ground.find((g) => g.node === 'c').lines.some((l) => l.startsWith('read at open, stands')), JSON.stringify(res.ground))
     assertComplete(res)
   })
 
-  test("a drifted consumer ruled affected under a folder the user wrote parks needs_respec with the ruler's question", T, async (t) => {
+  test('a read that cannot tell lays the check into the producer\'s round as its first message, and the round runs', T, async (t) => {
     const w = driftWorld(t)
     const { rig } = w
-    const Q = 'Does c still read the api as it was?'
-    w.script({ [IMPL('q')]: [done()], [IMPL('s')]: [done()] }, driftRuler(rulings(ruling('c', 'affected', 'the api changed', Q))))
+    const WHAT = 'whether the api still returns a list'
+    w.script(
+      { [IMPL('q')]: [done()], [IMPL('s')]: [done()], [IMPL('c')]: [done()] },
+      reader('c', reading('c', 'cannot_tell', WHAT)),
+      rootReview(1, claim('D1 holds')),
+    )
     const res = await w.run()
 
-    const ruled = kinds(rig, 'drift-ruled')
-    assert.deepEqual(ruled.map((r) => [r.node, r.contract, r.ruling]), [['c', 'api', 'affected']])
-    assert.deepEqual(res.parked, [{ id: 'c', return: 'needs_respec', said: ruled[0].said }])
-    const parks = kinds(rig, 'parked', 'c')
-    assert.equal(parks.length, 1)
-    assert.ok(String(parks[0].question).includes(Q), 'the ruler\'s question: ' + parks[0].question)
-    assert.equal(dispatchedOf(rig, 'c').length, 0, 'c never dispatched')
+    const [check] = kinds(rig, 'message', 'c').filter((m) => m.msg === 'premise_check')
+    assert.deepEqual([check.thread, check.payload.state, check.payload.what], ['producer:c', 'cannot_tell', WHAT])
+    const [round] = callsOf(w, 'implementer').filter((c) => c.node === 'c')
+    assert.ok(round.brief.includes(WHAT) && round.brief.includes('premise_mismatch'), 'the producer is told what to check and what to return')
+    assert.deepEqual(round.carries, [check.seq])
+    assert.equal(statusOf(rig, 'c'), 'merged', 'a doubt stops nothing')
+    assert.deepEqual(res.parked, [])
+  })
+
+  test("a marked consumer whose read finds its premise gone, under a folder the user wrote, parks needs_respec with what is gone", T, async (t) => {
+    const w = driftWorld(t)
+    const { rig } = w
+    w.script({ [IMPL('q')]: [done()], [IMPL('s')]: [done()] }, reader('c', reading('c', 'gone', 'the api lost load()')))
+    const res = await w.run()
+
+    const [read] = kinds(rig, 'read', 'c')
+    assert.equal(read.state, 'gone')
+    assert.deepEqual(res.parked, [{ id: 'c', return: 'needs_respec', said: read.said }])
+    assert.ok(String(kinds(rig, 'parked', 'c')[0].question).includes('the api lost load()'))
+    assert.equal(dispatchedOf(rig, 'c').filter((d) => d.role === 'implementer').length, 0, 'c never dispatched a round')
     assert.equal(callsOf(w, 'planner').length, 0, 'no planner call')
   })
 })

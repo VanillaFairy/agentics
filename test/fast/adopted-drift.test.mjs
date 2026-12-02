@@ -1,10 +1,10 @@
-// test/fast/adopted-drift.test.mjs — which adopted records still owe a drift ruling, and the drift
-// each one's files cause, tagged with the record.
+// test/fast/adopted-drift.test.mjs — which adopted records still owe their marks, and the marks
+// each one's files make, tagged with the record and the ranges of its commits.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { adoptedDrift, adoptedUnruled } from '../../lib/boundaries/execution.mjs'
+import { adoptedMarks, adoptedUnmarked } from '../../lib/boundaries/execution.mjs'
 import { deriveStatus, liveNodes } from '../../lib/tree.mjs'
 
 const NODES = [
@@ -20,7 +20,7 @@ function treeOf(events = []) {
   return { nodes, events: ev, status: deriveStatus(nodes, ev) }
 }
 
-test('a merged record with by and every outside record owe a ruling, oldest first; agentics\' own merges do not', () => {
+test("a merged record with by and every outside record owe their marks, oldest first; agentics' own merges do not", () => {
   const events = [
     { kind: 'outside', node: '.', commits: ['c2'], by: 'user', seq: 20 },
     { kind: 'merged', node: 'a', commits: ['c1'], by: 'terminal', seq: 10 },
@@ -28,69 +28,33 @@ test('a merged record with by and every outside record owe a ruling, oldest firs
     { kind: 'merged', node: 'm', by: '', seq: 12 },
     { kind: 'noted', node: 'b', by: 'user', seq: 13 },
   ]
-  assert.deepEqual(adoptedUnruled(events, []).map((e) => e.seq), [10, 20])
+  assert.deepEqual(adoptedUnmarked(events).map((e) => e.seq), [10, 20])
 })
 
-test('a drift-ruled line naming the record\'s seq covers it, from whichever execution wrote it', () => {
-  const events = [{ kind: 'merged', node: 'a', commits: ['c1'], by: 'user', seq: 10 }, { kind: 'outside', node: '.', commits: ['c2'], by: 'user', seq: 11 }]
-  const states = [{ kind: 'drift-ruled', node: 'b', contract: 'api', head_sha: '', adopted_seq: 10, ruling: 'unaffected', seq: 30 },
-    { kind: 'drift-ruled', node: 'b', contract: 'api', head_sha: 'h', ruling: 'unaffected', seq: 31 }]
-  assert.deepEqual(adoptedUnruled(events, states).map((e) => e.seq), [11], 'a merge-batch ruling covers no adopted record')
+test("a mark naming the record's seq covers it; a merge-batch's mark covers no adopted record", () => {
+  const events = [
+    { kind: 'merged', node: 'a', commits: ['c1'], by: 'user', seq: 10 }, { kind: 'outside', node: '.', commits: ['c2'], by: 'user', seq: 11 },
+    { kind: 'marked', node: 'b', source: 'adopted', files: ['src/api.mjs'], ranges: [], adopted_seq: 10, seq: 30 },
+    { kind: 'marked', node: 'b', source: 'merge', files: ['src/api.mjs'], ranges: [], seq: 31 },
+  ]
+  assert.deepEqual(adoptedUnmarked(events).map((e) => e.seq), [11])
 })
 
-test("an adopted record's files drift the consumers not yet merged, each item carrying the record's seq", () => {
-  const tree = treeOf([{ kind: 'merged', node: 'm', head_sha: 'h' }])
-  const records = [{ kind: 'merged', node: 'a', commits: ['c1'], by: 'user', seq: 40 }, { kind: 'outside', node: '.', commits: ['c2'], by: 'user', seq: 41 }]
-  const drift = adoptedDrift(tree, records, () => ['src/api.mjs'])
-  assert.deepEqual(drift.map((d) => [d.node, d.contract, d.adopted_seq]), [['b', 'api', 40], ['b', 'api', 41]])
-  assert.deepEqual(drift[0].files, ['src/api.mjs'])
+test("an adopted record's files mark the consumers not yet merged, each mark carrying the record's seq and its commits' ranges", () => {
+  const tree = treeOf([{ kind: 'merged', node: 'm', into: 'x', merged_sha: 's', head_sha: 'h', seq: 9 }])
+  const rec = { kind: 'merged', node: 'a', commits: ['c1', 'c2'], by: 'user', seq: 10 }
+  assert.deepEqual(adoptedMarks(tree, [rec], () => ['src/api.mjs', 'README.md']).map((r) => r.fields), [
+    { node: 'b', source: 'adopted', files: ['src/api.mjs'], ranges: [['c1^', 'c1'], ['c2^', 'c2']], contract: 'api', adopted_seq: 10 },
+  ])
 })
 
-test('a contract the adopted leaf provides is not drift, and a stopped consumer is reported stopped', () => {
-  const provided = adoptedDrift(treeOf(), [{ kind: 'merged', node: 'p', commits: ['c1'], by: 'user', seq: 40 }], () => ['src/api.mjs'])
-  assert.deepEqual(provided, [])
-  const stopped = adoptedDrift(treeOf([{ kind: 'escalated', node: 'b', reason: 'x' }]), [{ kind: 'outside', node: '.', commits: ['c2'], by: 'user', seq: 41 }], () => ['src/api.mjs'])
-  assert.equal(stopped.find((d) => d.node === 'b').stopped, 'escalated')
+test("a contract the adopted leaf provides is the change its consumers were planned against: no mark", () => {
+  const rec = { kind: 'merged', node: 'p', commits: ['c1'], by: 'user', seq: 10 }
+  assert.deepEqual(adoptedMarks(treeOf(), [rec], () => ['src/api.mjs']), [])
 })
 
-test('files nobody consumes drift nothing', () => {
-  assert.deepEqual(adoptedDrift(treeOf(), [{ kind: 'outside', node: '.', commits: ['c2'], by: 'user', seq: 41 }], () => ['docs/x.md']), [])
-})
-
-test('a merged record with commits but no by is agentics\' own and owes nothing; with nothing recorded nothing is owed', () => {
-  assert.deepEqual(adoptedUnruled([{ kind: 'merged', node: 'a', commits: ['c1'], head_sha: 'h', seq: 5 }], []), [])
-  assert.deepEqual(adoptedUnruled([], []), [])
-})
-
-test('a record is covered only by its own seq: every record ruled leaves nothing owed, a ruling for another seq covers neither', () => {
-  const events = [{ kind: 'merged', node: 'a', commits: ['c1'], by: 'user', seq: 10 }, { kind: 'outside', node: '.', commits: ['c2'], by: 'user', seq: 11 }]
-  const ruled = (adopted_seq, seq) => ({ kind: 'drift-ruled', node: 'b', contract: 'api', head_sha: '', adopted_seq, ruling: 'unaffected', seq })
-  assert.deepEqual(adoptedUnruled(events, [ruled(10, 30), ruled(11, 31)]), [])
-  assert.deepEqual(adoptedUnruled(events, [ruled(99, 30)]).map((e) => e.seq), [10, 11])
-  assert.deepEqual(adoptedUnruled(events, [{ kind: 'noted', node: 'b', adopted_seq: 10, seq: 32 }]).map((e) => e.seq), [10, 11], 'only a drift-ruled line covers')
-})
-
-test('no records drift nothing', () => {
-  assert.deepEqual(adoptedDrift(treeOf(), [], () => ['src/api.mjs']), [])
-})
-
-test("each record's own files make its drift: filesOf is asked per record and the items are not pooled", () => {
-  const records = [{ kind: 'merged', node: 'a', commits: ['c1'], by: 'user', seq: 40 }, { kind: 'outside', node: '.', commits: ['c2'], by: 'user', seq: 41 }]
-  const filesOf = (record) => (record.seq === 41 ? ['src/api.mjs'] : ['docs/x.md'])
-  assert.deepEqual(adoptedDrift(treeOf(), records, filesOf).map((d) => [d.node, d.contract, d.adopted_seq]), [['b', 'api', 41], ['m', 'api', 41]])
-})
-
-test('an item names only the files a consumer reads, and a file beside the contract path is not under it', () => {
-  const one = [{ kind: 'outside', node: '.', commits: ['c2'], by: 'user', seq: 41 }]
-  const drift = adoptedDrift(treeOf(), one, () => ['src/api.mjs', 'docs/x.md'])
-  assert.ok(drift.length > 0)
-  for (const d of drift) assert.deepEqual(d.files, ['src/api.mjs'])
-  assert.deepEqual(adoptedDrift(treeOf(), one, () => ['src/api.mjs.bak']), [])
-})
-
-test('a consumer that is parked is reported parked, and one that is not stopped carries no stop', () => {
-  const one = [{ kind: 'outside', node: '.', commits: ['c2'], by: 'user', seq: 41 }]
-  const parked = adoptedDrift(treeOf([{ kind: 'parked', node: 'b', return: 'x', question: 'q' }]), one, () => ['src/api.mjs'])
-  assert.equal(parked.find((d) => d.node === 'b').stopped, 'parked')
-  assert.ok(!parked.find((d) => d.node === 'm').stopped, 'm is not stopped')
+test("each record's own files make its marks: filesOf is asked per record and the marks are not pooled", () => {
+  const recs = [{ kind: 'outside', node: '.', commits: ['c1'], by: 'user', seq: 10 }, { kind: 'outside', node: '.', commits: ['c2'], by: 'user', seq: 11 }]
+  const marks = adoptedMarks(treeOf(), recs, (r) => (r.seq === 10 ? ['src/api.mjs'] : ['src/other.mjs']))
+  assert.deepEqual(marks.map((r) => [r.fields.node, r.fields.adopted_seq]).sort(), [['b', 10], ['m', 10]])
 })

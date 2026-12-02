@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import {
-  approved, escalated, executionContext, fault, faultRecords, freshRecords, heldOf, message, parked, recordAll, stopsOf,
+  approved, escalated, executionContext, fault, freshRecords, heldOf, message, parked, recordAll, stopsOf,
 } from '../lib/boundaries/records.mjs'
 import { executionLog, readLog } from '../lib/ledger.mjs'
 import { acquireAsync, heldBy } from '../lib/locks.mjs'
@@ -139,17 +139,22 @@ test("a node's second fault in a run lands, its run having taken it up once; onc
 
 test('a ruling lands once per node and the dispatch that said it: the same ruler replayed lands nothing, any other lands', (t) => {
   const repo = store(t)
-  const drift = (said, contract = 'C1', head = 'h1') => ({ kind: 'drift-ruled', fields: { node: 'a', contract, head_sha: head, ruling: 'unaffected', why: 'w', said } })
-  const stale = (said, base = 'b1') => ({ kind: 'stale-ruled', fields: { node: 'a', base_now: base, ruling: 'unaffected', why: 'w', said } })
+  const read = (said) => ({ kind: 'read', fields: { node: 'a', rev: 1, at: 'open', state: 'stands', said } })
   const judged = (said, head = 'h1') => ({ kind: 'judged', fields: { node: 'a', trigger: 'contention', head_sha: head, outcome: 'resolve', said } })
-  write(repo, drift('d1'))
-  write(repo, stale('d2'))
+  write(repo, read('d2'))
   write(repo, judged('d3'))
-  assert.deepEqual(fresh(repo, [drift('d1'), stale('d2'), judged('d3')]), [], 'each replayed')
-  assert.equal(fresh(repo, [drift('d1', 'C2')]).length, 1, 'another contract')
-  assert.equal(fresh(repo, [drift('d4')]).length, 1, 'another ruler on the same drift: the question re-asked')
-  assert.equal(fresh(repo, [stale('d5')]).length, 1, 'another ruler on the same base')
+  assert.deepEqual(fresh(repo, [read('d2'), judged('d3')]), [], 'each replayed')
+  assert.equal(fresh(repo, [read('d5')]).length, 1, 'another read of the same leaf')
   assert.equal(fresh(repo, [judged('d6')]).length, 1, 'another ruler at the same head, uncleared')
+})
+
+test('a mark lands once per node, source, range, files and contract: the same landing replayed marks nothing', (t) => {
+  const repo = store(t)
+  const mark = (ranges = [['p', 'h']], files = ['x.mjs'], contract = 'C1') => ({ kind: 'marked', fields: { node: 'a', source: 'merge', files, ranges, contract } })
+  write(repo, mark())
+  assert.deepEqual(fresh(repo, [mark()]), [])
+  assert.equal(fresh(repo, [mark([['h', 'h2']])]).length, 1, 'another landing')
+  assert.equal(fresh(repo, [mark(undefined, undefined, 'C2')]).length, 1, 'another contract')
 })
 
 test('a message lands once per node, thread, round and msg', (t) => {
@@ -188,27 +193,6 @@ test('a record of a kind with no rule is always fresh', (t) => {
 
 // ------------------------------------------------------------------ faults and holds
 
-test('faultRecords is the fault alone when no drift ruling waits on the node', (t) => {
-  const repo = store(t)
-  const out = faultRecords('a', 'program', 'threw', disk(repo))
-  assert.deepEqual(out, [fault('a', 'program', 'threw')])
-})
-
-test('faultRecords parks contract_drift with the ruler\'s said when an affected ruling is unanswered', (t) => {
-  const repo = store(t)
-  write(repo, { kind: 'drift-ruled', fields: { node: 'a', contract: 'C1', head_sha: 'h1', ruling: 'affected', why: 'w', said: 'ruler-1' } })
-  const out = faultRecords('a', 'checkout', 'moved', disk(repo))
-  assert.deepEqual(out, [fault('a', 'checkout', 'moved'), parked('a', 'contract_drift', '', 'ruler-1')])
-})
-
-test('faultRecords adds no park for an unaffected ruling, nor for one answered on disk', (t) => {
-  const repo = store(t)
-  write(repo, { kind: 'drift-ruled', fields: { node: 'b', contract: 'C1', head_sha: 'h1', ruling: 'unaffected', why: 'w', said: 'r1' } })
-  assert.deepEqual(faultRecords('b', 'role', '', disk(repo)), [fault('b', 'role', '')], 'unaffected')
-  write(repo, { kind: 'drift-ruled', fields: { node: 'a', contract: 'C1', head_sha: 'h1', ruling: 'affected', why: 'w', said: 'r2' } })
-  write(repo, { kind: 'replanned', fields: { node: 'a', reason: 'drift' } })
-  assert.deepEqual(faultRecords('a', 'role', '', disk(repo)), [fault('a', 'role', '')], 'answered by a replan')
-})
 
 test('heldOf holds a node from its second fault after the latest run', (t) => {
   const repo = store(t)

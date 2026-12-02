@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { contentionBrief, driftBrief, plannerBrief, reviewerBrief, staleBrief } from '../../lib/briefs/execute.mjs'
+import { contentionBrief, plannerBrief, readBrief, reviewerBrief } from '../../lib/briefs/execute.mjs'
 import { boundedDiff, oversizedPart, owned, sectionsOf } from '../../lib/briefs/size.mjs'
 import { PART_BYTES } from '../../lib/roles.mjs'
 
@@ -24,7 +24,8 @@ const CODE_OWNED = new Set([
   'Entries that run after this folder', 'Measured', 'Change', 'Round ', 'Decisions to realise', 'Your charge',
   'Findings to settle', 'The request', 'Evidence on its ground', 'Established already', 'To establish',
   'Nodes to rule', 'Not ruled', 'Rulings', 'Criteria that are not yours', 'Find', 'Material', 'Hits recorded',
-  'Calls run', 'Where the last round did not look', 'Evidence', 'Gotchas', "The folder's nodes",
+  'Calls run', 'Where the last round did not look', 'Evidence', 'Gotchas', "The folder's nodes", 'The tasks you rule',
+  'Changed since it was planned', 'The change shown',
 ])
 
 /** The `## ` headings a builder's source writes: quoted literals, and the leaf brief's section names. */
@@ -68,8 +69,7 @@ test('a change too large for a ruler is cut by whole files, each one left out na
 test('no code-owned part of a ruler, reviewer or planner brief outgrows its budget', () => {
   const diff = fileDiff('a.mjs', HUGE)
   const briefs = {
-    drift: driftBrief({ target: 'f', records: [{ node: 'n', contract: 'c', files: ['a.mjs'], entry }], diffs: { n: diff } }),
-    stale: staleBrief({ nodes: [{ node: 'n', anchor: 'a', writes: [], reads: [], entry }], base_now: 'b', diffs: { n: diff } }),
+    read: readBrief({ tasks: [{ id: 'n', entry, notes: [], decisions: [], listed: [], shown: ['a.mjs'], diff }] }),
     contention: contentionBrief({ trigger: 'conflict', unit: 'u', entry, diff, paths: ['a.mjs'], merged: diff }),
     reviewer: reviewerBrief({ leaf: { id: 'l', title: 't', provides: [], role: 'none' }, brief: '## Task', span: { base: 'a', head: 'b' },
       producer: { status: 'done', concerns: [], text: ('word '.repeat(40) + '\n\n').repeat(HUGE / 200) } }),

@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
-  driftBrief, folderNodes, integrationBrief, investigatorBrief, plannerBrief, reviewerBrief, staleBrief,
+  folderNodes, integrationBrief, investigatorBrief, plannerBrief, readBrief, reviewerBrief,
 } from '../../lib/briefs/execute.mjs'
 import { deriveStatus, liveNodes, normalizeNode } from '../../lib/tree.mjs'
 
@@ -69,24 +69,16 @@ const consumer = normalizeNode({
 })
 const other = normalizeNode({ id: 'ui/show', kind: 'leaf', title: 'Show configs', rigor: 'trivial', expects: ['src/ui/show.js'] })
 
-const drift = (extra = {}) => ({
-  target: 'agentics/e1/api',
-  records: [
-    { node: 'api/load', contract: 'Parser', files: ['src/api/parse.js'], entry: consumer },
-    { node: 'api/load', contract: 'Types', files: ['src/api/types.js'], entry: consumer },
-    { node: 'ui/show', contract: 'Types', files: ['src/api/types.js'], entry: other },
+const read = (extra = {}) => ({
+  tasks: [
+    {
+      id: 'api/load', entry: consumer, notes: ['Work merged into agentics/e1/api touched src/api/parse.js, under contract Parser, which api/load consumes.'],
+      decisions: [{ id: 'D1', text: 'Configs load from disk.' }],
+      listed: [{ path: 'src/api/parse.js', added: 1, removed: 1, created: false }, { path: 'src/api/types.js', added: 9, removed: 0, created: true }],
+      shown: ['src/api/parse.js'], diff: '--- a/src/api/parse.js\n+++ b/src/api/parse.js\n-old parse\n+new parse\n',
+    },
+    { id: 'ui/show', entry: other, notes: ['The base branch moved under ui/show.'], decisions: [], listed: [{ path: 'src/api/types.js', added: '-', removed: '-', created: false }], shown: [], diff: '' },
   ],
-  diffs: { 'api/load': '--- a/src/api/parse.js\n+++ b/src/api/parse.js\n-old parse\n+new parse\n', 'ui/show': '-old types\n+new types\n' },
-  ...extra,
-})
-
-const stale = (extra = {}) => ({
-  nodes: [
-    { node: 'api/load', anchor: '1111111', writes: ['src/api/load.js'], reads: [], entry: consumer },
-    { node: 'ui/show', anchor: '2222222', writes: [], reads: ['src/api/types.js'], entry: other },
-  ],
-  base_now: '9999999',
-  diffs: { 'api/load': '-load before\n+load after\n', 'ui/show': '-types before\n+types after\n' },
   ...extra,
 })
 
@@ -192,8 +184,7 @@ test("the repository's guidance closes a brief when given", () => {
   const guidance = '## Repository guidance\n\n### CLAUDE.md\n\nroot rules'
   for (const [name, text] of [
     ['integration', integrationBrief(integration({ guidance }))],
-    ['drift', driftBrief({ ...drift(), guidance })],
-    ['stale', staleBrief({ ...stale(), guidance })],
+    ['read', readBrief({ ...read(), guidance })],
     ['planner', plannerBrief(planner({ guidance }))],
     ['investigator', investigatorBrief({ worktree: '/wt/x', known: known(), guidance })],
   ]) assert.ok(text.trimEnd().endsWith(guidance), name)
@@ -224,37 +215,15 @@ test('a review that rules no claim-making unit asks for none', () => {
   assert.match(text, /here none: `claims` is \[\]/)
 })
 
-// ------------------------------------------------------------------ driftBrief, staleBrief
+// ------------------------------------------------------------------ readBrief
 
-test("the drift brief carries each ruled node's entry and its diff", () => {
-  const text = driftBrief(drift())
-  assert.ok(text.includes('agentics/e1/api'))
-  assert.ok(text.includes('ruler_premises'))
-  assert.ok(text.includes('-old parse\n+new parse'), "api/load's diff")
-  assert.ok(text.includes('-old types\n+new types'), "ui/show's diff")
+test("the read carries each task's entry, what it realises, every changed file with its counts, and the change it must see", () => {
+  const text = readBrief(read())
+  assert.ok(text.includes('ruler_read'))
   for (const s of ['configs load through the parser', 'Call parse once per file.', 'A config file loads — check: `node --test test/load.test.mjs`',
-    '- src/api/load.js', '- src/api/parse.js', 'Parser: src/api/parse.js']) assert.ok(text.includes(s), s)
-})
-
-test('the drift brief lists each node once, with every contract that drifted under it', () => {
-  const text = driftBrief(drift())
-  assert.equal(text.split('# api/load — Load configs').length - 1, 1)
-  const block = text.slice(text.indexOf('# api/load — Load configs'), text.indexOf('# ui/show — Show configs'))
-  assert.ok(block.includes('contract Parser (src/api/parse.js)'))
-  assert.ok(block.includes('contract Types (src/api/types.js)'))
-  for (const id of ['api/load', 'ui/show']) assert.ok(text.includes('\n- ' + id + '\n'), 'unit ' + id)
-})
-
-test("the stale brief carries each ruled node's entry, its move and its diff", () => {
-  const text = staleBrief(stale())
-  assert.ok(text.includes('ruler_premises'))
-  assert.ok(text.includes('from 1111111 to 9999999'))
-  assert.ok(text.includes('from 2222222 to 9999999'))
-  assert.ok(text.includes('Moved files it writes: src/api/load.js.'))
-  assert.ok(text.includes('Moved files it reads: src/api/types.js.'))
-  assert.ok(text.includes('-load before\n+load after'))
-  assert.ok(text.includes('-types before\n+types after'))
-  for (const id of ['api/load', 'ui/show']) assert.ok(text.includes('\n- ' + id + '\n'), 'unit ' + id)
+    '- D1: Configs load from disk.', '- src/api/parse.js (+1 -1)', '- src/api/types.js (+9 -0) new', '- src/api/types.js (+- --)',
+    'under contract Parser, which api/load consumes', '-old parse\n+new parse']) assert.ok(text.includes(s), s)
+  assert.ok(text.includes('## The tasks you rule\n\n- api/load\n- ui/show\n'))
 })
 
 // ------------------------------------------------------------------ plannerBrief
@@ -337,8 +306,7 @@ test('the same input gives the same text, and the input is left as it was', () =
     [reviewerBrief, review({ prior: [blocker] })],
     [integrationBrief, integration({ caveat: 'c' })],
     [integrationBrief, narrowed()],
-    [driftBrief, drift()],
-    [staleBrief, stale()],
+    [readBrief, read()],
     [plannerBrief, planner({ mode: 'settle', spec: 's', findings: [probeFinding('P1', 'gap', 'Plan', 'x')] })],
     [investigatorBrief, { worktree: '/wt/x', known: known() }],
   ]

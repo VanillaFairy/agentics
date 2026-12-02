@@ -1,15 +1,14 @@
 // test/boundaries-merge-stops.test.mjs — lib/boundaries/merge.mjs: what stops a batch, a batch
-// killed and run again, and the drift it records, in process, over real git and the real
+// killed and run again, and the marks it records, in process, over real git and the real
 // measurement.
 //
 // What is pinned here:
 //
 //   mergeBatch  what stops (a composite or a cycle failing alone, a conflict, no progress, a batch
 //               that cannot run); a batch run again after each point it can be killed at; the
-//               drift record and the ruler's brief; the event loop running while the merge
+//               marks on what the landing reached, a stopped consumer's too; the event loop running while the merge
 //               measures; the user's checkout moving during a measurement (a checkout fault,
 //               nothing decided); the refusals
-//   driftOf     (pure) what a landed diff touched under a contract a pending node consumes
 //
 // Every repository is built with the fixture's seeding helpers; preflight and leaf-open are stood
 // in for by the lib calls they make (`execution.json`, `acquireAsync`, `ensureIntegration`,
@@ -22,14 +21,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { driftOf, mergeBatch } from '../lib/boundaries/merge.mjs'
+import { mergeBatch } from '../lib/boundaries/merge.mjs'
 import { ensureLeaf } from '../lib/integration.mjs'
 import { verify } from '../lib/verify.mjs'
-import { append as appendTo, executionLog, fileFor } from '../lib/ledger.mjs'
+import { fileFor } from '../lib/ledger.mjs'
 import { branchOf, readJson, worktreeOf } from '../lib/store.mjs'
 import { readTree } from '../lib/tree.mjs'
-import { STAMP, commitIn, git, leaf, repo, root } from './harness/boundary-fixture.mjs'
-import { seedTree } from './harness/seed-tree.mjs'
+import { commitIn, git, leaf, root } from './harness/boundary-fixture.mjs'
 import {
   E, SLOW, BREAK_ADD, FLIP_ADD, R_TEST, rm, inTest, ctxOf, stateOf, eventsOf, headOf, statusOf, ids, stopsOf,
   kindOf, world, integrationOf, ready, handed, batch, takeWorktree, moveCheckout, addOne,
@@ -282,101 +280,28 @@ const driftWorld = (t) => world(inTest(t), [root(),
   leaf('p', { rigor: 'trivial', expects: ['README.md'] }),
   leaf('c', { rigor: 'trivial', expects: ['src/use.mjs'], consumes: [{ name: 'docs', paths: ['README.md'] }] })])
 
-test('a merge under a contract a pending node consumes writes the drift record and one ruler brief', SLOW, async (t) => {
+const marksOf = (r) => eventsOf(r).filter((e) => e.kind === 'marked')
+
+test('a merge under a contract a pending node consumes marks it, in the record and as one mark with the range it merged', SLOW, async (t) => {
   const w = driftWorld(t)
   const p = await ready(w, 'p', { 'README.md': 'hello world\n' }, 'Greet the world')
+  const pre = headOf(w.r, '.')
   const out = await batch(w, handed(p))
 
-  assert.deepEqual(out.drift, [{ node: 'c', contract: 'docs', stopped: '' }])
-  const record = readJson(out.drift_record)
-  assert.equal(record.drift.length, 1)
-  assert.equal(record.drift[0].node, 'c')
-  assert.equal(record.drift[0].contract, 'docs')
-  assert.deepEqual(record.drift[0].files, ['README.md'])
-  assert.equal(record.head_sha, out.head_sha)
-  assert.equal(out.drift_brief, out.drift_record.replace(/\.json$/, '.drift.md'))
-
-  const brief = readFileSync(out.drift_brief, 'utf8')
-  assert.match(brief, /^# c — do c$/m, 'the node\'s heading')
-  assert.ok(brief.includes('contract docs (README.md)'), 'the contract with its files')
-  assert.ok(brief.includes('- docs: README.md'), 'the consumed contract')
-  assert.ok(brief.includes('- c works'), 'the criterion')
-  assert.ok(brief.includes(branchOf(E, '.')), 'the integration branch')
-  assert.match(brief, /^\+hello world$/m, 'the diff')
+  assert.deepEqual(out.marks, [{ node: 'c', contract: 'docs', files_n: 1 }])
+  assert.deepEqual(readJson(out.record).marks.map((m) => [m.node, m.contract, m.files]), [['c', 'docs', ['README.md']]])
+  assert.deepEqual(marksOf(w.r).map((m) => [m.node, m.source, m.contract, m.files, m.ranges, m.target]),
+    [['c', 'merge', 'docs', ['README.md'], [[pre, out.head_sha]], branchOf(E, '.')]])
+  assert.equal(existsSync(out.record.replace(/\.json$/, '.drift.md')), false, 'no ruler brief is written')
 })
 
-/**
- * The user's ruling that c's contract is unaffected, as the records hold it: a ruler's affected
- * ruling at `head`, the `contract_drift` park on it, the answer, and the retry that cleared the park.
- */
-function userRuledUnaffected(w, head) {
-  w.xc.log.append('drift-ruled', { node: 'c', contract: 'docs', head_sha: head, ruling: 'affected', why: 'README now greets the world', said: 'r-drift' })
-  w.xc.log.append('parked', { node: 'c', return: 'contract_drift', question: 'Does c still read README as it did?', said: 'r-drift' })
-  appendTo(w.r, E, 'ledger', [{ kind: 'answered', asked: 1, nodes: ['c'], answers: [{ question: 'Does c still read README?', answer: 'USER_ANSWER_TOKEN: c never reads the greeting' }], by: 'user' }])
-  w.xc.log.append('replanned', { node: 'c', reason: 'retry_escalated', by: 'session' })
-}
-
-test("drift on a contract the user ruled unaffected, over files that read as they did then, stands: no ruler is asked", SLOW, async (t) => {
-  const w = driftWorld(t)
-  const p = await ready(w, 'p', { 'README.md': 'hello world\n' }, 'Greet the world')
-  userRuledUnaffected(w, p.head_sha)
-  const out = await batch(w, handed(p))
-
-  const retry = kindOf(eventsOf(w.r), 'replanned', 'c').at(-1)
-  assert.deepEqual(out.drift, [{ node: 'c', contract: 'docs', stopped: '', standing: retry.seq }])
-  assert.equal(out.drift_brief, '', 'no ruler brief')
-  assert.equal(readJson(out.drift_record).drift[0].standing.by, 'user')
-})
-
-test('drift on a contract ruled unaffected whose files moved since is ruled again, handed that ruling and the answer', SLOW, async (t) => {
-  const w = driftWorld(t)
-  const p = await ready(w, 'p', { 'README.md': 'hello world\n' }, 'Greet the world')
-  const before = headOf(w.r, '.')
-  userRuledUnaffected(w, before)
-  const out = await batch(w, handed(p))
-
-  assert.deepEqual(out.drift, [{ node: 'c', contract: 'docs', stopped: '' }])
-  const brief = readFileSync(out.drift_brief, 'utf8')
-  assert.ok(brief.includes('Ruled before: at ' + before), 'the earlier ruling, at its head')
-  assert.ok(brief.includes('USER_ANSWER_TOKEN: c never reads the greeting'), "the user's answer")
-  assert.ok(brief.includes('README now greets the world'), "the ruler's why")
-  assert.match(brief, /^\+hello world$/m, 'the change since the ruling')
-})
-
-test("a stopped consumer's drift is recorded and briefed to no ruler", SLOW, async (t) => {
+test("a stopped consumer is marked like any other: its read waits for its open", SLOW, async (t) => {
   const w = driftWorld(t)
   const p = await ready(w, 'p', { 'README.md': 'hello world\n' }, 'Greet the world')
   w.xc.log.append('escalated', { node: 'c', reason: 'blocked' })
   const out = await batch(w, handed(p))
-
-  assert.deepEqual(out.drift, [{ node: 'c', contract: 'docs', stopped: 'escalated' }])
-  assert.equal(out.drift_brief, '')
-  assert.equal(existsSync(out.drift_record.replace(/\.json$/, '.drift.md')), false, 'no brief is written')
-  const record = readJson(out.drift_record)
-  assert.deepEqual(record.drift.map((d) => [d.node, d.contract, d.stopped]), [['c', 'docs', 'escalated']])
-})
-
-test('drift: a landed diff under a contract a pending node consumes is flagged; its own provider is not', SLOW, async (t) => {
-  const r = repo()
-  t.after(() => rm(r))
-  const seeded = seedTree(r, E, [root(),
-    leaf('p', { rigor: 'trivial', expects: ['src/api.mjs'], provides: [{ name: 'api', paths: ['src/api.mjs'] }] }),
-    leaf('c', { rigor: 'trivial', expects: ['src/use.mjs'], consumes: [{ name: 'api', paths: ['src/api.mjs'] }], deps: ['p'] }),
-    leaf('x', { rigor: 'trivial', expects: ['src/other.mjs'] }),
-    leaf('d', { rigor: 'trivial', expects: ['src/d.mjs'], consumes: [{ name: 'shape', paths: ['src/shape/'] }] }),
-    { id: 'later', kind: 'design', title: 'later part' }])
-  assert.equal(seeded.ok, true, JSON.stringify(seeded.problems))
-
-  const tree = readTree(r, E)
-  const out = driftOf(tree, ['x'], ['src/other.mjs', 'src/shape/one.mjs', 'src/api.mjs'])
-  assert.deepEqual(out.drift.map((d) => [d.node, d.contract]).sort(), [['c', 'api'], ['d', 'shape']], 'a prefix ending in a slash covers the files under it')
-  assert.equal(out.unexamined, 1, 'a childless design node with no contracts is unexamined')
-  assert.deepEqual(driftOf(tree, ['p'], ['src/api.mjs']).drift, [], 'the provider landing its own contract is expected work')
-
-  const log = executionLog(r, E, STAMP)
-  log.append('escalated', { node: 'c', reason: 'blocked' })
-  const stopped = driftOf(readTree(r, E), ['x'], ['src/api.mjs']).drift
-  assert.deepEqual(stopped, [{ node: 'c', contract: 'api', files: ['src/api.mjs'], stopped: 'escalated' }], 'a stopped consumer is reported, marked, never skipped')
+  assert.deepEqual(out.marks.map((m) => m.node), ['c'])
+  assert.deepEqual(marksOf(w.r).map((m) => m.node), ['c'])
 })
 
 // ================================================================== the event loop and the checkout

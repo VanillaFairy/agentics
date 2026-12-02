@@ -119,7 +119,7 @@ test('the merged head is measured with the fast suite, through measure', SLOW, a
   const out = await batch(w, handed(a))
 
   assert.equal(out.verified, true, 'the fast suite does not run the big test')
-  assert.equal(readJson(out.drift_record).measurement.suite_scope, 'fast')
+  assert.equal(readJson(out.record).measurement.suite_scope, 'fast')
   const seen = kindOf(journalOf(w.r), 'verify-observed', '.')
   assert.equal(seen.length, 1)
   assert.equal(seen[0].suite_scope, 'fast')
@@ -130,7 +130,7 @@ test('the merged head is measured with the fast suite, through measure', SLOW, a
 test('the merged head is measured with the full suite where the tests are not split', SLOW, async () => {
   const { out } = await passing()
   assert.equal(out.ok, true, JSON.stringify(out.error))
-  assert.equal(readJson(out.drift_record).measurement.suite_scope, 'full')
+  assert.equal(readJson(out.record).measurement.suite_scope, 'full')
 })
 
 test('a red merged head is bisected: the leaf failing alone is named, the rest merge', SLOW, async () => {
@@ -141,7 +141,7 @@ test('a red merged head is bisected: the leaf failing alone is named, the rest m
   assert.deepEqual(ids(out.merged), ['y'])
   assert.deepEqual(ids(out.failed_alone), ['x'])
   assert.equal(out.verified, true, 'what merged is green')
-  assert.equal(readJson(out.drift_record).failed_alone[0].failures[0].check, 'suite', 'what failed, and how, stays on disk')
+  assert.equal(readJson(out.record).failed_alone[0].failures[0].check, 'suite', 'what failed, and how, stays on disk')
   assert.deepEqual(out.stops, [], 'a leaf failing alone is no stop: it gets a fix round')
   assert.equal(statusOf(w.r, 'x'), 'active')
   assert.equal(statusOf(w.r, 'y'), 'merged')

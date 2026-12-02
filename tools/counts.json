@@ -9,11 +9,11 @@
     "lib/programs/execute/folder.mjs:planFolder:dynamic#6",
     "lib/programs/execute/integrate.mjs:judgeUnits:ruler",
     "lib/programs/execute/integrate.mjs:reviewUnit:reviewer",
-    "lib/programs/execute/integrate.mjs:ruleUnit:ruler",
     "lib/programs/execute/leaf.mjs:investigate:investigator",
     "lib/programs/execute/leaf.mjs:review:reviewer",
     "lib/programs/execute/leaf.mjs:ruleLoop:ruler",
     "lib/programs/execute/leaf.mjs:runLeaf:dynamic",
+    "lib/programs/execute/read.mjs:readUnit:ruler",
     "lib/programs/investigate.mjs:investigate:analyst",
     "lib/programs/probe.mjs:probe:analyst",
     "lib/programs/probe.mjs:probe:analyst#2",
@@ -70,7 +70,6 @@
     "fault:program",
     "parked:contract_drift",
     "parked:lib/boundaries/integration.mjs:folderReview:dynamic",
-    "parked:lib/boundaries/integration.mjs:rulingOutcome:dynamic",
     "parked:lib/boundaries/leaf-close.mjs:producerOutcome:dynamic",
     "parked:lib/boundaries/spec.mjs:planOutcome:dynamic",
     "parked:needs_decision",
@@ -82,10 +81,20 @@
       "what": "parked:design_spend",
       "admitted_by": "step 2 of the order of change: the spend guard leaves by kind; all five of its questions were answered \"Go on\", and only a number the user set may hold work (L2)",
       "next_catch": "lib/items.mjs:ceilingOf"
+    },
+    {
+      "what": "lib/programs/execute/integrate.mjs:ruleUnit:ruler",
+      "admitted_by": "step 3 of the order of change: the drift ruler at every merge, the stale ruler and the adopted ruler at every launch become one read of a marked leaf when it opens, or before an approved one merges (change under running work, parts B and C); code marks what a landing reaches and rules nothing",
+      "next_catch": "lib/programs/execute/read.mjs:readUnit"
+    },
+    {
+      "what": "parked:lib/boundaries/integration.mjs:rulingOutcome:dynamic",
+      "admitted_by": "step 3 of the order of change: an affected drift or stale ruling, or a consumer no ruling reached, parked; a mark is a record no fault loses, and the read's `gone` replans, parks needs_respec, or parks contract_drift on approved work",
+      "next_catch": "lib/programs/execute/read.mjs:readUnit"
     }
   ],
   "shown": {
-    "lib_lines": 26394,
+    "lib_lines": 26410,
     "record_kinds": 34,
     "migrations": 9
   }

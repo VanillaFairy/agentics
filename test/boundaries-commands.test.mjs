@@ -259,7 +259,7 @@ test('a later execution\'s measurement reads the session\'s absent commands from
   const head = commitIn(made.worktree, { 'src/a.mjs': 'export const a = () => 1\n' }, 'Add a')
   const out = await mergeBatch(xc, { target: '.', children: [{ id: 'a', head_sha: head }], cycles: [] })
   assert.equal(out.verified, true, JSON.stringify(out.stops || out.error || null))
-  const { measurement } = JSON.parse(readFileSync(out.drift_record, 'utf8'))
+  const { measurement } = JSON.parse(readFileSync(out.record, 'utf8'))
   assert.deepEqual([measurement.build, measurement.typecheck, measurement.lint], ['absent', 'absent', 'absent'])
 })
 

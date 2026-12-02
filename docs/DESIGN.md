@@ -1513,7 +1513,9 @@ backs it) and a `note` saying what it decides. A row's kind is `user` when a key
 when it is a property of the host or the machine (a timeout, a heartbeat, the model's window, bytes
 per token), and `measured` otherwise. Code reads a number only through `num(name)` in
 `lib/numbers.mjs`, which reads the table once at import and throws on a name it lacks; a user's
-config key still overrides where it did, falling back to `num`.
+config key still overrides where it did, falling back to `num`. The `numbers-table` lint rule holds
+it: in a program or a boundary, an ALL_CAPS top-level const of numeric literals is a finding, and so
+is any `num` in `lib/` whose name is not a row.
 
 ### Integration branches
 
@@ -5393,7 +5395,8 @@ which `recordCommands` writes as the investigator's.
   (`handleArgs`); no skill that starts an agent (`no-skill-agents`: no skill names the host's Agent
   or Task tool, a `subagent_type`, or an `agentics:` name that is not a skill; `self-improve` alone
   starts its plugin fix agent); gate clauses in
-  gated skills (`design-gate`); a stated task-tool fallback (`task-tool-fallback`); size budgets
+  gated skills (`design-gate`); a stated task-tool fallback (`task-tool-fallback`); compared
+  numbers in `lib/numbers.json`, read through `num` (`numbers-table`); size budgets
   (`size-budget`); only `lib/store.mjs` starts git (`git-spawn`: no child-process call in `lib/` whose
   program is git elsewhere), so one environment and one count hold every git; and that nothing in `test/fast/` imports `child_process` or a helper from `test/`
   outside it (`fast-tier`).

@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { spawn } from 'node:child_process'
 
 import { append, digestEntries, fileFor, parseLog, readLog, seqMax } from '../lib/ledger.mjs'
-import { effortStateDir } from '../lib/store.mjs'
+import { PLUGIN_VERSION, effortStateDir } from '../lib/store.mjs'
 
 const repo = () => mkdtempSync(join(tmpdir(), 'agentics-ledger-'))
 
@@ -25,6 +25,15 @@ test('a seq the caller supplies is ignored and overwritten', () => {
   append(r, 'e1', 'events', { kind: 'planned', node: '.', seq: 999 })
   const [line] = readLog(r, 'e1', 'events').entries
   assert.equal(line.seq, 1)
+})
+
+test('a clock or a version the caller supplies is overwritten', () => {
+  const r = repo()
+  const before = Date.now()
+  append(r, 'e1', 'events', { kind: 'planned', node: '.', at: '1999-01-01T00:00:00.000Z', v: '0.0.0' })
+  const [line] = readLog(r, 'e1', 'events').entries
+  assert.ok(Date.parse(line.at) >= before, line.at)
+  assert.equal(line.v, PLUGIN_VERSION)
 })
 
 test('efforts count separately', () => {

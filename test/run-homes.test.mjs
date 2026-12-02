@@ -494,6 +494,20 @@ test("a home's cost joins its returned records to the dispatched events of its e
   assert.equal(out.result.cost.dispatches, 3)
 })
 
+test('a run started for an effort records it, and its calls count in that effort\'s cost', async (t) => {
+  const repo = makeRepo(t)
+  const mod = plain(async (ctx) => {
+    ctx.log.append('dispatched', { dispatch: 'd1', model: 'sonnet' })
+    ctx.log.append('returned', returned('d1', { input_tokens: 4 }, 0.5))
+    return {}
+  })
+  assert.equal((await start(repo, ['survey', '--topic', 'x', '--for-effort', E], mod)).error.kind, 'unknown_effort', 'an effort that does not exist is refused')
+  mkdirSync(join(repo, '.agentics', E), { recursive: true })
+  const out = await start(repo, ['survey', '--topic', 'x', '--for-effort', E], mod)
+  assert.equal(readJson(runJsonPath(repo, out.run)).for_effort, E)
+  assert.deepEqual([costReport(repo, E).programs.dispatches, costReport(repo, E).programs.usd], [1, 0.5])
+})
+
 test("a home's cost is the effort cost report's over the same execution, unmeasured calls per model included", async (t) => {
   const repo = makeRepo(t)
   const u = { input_tokens: 4, output_tokens: 2 }

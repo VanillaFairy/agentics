@@ -487,10 +487,15 @@ test('the status CLI refuses a value that is not a handle, and a flag it does no
 
 // ------------------------------------------------------------------ cost outside an execution's own log
 
-/** A run a session started for effort `effort` (a rule, a survey), with one returned call. */
-function programRun(repo, run, program, effort, usd) {
+/**
+ * A run a session started for effort `effort` (a rule, a survey), with one returned call: named by
+ * its scope, or with `forEffort` by the run's own `for_effort`, as a survey's scope names no effort.
+ */
+function programRun(repo, run, program, effort, usd, { forEffort = false } = {}) {
   mkdirSync(join(repo, '.agentics', '.state', 'runs', run), { recursive: true })
-  writeJson(runJsonPath(repo, run), { run, program, scope: { effort }, session: 's' })
+  writeJson(runJsonPath(repo, run), forEffort
+    ? { run, program, scope: { question: 'q' }, for_effort: effort, session: 's' }
+    : { run, program, scope: { effort }, session: 's' })
   appendRun(repo, run, [
     { kind: 'dispatched', dispatch: 'p1', node: '.', role: 'ruler', round: 1, model: 'opus' },
     { kind: 'returned', dispatch: 'p1', session: 's', status: 'returned', usage: usage(10, 5), cost_usd: usd },
@@ -502,8 +507,9 @@ test('cost counts the runs a session started for the effort, apart from its exec
   call(repo, X1, 'x', 'sonnet', { usage: usage(30, 10), cost_usd: 1 })
   programRun(repo, '20260101-000001-rule', 'rule', E, 0.5)
   programRun(repo, '20260101-000002-rule', 'rule', E, 0.25)
-  programRun(repo, '20260101-000003-survey', 'survey', E, 2)
+  programRun(repo, '20260101-000003-survey', 'survey', E, 2, { forEffort: true })
   programRun(repo, '20260101-000004-rule', 'rule', 'another-effort', 9)
+  programRun(repo, '20260101-000005-probe', 'probe', 'another-effort', 9, { forEffort: true })
   const c = costOf(repo, E)
   assert.equal(c.usd, 1, 'the executions\' own total is unchanged')
   assert.deepEqual([c.programs.dispatches, c.programs.usd], [3, 2.75])

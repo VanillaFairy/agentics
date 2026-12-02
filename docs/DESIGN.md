@@ -4515,7 +4515,8 @@ unmeasured, by_model, per_leaf, per_folder}`, each entry of `by_model` (per mode
 `usd` is the host's own figure, and a call with no `returned` counts as unmeasured once its run is
 not live. Two more fields hold what the executions' own logs do not: `programs {dispatches, tokens,
 usd, unmeasured, by_program}`, the calls of every run a session started for the effort outside an
-execution (a rule, a survey, a probe: each run whose `run.json` names the effort in `scope`); and
+execution (a rule, a survey, a probe: each run whose `run.json` names the effort in `for_effort`,
+the effort `run.mjs --for-effort` started it for, or in `scope`); and
 `session {sessions, turns, tokens}`, what the driving sessions spent on it, or null when no run
 recorded one. A run records `session_read` when it starts and when it ends: what the session that
 started it has spent so far by its transcript (`sessionUsage` in `lib/host.mjs`), and per session
@@ -5302,10 +5303,13 @@ directory; `sessions` every session the search's thread ran in; `rounds` each ro
 
 A run's home is `runs/<run>/`, or for an execution's run, `<effort>.<stamp>`, that execution's
 directory (`runHome`), whose log is its `state.jsonl`. Its `run.json` is `{run, program, scope,
-scope_key, args, args_digest, raw, session, pid, started_at, heartbeat_at}`: `args` the resolved
+scope_key, args, args_digest, raw, session, for_effort, pid, started_at, heartbeat_at}`: `args` the resolved
 arguments, `raw` the flags as given, `scope_key` and `args_digest` the digests of `scope` and
 `args`, and `session` the `CLAUDE_CODE_SESSION_ID` of the session that last started the run, `''`
 when none did, which is what ties the run's headless sessions to the session that asked for them.
+`for_effort` is the effort a session started the run for (`--for-effort`, which every program
+takes and which enters neither `scope` nor `args`), `''` when none: what puts the run's calls in
+that effort's cost.
 It is written whole when the run starts, `heartbeat_at` the start. Its `heart.jsonl` gets one
 `{pid, heartbeat_at, loop_at}` line every 10 seconds while the run's process lives, appended by
 `startHeart` in `lib/heart.mjs` and started afresh by each process's first beat; `runState` lays

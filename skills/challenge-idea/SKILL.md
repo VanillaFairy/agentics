@@ -39,9 +39,10 @@ premise defects, because the premises are the part not being questioned.
 ## Step 1 — Start the probe
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" probe --repo . --detach --artifact <path> [--roots <roots>] [--context "<one line>"] [--per-axis]
+node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" probe --repo . --detach [--for-effort <effort>] --artifact <path> [--roots <roots>] [--context "<one line>"] [--per-axis]
 ```
 
+`--for-effort`, when the document is an effort's, puts the probe's calls in its cost.
 `--artifact` is the path to the document. `--roots` is the repository it would be implemented in,
 `.` when left out: probers read it, because a claim about what a document would do to a codebase is
 worth nothing if nobody looked. `--context` is one line on what the document is for, and it is

@@ -244,8 +244,10 @@ itself, since the survey gathers and never concludes. Write the question to a fi
 have already read toward it (each file or range and what it says) to another, then start `survey`:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" survey --repo . --detach --question-file <file> --read-file <file> --roots . --ground <path,path>
+node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" survey --repo . --detach --for-effort <e> --question-file <file> --read-file <file> --roots . --ground <path,path>
 ```
+
+Every program you start here takes `--for-effort <e>`, which puts its calls in the effort's cost.
 
 `--read-file` makes it plan only the gaps your reading leaves (omit it if you read nothing); `--ground`,
 the paths this layer touches (omit if unknown), lets it reuse standing items and re-judge only drift.
@@ -255,7 +257,7 @@ write the capability to a file and start the `solutions` program in the same mes
 at once:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" solutions --repo . --detach --capability-file <file> --roots . --constraints "<language, runtime, licence policy>"
+node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" solutions --repo . --detach --for-effort <e> --capability-file <file> --roots . --constraints "<language, runtime, licence policy>"
 ```
 
 Skip it for wiring or reshaping what exists, and read what the repo already carries first. Watch
@@ -354,7 +356,7 @@ never sees, does not count, nor does a re-ask that refers to one ("given those u
   solutions run found candidates:
 
   ```bash
-  node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" drafts --repo . --detach --question-file <file> --stances minimal-change,long-horizon,adopt-dont-build
+  node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" drafts --repo . --detach --for-effort <e> --question-file <file> --stances minimal-change,long-horizon,adopt-dont-build
   ```
 
   Each stance's analyst drafts `{approach, shape, contracts, cites, risks}`, and the program
@@ -407,7 +409,7 @@ repository and nothing from you; `--context` is one line on what the spec is for
 defence of it:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" probe --repo . --detach --artifact <the folder's DESIGN.md> --roots . --context "<one line>"
+node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" probe --repo . --detach --for-effort <e> --artifact <the folder's DESIGN.md> --roots . --context "<one line>"
 ```
 
 When it has ended, first record the round: how much of the spec it examined and every ambiguity's

@@ -48,6 +48,10 @@ programs. `lib/programs/` and `lib/boundaries/` orchestrate over these; skills c
 - A folder is held to the `SPEC_RULES` its first `approved` or `prepared` line records in `rules`
   (`rulesOf` in `spec.mjs`), and to every rule while it has none. An approval line written without
   `rules` exempts its folder from every spec rule for good.
+- `SOURCES` and `READ_STATES` keys (`reach.mjs`) are stored state: every `marked` names its
+  `source`, every `read` its `state`. A renamed state reads every old read as `not read` and drops a
+  standing `gone` (`goneStands`); a renamed `base` makes `movedUnder` (preflight) mark again from the
+  execution's base. A rename ships a migration.
 - `goalOf` numbers the root's success sentences by position; the spec carries no id. Inserting or
   reordering one renumbers every later `G<n>`, and each entry's `goal:` and each recorded `goal`
   line then silently names a different sentence.
@@ -59,8 +63,10 @@ Executions, program runs and sessions share `.agentics/.state/` across processes
 because POSIX and Windows refuse that rename differently. `withLock` runs `fn` synchronously, so
 an async `fn` loses the lock before it settles: programs use `withLockAsync`. `locks.mjs` grants a
 leaf its slot, counting a `planned` holder as occupying; what two leaves expect only defers them in
-`schedule.mjs`, and `contention.mjs` decides what a merge shares with another folder's leaf and whether a conflict is rebased. `max_parallel` bounds leaf slots across the machine; `max_agents` bounds
-concurrent calls inside one run (`programs/common.mjs`).
+`schedule.mjs`. At a merge nothing waits on another folder's leaf: `contention.mjs` records shared
+paths as `overlap` for the review where the two meet and sends a conflict back as a rebase
+(`rebaseDue`). `max_parallel` bounds leaf slots across the machine; `max_agents` bounds concurrent
+calls inside one run (`programs/common.mjs`).
 
 ## RESOURCE LIFECYCLE
 

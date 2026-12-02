@@ -26,6 +26,9 @@ apply to every `roles/*.md`.
   `planner.md`, `severity-ladder` in `reviewer.md`) and to each other (`comment-policy`).
   `severity-ladder` is a different contract from the skills' `design-severity-ladder`, so don't merge
   them. Grep the id and edit every copy (`test/fast/verbatim-blocks.test.mjs`).
+- A read counts what the ruler opened only through its `Read` calls (`readUnit` in
+  `lib/programs/execute/read.mjs`). A tool added to `ruler.md` that reaches the same files leaves
+  what it opened out of the read's key, so a later landing there never asks for a new read.
 - A producer's or searcher's schema carries no ruling field (`no-self-verdict`). Role text that asks a
   producer to certify its own work asks for a field nothing accepts.
 

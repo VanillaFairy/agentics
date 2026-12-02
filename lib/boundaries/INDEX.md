@@ -4,7 +4,7 @@
 
 The execute program's deterministic steps, called in-process: an execution's preflight, schedule
 and postflight, leaf-open, leaf-close, leaf-review, merge-batch and the suite gate, folder review
-and rule-close, and the autonomous review's spec steps. Each reads the tree and logs from disk and
+and the autonomous review's spec steps. Each reads the tree and logs from disk and
 decides records; none starts an agent or is a CLI.
 
 ## KEY ABSTRACTIONS
@@ -41,12 +41,9 @@ put back where it started.
 - `freshRecords` takes an `item` as standing while an open item of the same node, kind and opener
   exists. A second veto list of chosen details from one folder's planner is therefore dropped until
   the first is closed; its `chosen` message is still sent.
-- A landing reaches a consumer only on the batch that landed it, so merge-batch records its marks
-  before its `batch` line and `replay` records them again: a batch killed between the two loses no
-  mark. `freshRecords` keys a `marked` on its source, ranges, files and contract.
-- An adopted record is marked once: `adoptedUnmarked` returns it until a `marked` carries its
-  `adopted_seq`. A record whose files reach no consumer writes no mark and is looked at again at
-  every launch.
+- Only the batch that landed work finds what it reached (`reachOf` in merge-batch); nothing derives
+  marks from history later. That is why `replay` records a kept record's marks again: a mark lost
+  to a kill is never found.
 - Preflight runs `unaccountedOf` over every composite in scope. Whatever commits onto an
   integration branch must leave a record it reads (a `merged` event's `commits` or `merged_sha`, an
   `outside` event) or a head `accountingHeads` counts, or every later run stops at `outside_work`,

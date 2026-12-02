@@ -296,10 +296,8 @@ round, leaving what git sees as it is. Where folders differ, `test_one` and `set
 `{".": "<command>", "<folder>": "<command>"}`, a file run by its deepest folder's. Leave out one you
 do not know: the run's investigator establishes it.
 
-**The ceiling, once per project.** Where `node "${CLAUDE_PLUGIN_ROOT}/lib/status.mjs" items --repo . --effort <e>`
-prints `ceiling: none on record`, ask in the approval's dialog, with `status.mjs price` beside it:
-"No ceiling; show me the spend in the report" · "Hold the effort at $X" · "Hold one folder's design
-at $X". Record the answer in the user's words (`--none` for the first), then nothing is asked again:
+**A ceiling exists only when the user typed one.** Never propose or ask for one, and confirm nothing.
+When they type a sentence on spend, record it in their exact words; code finds it in their message:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" ceiling --repo . --effort <e> --scope effort|folder --usd <n>|--none --text "<their words>"

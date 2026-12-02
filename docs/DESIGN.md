@@ -1260,16 +1260,21 @@ it changes what is on record (`setMode`); an effort with none reads `overseen (n
 (`modeOf`). The list prints it first. Who settles a decision is the same in both.
 
 **The ceiling** is the one number that may hold work on cost, and it is the user's: a sentence of
-theirs, never a number of the plugin's (L2). The session records it with `boundary.mjs ceiling`
-([Session calls](#session-calls)) as a `ceiling` record, the user's words in `text`: the effort at
+theirs, never a number of the plugin's (L2). It exists only where the user typed one: the run never
+proposes or asks for one, and no dialog confirms it. The session records the sentence they typed with
+`boundary.mjs ceiling` ([Session calls](#session-calls)), which keeps it first as their answer with no
+question (`recordTyped`, read from the transcript, [The user's word](#the-users-word)) and refuses a
+figure the sentence does not hold, then writes a `ceiling` record by the user naming that answer,
+their words in `text`: the effort at
 an amount in dollars or tokens, or one folder's design at an amount in dollars (any folder's, or the
 one `folder` names), or none. A line `ceiling {scope, unit, amount, folder, text}` in
 `.agentics/config.json` says the same for every effort of the project, and an effort's own record
 comes first (`ceilingOf`). It is checked between calls, never inside one: the effort's before each
 tick of an execution, against what every execution and every run started for the effort spent
 (`costOf`); one folder's design before each probe round of its planner. Past it, the run writes a
-`hold` item, "Held on spend: *what*, *spent* of your *amount*. … "Go on" starts it where it stands
-and buys nothing again.", and nothing new starts for what it holds; calls in flight finish, and
+`hold` item, "Held on spend: *what*, *spent* of your *amount*. *n* tasks wait on it … "Go on" starts
+it where it stands and buys nothing again.", *n* counting every task "go on" would release: the unbuilt
+tasks beneath what is held and every unbuilt task elsewhere that waits on them (`heldTasks`). Nothing new starts for what it holds; calls in flight finish, and
 nothing is voided, failed or dropped. A new ceiling releases every open hold (`item_closed`, `by:
 user`) and starts the effort's stopped runs again, so what was held is checked against the new
 number where it stands. With no ceiling on record nothing holds work for what it cost; the report
@@ -4699,7 +4704,7 @@ it belongs to, its state and the head it was sent at, which the loop guard compa
 `item {of, text, choices[], opened_by}` (something put in front of the user that is no stop of a
 node's: `of` is `hold`, `veto`, `look` or `permission`) · `item_closed {item, by, why}` (`item` the
 seq of the record it releases, an `item` or a stop; it moves no clearing) · `ceiling {scope, unit,
-amount, folder, text, by}` (node `''`, the user's sentence on spend; [Items](#items)) · `mode {mode, text, by}`
+amount, folder, text, by: user, answered}` (node `''`, the user's sentence on spend, `answered` the typed answer that keeps it; [Items](#items)) · `mode {mode, text, by}`
 (node `''`, whether the run may count on the user being there; [Items](#items)) · `goal {head_sha,
 lines[{id, form, state, text}]}` (the goal test at a folder's suite gate, [The goal](#the-goal)). A boundary appends an event only while it is not
 already the node's word (`freshRecords` in `lib/boundaries/records.mjs`, [Boundaries](#boundaries)); a
@@ -5295,7 +5300,9 @@ the session's, called as CLIs:
   (--text <t> | --text-file <path>)`, the user's sentence on spend ([Items](#items)): `{ok, ceiling,
   released[], relaunched[]}`, `ceiling` the record's seq, `released` the holds it closed, `relaunched`
   the effort's stopped runs it started again (`relaunchHolding`). Refused: `bad_scope`; `bad_unit`
-  (a folder's design is held in dollars); `bad_amount` (not above zero); `no_sentence`.
+  (a folder's design is held in dollars); `bad_amount` (not above zero); `no_sentence`;
+  `amount_not_said` (the figure is not in the sentence); `not_typed` (no message of the user's holds the
+  sentence).
 
 Neither `retry` nor `note` takes `--execution`: any flag but its own, wherever it stands, refuses
 `bad_arg` naming that flag, and records nothing; any other argument that is not a handle, and a

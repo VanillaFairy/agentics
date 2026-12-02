@@ -921,6 +921,7 @@ test("a folder whose design passed the user's ceiling is held before the next pr
   assert.equal((await w.run()).outcome, 'held')
   assert.equal(holds(w.rig).length, 1)
   assert.match(holds(w.rig)[0].text, /\$50\.00 of your \$10\.00/)
+  assert.match(holds(w.rig)[0].text, /\d+ tasks wait on it; the other folders go on\./)
   assert.equal(parks(w.rig).length, 0, 'a hold is no park: nothing is cleared to lift it')
   assert.equal(under(w.rig, 'probe:').length, 0, 'no probe round runs past the ceiling')
 })

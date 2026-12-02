@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { NEXT_MEANS, itemsOf, modeOf, retriesDue, vetoRows } from '../../lib/items.mjs'
+import { NEXT_MEANS, heldTasks, itemsOf, modeOf, retriesDue, vetoRows } from '../../lib/items.mjs'
 import { clearedAt, deriveStatus, normalizeNode } from '../../lib/tree.mjs'
 
 const leaf = (id) => normalizeNode({ id, kind: 'leaf', title: id, rigor: 'trivial', expects: ['src/' + id + '.mjs'], decisions: ['D1'], seq: 1 })
@@ -84,4 +84,14 @@ test('vetoRows lists, once, the approved rows the user did not answer, an old ro
   assert.match(rows[1].text, /D3 \(chosen by the run\): ours$/)
   const tree = { nodes: new Map(), status: new Map(), events: [{ kind: 'item_closed', item: 3, seq: 10 }] }
   assert.deepEqual(itemsOf(tree, ledger).map((i) => [i.id, i.of]), [[8, 'veto']])
+})
+
+test('heldTasks counts what "go on" would release: the unbuilt tasks beneath, and every task elsewhere waiting on them', () => {
+  const nodes = new Map([
+    ['.', { id: '.', kind: 'composite' }], ['a', { id: 'a', kind: 'composite' }], ['a/x', { id: 'a/x', kind: 'leaf' }],
+    ['a/y', { id: 'a/y', kind: 'leaf' }], ['b', { id: 'b', kind: 'composite', deps: ['a'] }], ['b/z', { id: 'b/z', kind: 'leaf' }],
+    ['c', { id: 'c', kind: 'leaf', deps: ['/b'] }], ['d', { id: 'd', kind: 'leaf' }],
+  ])
+  assert.deepEqual(heldTasks(nodes, new Map([['a/y', { status: 'merged' }]]), 'a'), ['a/x', 'b/z', 'c'])
+  assert.equal(heldTasks(nodes, new Map(), '.').length, 5)
 })

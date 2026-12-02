@@ -140,13 +140,25 @@ describe('the execute program', { concurrency: 4 }, () => {
     assertComplete(res)
   })
 
+  test("a failure on built work goes to the run's next means: retried once by the run, and what rests on it goes on", T, async (t) => {
+    const w = world(t, { spec: specText([leafEntry('a'), leafEntry('b', { after: 'a' })]) })
+    const { rig } = w
+    w.script({ [IMPL('a')]: [said('blocked', 'a is stuck')], [IMPL('b')]: [done()] }, rootReview(1, claim('D1 holds')))
+    const res = await w.run()
+
+    assert.deepEqual(rig.log.entries().filter((e) => e.kind === 'replanned' && e.by === 'run').map((e) => e.node), ['a'])
+    assert.deepEqual(res.escalations, [], 'nobody was asked')
+    assert.equal(statusOf(rig, 'b'), 'merged')
+  })
+
   test('an escalation blocks its dependents, never its siblings, and a park stops only its own leaf', T, async (t) => {
     const w = world(t, { spec: specText([leafEntry('a'), leafEntry('b', { after: 'a' }), leafEntry('c'), leafEntry('d')]) })
     const { rig } = w
-    w.script({ [IMPL('a')]: [said('blocked', 'a is stuck')], [IMPL('c')]: [said('needs_decision', 'which of the two?')], [IMPL('d')]: [done()] })
+    rig.log.append('escalated', { node: 'a', reason: 'brief_too_large', detail: 'a failure the run has no next means for' })
+    w.script({ [IMPL('c')]: [said('needs_decision', 'which of the two?')], [IMPL('d')]: [done()] })
     const res = await w.run()
 
-    assert.deepEqual(res.escalations, [{ id: 'a', reason: 'blocked', said: producerKey('a') }])
+    assert.deepEqual(res.escalations, [{ id: 'a', reason: 'brief_too_large', said: '' }])
     assert.deepEqual(res.blocked, [{ blocked_by: 'a', leaves_n: 1 }])
     assert.equal(dispatchedOf(rig, 'b').length, 0, 'b never dispatched')
     assert.equal(callsOf(w, 'implementer', 'b').length, 0)
@@ -155,10 +167,10 @@ describe('the execute program', { concurrency: 4 }, () => {
     assert.deepEqual(res.parked, [{ id: 'c', return: 'needs_decision', said: producerKey('c') }])
     const lines = res.coverage.unreached
     const at = (line) => lines.indexOf(line)
-    assert.ok(at('a: escalated — blocked') >= 0, JSON.stringify(lines))
+    assert.ok(at('a: escalated — brief_too_large') >= 0, JSON.stringify(lines))
     assert.ok(at('c: parked — needs_decision') >= 0, JSON.stringify(lines))
     assert.ok(at('1 leaf/leaves blocked — a did not land') >= 0, JSON.stringify(lines))
-    assert.ok(at('a: escalated — blocked') < at('c: parked — needs_decision'), 'escalations lead the parks')
+    assert.ok(at('a: escalated — brief_too_large') < at('c: parked — needs_decision'), 'escalations lead the parks')
     assert.ok(at('c: parked — needs_decision') < at('1 leaf/leaves blocked — a did not land'), 'and the parks lead the blocked count')
     assert.ok(lines.findIndex((l) => /^\d+ of 4 leaves not merged/.test(l)) > at('1 leaf/leaves blocked — a did not land'), 'then the leaves not merged')
     assert.equal(res.coverage.complete, false)

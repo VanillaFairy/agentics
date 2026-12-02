@@ -56,7 +56,7 @@ describe('the execute program', { concurrency: 4 }, () => {
   test('a leaf that expects a file a stopped leaf expects runs all the same: an expectation blocks nothing', T, async (t) => {
     const w = world(t, { spec: specText([leafEntry('z', { expects: ['src/z.txt', 'src/b.txt'] }), leafEntry('b')]) })
     const { rig } = w
-    rig.log.append('escalated', { node: 'z', reason: 'blocked', detail: 'stopped before the run' })
+    rig.log.append('escalated', { node: 'z', reason: 'brief_too_large', detail: 'stopped before the run' })
     w.script({ [IMPL('b')]: [done()] })
     const res = await w.run()
 
@@ -229,12 +229,12 @@ describe('the execute program', { concurrency: 4 }, () => {
 
   test('an escalation carried from an earlier run leads the result and keeps it incomplete', T, async (t) => {
     const w = world(t, { leaves: ['a', 'b'] })
-    w.rig.log.append('escalated', { node: 'a', reason: 'blocked', detail: 'from an earlier run' })
+    w.rig.log.append('escalated', { node: 'a', reason: 'brief_too_large', detail: 'from an earlier run' })
     w.script({ [IMPL('b')]: [done()] })
     const res = await w.run()
 
-    assert.deepEqual(res.escalations, [{ id: 'a', reason: 'blocked', said: '' }])
-    assert.equal(res.coverage.unreached[0], 'a: escalated — blocked')
+    assert.deepEqual(res.escalations, [{ id: 'a', reason: 'brief_too_large', said: '' }], 'a failure the run has no next means for is reported as it stands')
+    assert.equal(res.coverage.unreached[0], 'a: escalated — brief_too_large')
     assert.equal(res.coverage.complete, false)
     assert.equal(statusOf(w.rig, 'b'), 'merged')
     assert.equal(callsOf(w, 'implementer', 'a').length, 0)

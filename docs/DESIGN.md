@@ -401,7 +401,7 @@ an answer the user gave reaches a program only as the `answered` ledger line the
 A program's process carries every live call's stream on one event loop. Git that runs once, O(1),
 stays inline, so the work between two awaits stays atomic over worktrees and refs; work whose git
 count grows with its input runs off the main thread: a check in a child the program awaits
-(`lib/measure.mjs`), and a leaf brief's evidence, a probe round's review scope and a survey's
+(`lib/measure.mjs`), and a leaf brief's evidence, a probe round's review scope and its recording (`recordProbe`), and a survey's
 evidence work — its pool read, its re-judges' rulings, each judge's recording and its context file
 (`surveyPool`, `recordRulings`, `recordSurvey`, `surveyContext`) — whose anchor checks and
 searches run git per item, and the planner's compile preview, which reads every spec of its folder, on the one long-lived offload worker (`offload` in `lib/offload.mjs`), a

@@ -7,7 +7,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { integrationDelta, integrationUnits, lastReview, priorRulings } from '../../lib/boundaries/integration.mjs'
+import { integrationDelta, integrationUnits, lastReview, priorRulings, specAnchorOf, specHashOf } from '../../lib/boundaries/integration.mjs'
 import { reviewDelta } from '../../lib/review-delta.mjs'
 
 const at = ({ merges = [3], head = 'h1', specHash = 's1', claims = [] } = {}) => integrationUnits({
@@ -87,4 +87,12 @@ test("a spec edit that cannot be shown leaves no claim's ruling standing; no cha
     assert.deepEqual(run(edit).delta.stand.map((u) => u.unit), ['claim:1'])
   }
   assert.equal(integrationDelta({ ...review, anchors: { spec: 's1' } }, current, () => assert.fail('spec stood: no edit asked')).edit, null)
+})
+
+test("the spec unit's anchor moves with a standing rewrite of the folder's tasks, and a veto takes it back", () => {
+  const r = { kind: 'recomposed', seq: 7, node: 'api', change: { added: ['api/x'] } }
+  assert.deepEqual(specAnchorOf('h1', [r], 'api').anchor, 'h1+7')
+  assert.equal(specAnchorOf('h1', [r], 'cli').anchor, 'h1')
+  assert.equal(specAnchorOf('h1', [r, { kind: 'item_closed', item: 7, why: 'veto it' }], 'api').anchor, 'h1')
+  assert.equal(specHashOf('h1+7'), 'h1')
 })

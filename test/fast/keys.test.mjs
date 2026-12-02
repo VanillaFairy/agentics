@@ -25,6 +25,7 @@ test('a release names its voids when written: a retry from the stop it answers, 
   assert.deepEqual([bare.stop, bare.voids], [0, []], 'a retry with no stop behind it voids nothing')
   assert.deepEqual(releaseRecord({ node: 'a', reason: 'spec_answered', by: 'planner' }).voids, ['step'])
   assert.deepEqual(releaseRecord({ node: 'a', reason: 'decision_changed', by: 'compile' }).voids, Object.keys(RESULTS), 'a revision makes all its work new')
+  for (const reason of ['recomposed', 'vetoed']) assert.deepEqual(releaseRecord({ node: 'a', reason, by: 'recomposition' }).voids, Object.keys(RESULTS), 'a rewrite by the run and its veto are revisions: ' + reason)
   for (const reason of ['answered', 'spec_edited', 'spec_rederived', 'no_such_reason']) {
     const r = releaseRecord({ node: 'a', reason, by: 'compile' })
     assert.deepEqual(r.voids, [], reason)

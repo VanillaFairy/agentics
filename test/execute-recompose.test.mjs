@@ -10,10 +10,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
 import { closeItem } from '../lib/answers.mjs'
+import { leafBrief } from '../lib/brief.mjs'
 import { compileEffort } from '../lib/compile.mjs'
+import { goalLines } from '../lib/goal.mjs'
 import { itemsOf } from '../lib/items.mjs'
 import { append, readLog } from '../lib/ledger.mjs'
 import { planFolder } from '../lib/programs/execute/folder.mjs'
+import { designCitedBy, goalOf, parseSpec } from '../lib/spec.mjs'
+import { snapshotOf } from '../lib/status.mjs'
 import { ROOT_ID, specPath } from '../lib/store.mjs'
 import { readTree } from '../lib/tree.mjs'
 import { executionRig } from './harness/program-rig.mjs'
@@ -25,7 +29,7 @@ const rootSpec = ({ forms = true } = {}) => [
   '## Decisions', '', '| id | decision | why |', '|---|---|---|', '| D1 | `a` returns 1. | rule R1: Callers need it. |', '',
   '## Design', '', 'One function in src/a.mjs.', '',
   '## Plan', '',
-  '- **a** — task · realises: D1' + (forms ? ' · goal: G1' : '') + ' · rigor: tdd · expects: src/a.mjs, test/a.test.mjs',
+  '- **a** — task · realises: D1' + (forms ? ' · goal: G1' : '') + ' · rigor: tdd · expects: src/a.mjs, test/a.test.mjs · cites: Design',
   '  Write a',
   '  - [ ] a returns 1 — check: `node --test test/a.test.mjs`', '',
   '## Open questions', '', '## Evidence', '', 'None yet.', '',
@@ -53,6 +57,7 @@ const answered = (rig, answer) => append(rig.repo, E, 'ledger', { kind: 'answere
 test('a decompose under a folder the user wrote is the run\'s rewrite of its tasks: written as the second writer, listed for veto, the spec untouched', async (t) => {
   const w = world(t)
   const spec = readFileSync(specPath(w.rig.repo, E, ROOT_ID), 'utf8')
+  const cited = designCitedBy(w.rig.repo, E, 'a')
   const out = await w.run()
   assert.equal(out.outcome, 'prepared')
   assert.deepEqual(live(w.rig), ['a-core', 'a-wire'])
@@ -62,10 +67,15 @@ test('a decompose under a folder the user wrote is the run\'s rewrite of its tas
   assert.deepEqual(r.change, { added: ['a-core', 'a-wire'], replaced: [], dropped: ['a'] })
   assert.deepEqual([r.cause.kind, r.cause.names, r.check, r.proof], ['decompose', ['a'], 'the fit of a', 'node --test test/a.test.mjs'])
   assert.deepEqual(ofKind(w.rig, 'planned').filter((e) => e.by === 'recomposition').map((e) => e.node), ['a-core', 'a-wire'])
-  assert.deepEqual(tree(w.rig).nodes.get('a-core').goal, ['G1'])
+  assert.deepEqual(goalLines({ goal: goalOf(parseSpec(spec)), nodes: tree(w.rig).nodes, status: tree(w.rig).status }).map((l) => l.state), ['not yet'])
+  assert.deepEqual(designCitedBy(w.rig.repo, E, 'a-wire'), cited, 'a task the run added reads the Design the entry of its asker cites')
+  assert.ok(leafBrief(w.rig.repo, E, 'a-wire', { role: 'implementer', worktree: w.rig.repo }).text.includes('One function in src/a.mjs.'))
   const items = itemsOf(tree(w.rig), [], []).filter((i) => i.reason === 'recomposed')
   assert.deepEqual(items.map((i) => [i.of, i.id, i.choices]), [['veto', r.seq, ['let it stand', 'veto it']]])
   assert.match(items[0].text, /^Tasks rewritten in \. \(your spec\): 2 added, 0 replaced, 1 dropped, because the fit of a failed with no owner\./)
+  const snap = snapshotOf(w.rig.repo, E)
+  assert.equal(snap.folders.find((f) => f.id === ROOT_ID).recomposed, 1)
+  assert.equal(snap.nodes.find((n) => n.id === 'a-wire').files.spec.recomposed, r.seq, 'a task the run added links the record that wrote it')
 })
 
 test('a later compile of the unchanged spec keeps the run\'s tasks, and a veto restores the user\'s list and parks the folder', async (t) => {

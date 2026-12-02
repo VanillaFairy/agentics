@@ -387,3 +387,9 @@ test('the integration brief hands over the majors its leaves were approved with'
   assert.ok(text.includes('api/parse') && text.includes('M1') && text.includes('nothing ends the stage') && text.includes('it moves away'))
   assert.ok(!integrationBrief(integration()).includes('approved with'))
 })
+
+test('the integration brief names the tasks the run rewrote, so a dropped one is not ruled missing work', () => {
+  const recomposed = [{ change: { added: ['api/x'], replaced: [], dropped: ['api/y'] }, check: 'the fit of api/y' }]
+  assert.ok(integrationBrief(integration({ recomposed })).includes('- added `api/x`; dropped `api/y`, because the fit of api/y failed with no owner'))
+  assert.ok(!integrationBrief(integration()).includes('## Tasks the run rewrote'))
+})

@@ -110,6 +110,10 @@ test('a cleared decision park is a unit of the user\'s own', () => {
   }
 })
 
+test('a task the run rewrote that the approval would write over or retire is a unit of the user\'s own', () => {
+  assert.deepEqual(userBound({ overrides: ['a-core'] }).map((u) => u.unit), ['recomposed:a-core'])
+})
+
 test('a wording edit elsewhere is nobody\'s but the ruler\'s', () => {
   const units = userBound({
     approvedDecisions: [dec('D1', 'a')], decisions: [dec('D1', 'a')],

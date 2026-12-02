@@ -648,7 +648,7 @@ work it was dispatched to do — a producer's edits in its worktree.
 
 **A first read fits what a model can read.** A call that starts a session reads its system prompt
 and its brief before it does anything, and a read that fills its window leaves it no turns to work
-in. So every tier is planned against one window (`MODEL_WINDOW` in `lib/roles.mjs`, 200 000 tokens),
+in. So every tier is planned against one window (`model_window` in [the numbers table](#the-numbers-table), 200 000 tokens),
 of which a first read may take half (`BRIEF_TOKENS`); code checks it in bytes (`BRIEF_BYTES`), at
 2.2 bytes a token, the fewest measured over large briefs (each brief's bytes against the `opened`
 its call recorded), so the estimate errs high. The runner refuses a fresh call whose system-prompt
@@ -1503,6 +1503,18 @@ a line appends it, in the process that ran the action: a boundary recording what
 the runner's stored returns ([Boundaries](#boundaries)), the runner recording a call, a measurement
 journalling what it saw.
 
+### The numbers table
+
+Every number code compares to decide a purchase or an exit — how many agents a load buys, when a
+design's spend asks the user, how long a wait or a lock lasts, the model's window — is a row of
+`lib/numbers.json`: its `value`, its `kind`, the `count` it rests on (`none` until a measurement
+backs it) and a `note` saying what it decides. A row's kind is `user` when a key of the project's
+`.agentics/config.json` overrides it (`design_spend_multiple`, `max_parallel`, `max_agents`), `host`
+when it is a property of the host or the machine (a timeout, a heartbeat, the model's window, bytes
+per token), and `measured` otherwise. Code reads a number only through `num(name)` in
+`lib/numbers.mjs`, which reads the table once at import and throws on a name it lacks; a user's
+config key still overrides where it did, falling back to `num`.
+
 ### Integration branches
 
 Integration is assigned **per composite node, dynamically**. A composite gets its branch and
@@ -1749,7 +1761,7 @@ any fails:
 6. **Decided.** Its brief carries every decision the executor needs.
 7. **Fits one executor.** Brief + expected files + reads fit the executor model's context budget
    with headroom for its turns, computed by script from file sizes, at the bytes a token a first
-   read measured (`BYTES_PER_TOKEN` in `lib/roles.mjs`), and the model's limit. The brief itself
+   read measured (`bytes_per_token` in [the numbers table](#the-numbers-table)), and the model's limit. The brief itself
    is checked again when a round builds it: one past its budget is never sent, and the leaf goes
    to its planner as a `decompose` ([Replanning](#replanning)).
 

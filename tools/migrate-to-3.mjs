@@ -45,6 +45,9 @@ const VOIDS = {
   verify_not_converging: ['loop', 'ruling'],
   replan_not_converging: ['loop', 'step'],
   spec_refused: ['loop', 'step'],
+  compile_refused: ['loop', 'step'],
+  prepare_refused: ['loop', 'step'],
+  planner_wrote_nothing: ['loop', 'step'],
   discriminator_undecidable: ['loop', 'step'],
   git_hung: ['loop'],
 }

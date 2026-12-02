@@ -573,28 +573,22 @@ By the result's `status`:
   `problems` name; `rule_parent_first`, rule the spec `why` names first; `rule_it`, start `rule`
   again; `shrink_brief`, do what `why` ends on, then rule; `nothing`, it is approved as it stands.
 
-### Move on. Gate: the user picks
+### Move on. No question: say what comes next and do it
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/lib/next.mjs" --repo . --effort <e>
 ```
 
-Offer its Next line and alternatives with `AskUserQuestion`: design a sub-effort (the same loop,
-one folder down, starting from `effort.mjs folder`), develop what is approved, or stop. Stopping loses nothing, since everything is
-in the specs. To take an entry out of the plan for now, its kind becomes `deferred`: an edit, so
-the spec goes back through Review.
+A move from one stage to the next is not a question: the approval was the go. Say in one line what
+the Next line names and do it: design the next sub-effort (the same loop, one folder down,
+starting from `effort.mjs folder`) or develop what is approved. The user's interrupt is the check;
+stopping loses nothing, since everything is in the specs. To take an entry out of the plan for now,
+its kind becomes `deferred`: an edit, so the spec goes back through Review.
 
-## Where the build runs — ask, do not assume
-
-When the pick is to develop, ask with `AskUserQuestion`, these two options and no others:
-
-- **New session (Recommended)**: `/agentics:develop <folder>` in a fresh context. Everything this
-  pass produced is on disk, so nothing is lost.
-- **This session**: `Skill({ skill: 'agentics:develop', args: '<folder>' })`.
-
-Recommend by what this pass accumulated: a long grilling, a wide survey or several review rounds
-make a fresh session cheaper; a short pass makes continuing cheaper. Say which, and let the user
-answer. On a new session, give the one line to copy and stop; do not invoke `develop` yourself.
+**Where the build runs** is said, not asked: a long grilling, a wide survey or several review
+rounds make a fresh session cheaper, so give the one line to copy, `/agentics:develop <folder>`,
+and stop; after a short pass, go on here with `Skill({ skill: 'agentics:develop', args: '<folder>' })`.
+Everything this pass produced is on disk, so nothing is lost either way.
 
 Report coverage on the way out: a survey or sweep that did not complete is named, with what rests
 on it.

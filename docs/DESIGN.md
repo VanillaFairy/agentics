@@ -1250,6 +1250,38 @@ user`) and starts the effort's stopped runs again, so what was held is checked a
 number where it stands. With no ceiling on record nothing holds work for what it cost; the report
 shows the spend.
 
+### The price and the cost block
+
+Cost is shown at two moments, composed by code from the records (`lib/status.mjs`), the same
+wherever it is read, informing and asking nothing.
+
+**The price line, at approval** (`status.mjs price`): "If nothing is answered late or tried again:
+about $A dispatched, from n earlier efforts; such figures have been off by up to x times. This
+session about … (n). About N questions of yours (n). Build: … On record more was spent after
+answers, retries and findings than before them; on record a to b tasks were added per 100 planned
+once a folder's build began (added to planned in n). Ceiling: …". Every figure is read from the
+earlier efforts (`earlierEfforts`: each begun before this one), never from this effort's own first
+tasks: `$A` the middle of their design's first passes; "off by" the largest ratio, over those
+efforts, between a price made from the efforts before one and what it then spent (`offBy`); the
+session in tokens, since the driving session's records carry no dollars; the questions their
+`asked` lines; the build, once this effort's folders hold tasks, its tasks times the middle of the
+earlier first-pass dollars per task, so the line is refreshed as each folder compiles; the added
+clause from `addedOf`. A part with no measurement says so in place of its figure.
+
+**The cost block, at the close** (`status.mjs block`): a table of five rows — dispatched first
+passes, dispatched after an event (by event), this session, the user (questions, vetoes offered,
+commits of theirs, relaunches), hours — with this effort, what approval showed (the price as the
+earlier efforts give it now) and the earlier efforts' values, then a line only where it has
+something to say: the folder that cost most after an event, a line higher than every earlier
+effort, the plugin faults. Hours are not measured yet and say so.
+
+A call is a first pass unless a row of `AFTER_EVENTS` holds (`afterEventOf`): a park on its node or
+a folder above it before it (the user's answers), an escalation there (retries), a round past the
+first (findings), or its node first written after its folder's first task merged (added scope). A
+run a session started keeps its own `seq`, so its calls are read as design first passes. A task
+counts as added (`addedOf`) when it was first written after its folder's first task merged, and as
+planned when before; a folder with no task merged counts in neither.
+
 ### Detached runs
 
 A program started with `--detach` runs in a child process that outlives the tool call that started

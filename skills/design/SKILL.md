@@ -540,7 +540,7 @@ node "${CLAUDE_PLUGIN_ROOT}/lib/approval.mjs" state --repo . --effort <e> --fold
 
 **A spec never compiled** (`compiled_hash` empty): ask with `AskUserQuestion`, the state's `token`
 in the question's own text, offering exactly the options `Approve` and `Change it` with nothing
-added to either label. While `state` prints `problems` its token is empty: fix them first, so the
+added to either label; at the root, the price line `lib/status.mjs price` prints rides in it as it stands. While `state` prints `problems` its token is empty: fix them first, so the
 user approves a text that compiles. On `Approve`:
 
 ```bash

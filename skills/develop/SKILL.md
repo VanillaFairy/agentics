@@ -262,7 +262,8 @@ Check it until it prints no problems:
 node "${CLAUDE_PLUGIN_ROOT}/lib/spec.mjs" check --repo . --effort <e> --folder .
 ```
 
-Show the spec to the user in full and ask with `AskUserQuestion`, the `token` that
+Show the spec to the user in full, then the price line `lib/status.mjs price --repo . --effort <e>` prints, as it
+stands, and ask with `AskUserQuestion`, the `token` that
 `node "${CLAUDE_PLUGIN_ROOT}/lib/approval.mjs" state --repo . --effort <e> --folder .` prints in the
 question's own text and exactly the options `Approve` and `Change it`, nothing added to either
 label. A change is an edit and a new ask, with the token `state` prints then. While `state` prints
@@ -295,7 +296,7 @@ round, leaving what git sees as it is. Where folders differ, `test_one` and `set
 do not know: the run's investigator establishes it.
 
 **The ceiling, once per project.** Where `node "${CLAUDE_PLUGIN_ROOT}/lib/status.mjs" items --repo . --effort <e>`
-prints `ceiling: none on record`, ask in the approval's dialog, with `status.mjs cost` beside it:
+prints `ceiling: none on record`, ask in the approval's dialog, with `status.mjs price` beside it:
 "No ceiling; show me the spend in the report" · "Hold the effort at $X" · "Hold one folder's design
 at $X". Record the answer in the user's words (`--none` for the first), then nothing is asked again:
 
@@ -510,8 +511,8 @@ let merge, handed to its folder's review; name each.
 - **Never report success while `coverage.complete` is false.** `coverage.unreached` leads —
   escalated, parked, blocked, not merged, failed channels — then what merged.
 - Verdicts are reported as computed: never softened, recomputed or paraphrased.
-- Cost is `result.cost`, measured, per model in `by_model`. Its `unmeasured` dispatches are
-  unreported, never zero.
+- Cost is the block `lib/status.mjs block --repo . --effort <e>` prints, as it stands, after the state
+  of the work. Its `unmeasured` dispatches are unreported, never zero.
 
 ## Step 5 — Progress
 

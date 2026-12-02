@@ -823,11 +823,14 @@ The runner classifies a call that failed from what the host said (`classifyCall`
 `lib/runner.mjs`): its stderr, its status code, and the result text only of a return the host marked
 an error, never the model's own words. A usage or rate limit, an overloaded or unavailable host
 and a network failure are **host stops**: the dispatch stays in progress, the runner records
-`host_stop {dispatch, cause, until}` (`until` when the host said when), and the program waits and
-then resumes the same session with the `cut_off` message. It asks again a minute past the time the
-host gave, when it gave one that reads as a date, and never sooner than a minute; otherwise after
-one minute, then two, four and so on, doubling up to thirty minutes (`waitFor` in
-`lib/programs/common.mjs`). When it
+`host_stop {dispatch, cause, until, said}` (`until` the reset in the host's words when it named
+one, `said` its message on a usage limit), and the program waits and then resumes the same session
+with the `cut_off` message. The host's limit message is a usage limit whatever status code it
+carries. It names its reset as a clock time in a zone, with a date or without, and `resetAt` in
+`lib/runner.mjs` reads that as the next instant that zone's clock shows it. The program asks again
+a minute past that instant, and never sooner than a minute; when the host named no time, or one
+`resetAt` cannot read, after one minute, then two, four and so on, doubling up to thirty minutes
+(`waitFor` in `lib/programs/common.mjs`). When it
 asks again is a count's decision; nothing about the work is (L2). The status shows what the run
 waits on and since when. A return that fails its schema is
 resumed in its own session with the validation error as the message; a second failure ends the call
@@ -4693,7 +4696,7 @@ observations to `journal.jsonl` and everything else to `state.jsonl`, under the 
 one per run of the execution; `returned {dispatch, session, status, cause, usage, context, opened,
 cost_total, cost_usd, denials[]}` (`usage` the host's own figure for the call, `context` its last
 model turn's and `opened` its first's, `null` when unmeasured), one per call the runner made,
-written when the call ends; `host_stop {dispatch, cause, until}`; `checkout_changed {dispatch,
+written when the call ends; `host_stop {dispatch, cause, until, said?}`; `checkout_changed {dispatch,
 paths[]}`; `thread_renewed {thread, gen, why: too_large | session_missing | context_exceeded |
 prompt_changed | cwd_changed | raised | nothing_pending}`; `step {key,
 value}` or `step {key, value_file, bytes}`; `batch {target, identity, merged[], head_sha, verified, failed_alone[], combination[], conflict}`,
@@ -4738,7 +4741,7 @@ own `seq` ([Programs](#programs)): `run {program, scope, pid}`, one per start or
 prompt, cwd, pid, deny_read[]?, left_out[]?}`; `returned {dispatch, session, status: returned | part | failed | cut_off, cause,
 usage, context, opened, cost_total, cost_usd, denials[]}`, a `cut_off` caused `orphan_ended` or
 `process_gone`; `host_stop {dispatch, cause,
-until}`; `checkout_changed {dispatch, paths[]}`; `thread_renewed {thread, gen, why}`; `tool_used
+until, said?}`; `checkout_changed {dispatch, paths[]}`; `thread_renewed {thread, gen, why}`; `tool_used
 {dispatch, thread, tool, input}`, one per host `WebSearch` call as the call streams; `message
 {thread, from, msg, payload, round}`; `step {key, value}`, a side effect the program journaled; `fault {node, channel, detail}` with `node` empty; and `ended {result: {status: done | failed | launch_failed, file, complete}}`. No
 field of a record is named `kind`: the log's port sets it, so a call's failure or stop class is its

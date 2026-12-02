@@ -651,6 +651,10 @@ test('a stop with a readable until waits until a minute after it', () => {
   }
 })
 
+test('a stop whose until is a clock time waits until a minute after that time', () => {
+  assert.equal(waitFor({ until: '1:10am (Europe/London)', attempt: 3, now: NOW }), 70 * 60000 + 60000)
+})
+
 test('a stop whose until has passed waits a minute', () => {
   for (const until of ['2025-12-31T23:00:00Z', '2025-01-01T00:00:00Z', NOW]) {
     assert.equal(waitFor({ until, attempt: 0, now: NOW }), 60000, until)

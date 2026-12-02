@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { KEPT_HOST_VARIABLES, LEAN_FLAGS, PERMISSION_FLAGS, buildArgs, classifyCall, cleanEnv, dispatchedEntry, parseStream, returnedEntry } from '../../lib/runner.mjs'
+import { KEPT_HOST_VARIABLES, LEAN_FLAGS, PERMISSION_FLAGS, buildArgs, classifyCall, cleanEnv, dispatchedEntry, parseStream, resetAt, returnedEntry } from '../../lib/runner.mjs'
 
 const fixtures = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'runner')
 const SUCCESS = readFileSync(join(fixtures, 'stream-success.jsonl'), 'utf8')
@@ -398,6 +398,46 @@ test('a usage limit stops the call until its reset', () => {
   const got = classifyCall({ code: 1, stderr: 'Claude usage limit reached. Your limit will reset at 5pm\n', parsed: NOTHING() })
   stopped(got, 'usage_limit')
   assert.equal(got.until, '5pm')
+})
+
+const FIVE_HOUR = "You've hit your 5-hour limit · resets 1:10am (Europe/London) · out of usage credits (error type rate_limit, HTTP 429, request id req_1)"
+const BY_MODEL = "You've hit your Fable limit · resets Dec 1, 7pm (Europe/Warsaw). Switch to another model to continue."
+
+test('the host\'s limit message is a usage limit with its reset, though it carries a 429', () => {
+  const p = parseStream(stream(resultLine({ subtype: 'success', is_error: true, api_error_status: 429, result: FIVE_HOUR })))
+  const got = classifyCall({ code: 1, stderr: '', parsed: p })
+  stopped(got, 'usage_limit')
+  assert.equal(got.until, '1:10am (Europe/London)')
+  assert.equal(got.said, FIVE_HOUR)
+  const dated = classifyCall({ code: 1, stderr: BY_MODEL, parsed: NOTHING() })
+  stopped(dated, 'usage_limit')
+  assert.equal(dated.until, 'Dec 1, 7pm (Europe/Warsaw)')
+})
+
+test('a reset is the next instant its zone\'s clock shows that time', () => {
+  const at = (until, now) => resetAt(until, now)
+  assert.equal(at('1:10am (Europe/London)', '2026-11-27T21:51:41Z'), '2026-11-28T01:10:00.000Z', 'past midnight')
+  assert.equal(at('5pm (Europe/London)', '2026-11-27T10:00:00Z'), '2026-11-27T17:00:00.000Z', 'later today')
+  assert.equal(at('5pm (Europe/London)', '2026-11-27T17:01:00Z'), '2026-11-27T17:00:00.000Z', 'a reset just passed is itself')
+  assert.equal(at('5pm (Europe/London)', '2026-11-27T17:30:00Z'), '2026-11-28T17:00:00.000Z', 'one long passed is tomorrow\'s')
+  assert.equal(at('Dec 1, 7pm (UTC)', '2026-12-01T21:00:00Z'), '2026-12-01T19:00:00.000Z', 'a dated reset passed is itself')
+  assert.equal(at('9am (America/New_York)', '2026-11-27T21:51:00Z'), '2026-11-28T14:00:00.000Z', 'a zone behind UTC')
+  assert.equal(at('1:10am (Europe/London)', '2026-07-01T12:00:00Z'), '2026-07-02T00:10:00.000Z', 'summer time')
+  assert.equal(at('12pm (UTC)', '2026-11-27T10:00:00Z'), '2026-11-27T12:00:00.000Z', 'noon')
+  assert.equal(at('12am (UTC)', '2026-11-27T10:00:00Z'), '2026-11-28T00:00:00.000Z', 'midnight')
+  assert.equal(at('Dec 1, 7pm (Europe/Warsaw)', '2026-11-30T09:00:00Z'), '2026-12-01T18:00:00.000Z', 'a date')
+  assert.equal(at('Jan 2, 7pm (UTC)', '2026-12-31T09:00:00Z'), '2027-01-02T19:00:00.000Z', 'a date across the year')
+})
+
+test('a reset with no zone is read on this machine\'s clock', () => {
+  const now = new Date('2026-11-27T10:00:00Z')
+  const want = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 17, 0)
+  if (want <= now) want.setDate(want.getDate() + 1)
+  assert.equal(resetAt('5pm', now.toISOString()), want.toISOString())
+})
+
+test('a reset that cannot be read is no time', () => {
+  for (const until of ['', 'soon', '25pm (UTC)', '5pm (Mars/Phobos)', 'Foo 1, 7pm (UTC)']) assert.equal(resetAt(until, '2026-11-27T10:00:00Z'), '', until)
 })
 
 test('an overloaded host stops the call', () => {

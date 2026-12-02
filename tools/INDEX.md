@@ -16,7 +16,14 @@ each role and skill file. A format change ships its one-shot migration of on-dis
   Dropping a file into `tools/rules/` registers it; there is no list, but `liveness` wants its test.
 - `applies` is the real coverage boundary. `role-frontmatter` and `size-budget` match `roles/*.md`
   one level deep, and `coverage-block` only the top level of `lib/programs/`, not `execute/`. A file
-  a level deeper escapes them.
+  a level deeper escapes them. `numbers-table` judges an ALL_CAPS literal const only in
+  `lib/programs/` and `lib/boundaries/`, so a new threshold elsewhere in `lib/` passes lint
+  unless its author reads it through `num`.
+- `static-counts` applies to `tools/counts.json` alone and reads `lib/` itself, so a change that
+  adds or drops a dispatch site or a kind of stop fails lint on that file, not on the one changed.
+  A site is keyed by file and enclosing function, so renaming the function is a site leaving. Add a
+  leaving site's `left` row before `--write`: it rewrites the lists from source, and a site gone
+  from both lists and `left` raises no finding.
 - Every rule that needs the string and comment blanker carries its own `blankStringsAndComments`,
   because rules stay self-contained. Grep the name and fix every copy.
 - `suite.mjs` learns which tests failed only from the JSON lines `suite-reporter.mjs` appends to the

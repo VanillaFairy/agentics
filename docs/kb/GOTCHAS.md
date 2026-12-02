@@ -10,6 +10,9 @@
   flags a skill passes to `lib/run.mjs <program>`. Grep `lib/<file>.mjs` in `skills/` before
   changing either.
 - `docs/DESIGN.md#data-contracts` names every restated copy of each field list.
+- `docs/DESIGN.md` quotes some `lib/numbers.json` values in prose (the marker's decisions and
+  expects, `STALL_WINDOW`'s). Nothing checks those copies, so a value change greps DESIGN.md for the
+  old figure.
 
 ## Environment
 

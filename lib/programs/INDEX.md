@@ -14,8 +14,6 @@ starts a program, attached or detached; `execute/` holds the execute program's u
 - Sessions are minted, never stored: `sessionOf` over effort, execution, owner node, role, thread
   and generation. Change a dispatch's owner or thread and it starts a new host session instead of
   resuming its old one.
-- `step(ctx, key, fn)` journals a side effect. A run cut off between `fn` and its record calls `fn`
-  again, so `fn` must be safe to repeat.
 - `run.mjs`'s `claim` resumes a stopped run only when the program, its `scopeOf` key and its args
   digest all match. Changing `ARGS` or `scopeOf` makes a stopped run unfindable: the next start is
   a fresh run that re-buys everything.
@@ -23,6 +21,11 @@ starts a program, attached or detached; `execute/` holds the execute program's u
   thread of its own, never the producer's.
 - Only the leaf unit passes `briefParts`, so only a resumed leaf thread is told its brief moved
   (`brief_changed`). Every other resumed thread carries on with the brief it started with.
+- `dispatch`'s `work` names a `<role>/<work>` row of `TIERS` (`lib/tiers.mjs`). `tierOf` throws
+  on a missing row when the call is made, not at load, so a new `work` lands with its row.
+- `offload` (`lib/offload.mjs`) looks its function up on the worker by module path and name as
+  strings, such as `'evidence.mjs', 'recordProbe'`. Renaming or un-exporting one passes import and
+  lint and rejects at run time, faulting the unit: grep `offload(` before renaming in a module it names.
 
 ## CONCURRENCY MODEL
 
@@ -51,6 +54,9 @@ returns its result and writes no result file itself.
 - `reviewUnit` (`execute/integrate.mjs`) names a child's criterion unit `criterion:<leaf>#<n>`, and
   `renderLanding`'s adopted-work section (`lib/render.mjs`) looks rulings up by that name. Rename
   one side and every adopted criterion reads "not ruled" with no error.
+- A folder's review learns its leaves' majors only from the review record each `approved` event
+  names (`review_rounds`, `execution`), read by `majorsUnder` (`execute/integrate.mjs`). A record
+  not written by `leafReview`, or a changed `reviewPath`, hands the folder no majors, with no error.
 
 ## DEPENDENCIES
 

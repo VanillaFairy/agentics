@@ -10,8 +10,12 @@ programs. `lib/programs/` and `lib/boundaries/` orchestrate over these; skills c
 
 - `store.mjs` mints every name: `branchOf`, `worktreeOf`, `dispatchKey`, `sessionOf` and every
   `.agentics/` path. Names are bounded by `nameKey` (a head, `_` and a digest), so they cannot be
-  parsed back into a node id: compute `branchOf` forward. Never build a name by hand. A change to one of these functions orphans what is already on disk and
-  ships a `tools/migrate-*.mjs`.
+  parsed back into a node id: compute `branchOf` forward. Never build a name by hand. A change to
+  one orphans what is on disk and ships a `tools/migrate-*.mjs`.
+- A `TIERS` row name (`tiers.mjs`) is stored state: the project config's `tiers` and an
+  execution's `tiers_named` record name rows by key. `namedRows` refuses a launch whose config names
+  a missing row but takes a `tiers_named` row unchecked, so a renamed row silently stops applying
+  to an open execution. A rename ships a migration.
 - `verify.mjs` observes and `verdict.mjs` decides. Leaf-close calls `closeDecision` live and
   `resume.mjs` calls `measurementOk` on a replayed `verify-observed` line, so a resume cannot reach
   a different verdict. Never inline a pass or fail rule in a caller.
@@ -34,6 +38,9 @@ programs. `lib/programs/` and `lib/boundaries/` orchestrate over these; skills c
 - A `merged` event with a non-empty `by` is an adoption, and nothing else marks one: `adoptedIn`
   (`schedule.mjs`) earns the folder its review, `status.mjs` and `render.mjs` show it adopted, and
   `adoptedUnruled` (preflight) sends it to a drift ruler. A merge agentics makes never carries `by`.
+- `status.mjs`'s `costOf` counts a session-started run under `programs` only when its program's
+  `scopeOf` names the effort (`programRuns`). Only `rule`'s does, so a survey, probe or investigate
+  a skill starts is in no effort's cost.
 
 ## CONCURRENCY MODEL
 
@@ -51,11 +58,11 @@ concurrent calls inside one run (`programs/common.mjs`).
 idempotently. `adopt.mjs` creates a handed-over leaf's branch, which leaf-open attaches through
 `ensureLeaf`: an `ensureLeaf` that re-cut an existing branch would discard hand-started work. Only `boundary.mjs land` touches the user's
 branch; its sweep deletes only branches git sees merged and keeps dirty worktrees. A detached run
-(`run.mjs --detach`) outlives its session; the heartbeat in its `run.json` tells live from stopped.
+(`run.mjs --detach`) outlives its session; its heart file, read by `runState`, tells live from stopped.
 
 ## DEPENDENCIES
 
 - lib/programs, lib/boundaries — the in-process callers of nearly everything here.
-- skills — call the CLIs directly; a flag or printed-shape change edits every skill that names the CLI.
+- skills — call the CLIs directly (see `docs/kb/GOTCHAS.md`).
 - tools — a one-shot migration writes through `store.mjs`, `ledger.mjs` and `integration.mjs`; a
   naming change here is a migration there.

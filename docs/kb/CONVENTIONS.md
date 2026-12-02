@@ -37,7 +37,11 @@ an `ok` key. Read the CLI's own main block before relying on its exit code.
   block; its name in `PROGRAM_NAMES` (`lib/run.mjs`); its prompts in `lib/briefs/`.
 - **Record kind.** Its routing through `EVENT_KINDS` or `JOURNAL_KINDS` in `lib/ledger.mjs`; a
   `stands` case in `freshRecords` (`lib/boundaries/records.mjs`) if a boundary decides it; a writer
-  and a reader, or `test/fast/liveness.test.mjs` fails.
+  and a reader, or `test/fast/liveness.test.mjs` fails. No field named `seq`, `written_at` or
+  `plugin`: the ledger's writer mints all three and overwrites one that arrives. A reader that
+  compares a record whole or re-emits its rest drops them, as `checkpointOf` (`lib/status.mjs`) does.
+- **Number.** A number code compares to decide a purchase or an exit is a row of `lib/numbers.json`
+  read through `num`; outside `lib/programs/` and `lib/boundaries/` no lint asks for it.
 - **Message kind.** A row in `ROUTES` and a template in `TEMPLATES` (`lib/conversation.mjs`), and a
   program or boundary that sends it.
 - **Skill.** `skills/<name>/SKILL.md` and its budget line. It reaches agents only through

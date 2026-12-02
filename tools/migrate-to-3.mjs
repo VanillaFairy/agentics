@@ -29,7 +29,7 @@ import { mainCheckout, withLock } from '../lib/store.mjs'
 
 const VERSION = 3
 
-/** What a retry of each escalation voids, as version 3 has it; a park voids nothing, any other escalation the failed step and its measurement. */
+/** What a retry of each escalation voids, as version 3 has it, any other the failed step and its measurement; a park's retry here voids nothing, since one before version 3 left the read standing answered. */
 const VOIDS = {
   merge_conflict: ['batch', 'loop', 'approval'],
   combination_failure: ['batch', 'approval'],

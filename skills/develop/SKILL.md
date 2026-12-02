@@ -219,8 +219,9 @@ settled request is its own design, and the user approves the spec before anythin
 
 ## Intent
 
-<what the request makes true, in the user's words>. Success criteria: <each item, as the user
-put it>.
+<what the request makes true, in the user's words>. Success criteria:
+
+- <each item, as the user put it> — check: `<command>` (or `— claim`, a judge rules it; or `— look`)
 
 ## Decisions
 
@@ -234,7 +235,7 @@ put it>.
 
 ## Plan
 
-- **<name>** — task · realises: D1 · label: <the work> · rigor: <rigor> · expects: <path>, … · reads: <path>, … · runs: <command>, …
+- **<name>** — task · realises: D1 · goal: G1 · label: <the work> · rigor: <rigor> · expects: <path>, … · reads: <path>, … · runs: <command>, …
   <title: one imperative line>
   <context: self-contained, for an executor who never saw this conversation>
   - [ ] <criterion> — check: `<command>`

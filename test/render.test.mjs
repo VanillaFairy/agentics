@@ -42,7 +42,7 @@ function writeRoot(r, text) {
 const claims = (r, list, head = 'h1', extra = {}) =>
   assert.equal(append(r, 'e1', 'events', { kind: 'claims', node: '.', execution: STAMP, head_sha: head, claims: list, ...extra }).ok, true)
 
-const criteriaLines = (view) => view.split('\n').filter((l) => /^\d+\. /.test(l)).map((l) => l.replace(/^\d+\. /, ''))
+const criteriaLines = (view) => view.split('\n').filter((l) => /^G\d+\. /.test(l)).map((l) => l.replace(/^G\d+\. /, ''))
 const rowOf = (view, text) => view.split('\n').findIndex((l) => l.startsWith('|') && l.includes(text))
 
 // Loss first, as the spec orders the verdicts: what did not hold leads, what could not be decided
@@ -87,6 +87,7 @@ test('no recorded verdicts: the criteria stand alone, with no table', () => {
   const view = renderLanding(r, 'e1')
   assert.deepEqual(criteriaLines(view), CRITERIA)
   assert.equal(view.split('\n').filter((l) => l.startsWith('|')).length, 0)
+  assert.ok(view.includes('not computed: ' + CRITERIA.length + ' of ' + CRITERIA.length + ' sentences have no form'), view)
 })
 
 test('the latest claims event on the root is the one rendered', () => {

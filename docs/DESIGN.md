@@ -1351,6 +1351,7 @@ owns the record, its validation and every node's derived status.
 |---|---|
 | `id` | stable, path-like (`auth/session/refresh-token`); `.` is the effort root; segments are lower-case letters, digits and dashes, so the parent is the id's prefix |
 | `label` | the node's visible name, from its entry's `label`: the work done there, not its parents (the id carries those); absent when none was written, and the viewer then shows the last id segment |
+| `goal` | the root success sentences (`G<n>`) its entry names; absent when none was written, never back-filled ([The goal](#the-goal)) |
 | `title` | imperative; the todo subject |
 | `intent` | what this node makes true, in the user's or the parent design's words |
 | `kind` | `design` (a sub-effort whose spec is not approved or prepared: the frontier), `composite` (a folder whose spec is), `group` (tasks of one folder gathered by concern), `leaf` (a task) |
@@ -1551,6 +1552,37 @@ copies are the record of every text that was ever built.
 
 **Why:** the user reads and approves a document, never JSON. The graph is derived from what they
 approved, so the two cannot disagree about a decision.
+
+A spec rule added later binds only folders first approved under it: `approved` and `prepared` carry
+`rules`, the spec rules (`SPEC_RULES`) in force when they were written, and `rulesOf` holds a folder
+to its first approval's list, or to every rule while it has none. Nothing rewrites a spec approved
+before to meet a rule it was never held to.
+
+### The goal
+
+The root's success sentences are the effort's goal. `goalOf` in `lib/spec.mjs` numbers them from the
+list under the root Intent's "success criteria" line, `G1` onward, so no spec carries an id. Each
+states one of three forms by the words it ends on, asked for in this order: a check code runs
+(`` — check: `<command>` ``), a claim a judge rules (`— claim`), a look by the user (`— look`)
+(`GOAL_FORMS`). While the root is held to `goal_forms`, the spec check refuses a sentence with no
+form, a task or sub-effort that names no sentence under `goal:`, and a plan that leaves a sentence
+it owes with no entry naming it — the root owes every sentence, a folder the sentences its owner
+entry names. In every folder an entry naming a sentence the root does not number is refused. These
+are `checkFolder`'s problems, so approval and compile refuse them before any task opens. Compile
+carries an entry's `goal` onto its node.
+
+At each folder's landing — its suite gate — code computes the goal test (`goalLines` in
+`lib/goal.mjs`) and records it as a `goal` event: a sentence is `not yet` while a node naming it is
+unmerged or outside the folder, `no task` when none names it, `look owed`, `for the root review`,
+and a check sentence whose nodes have all merged under the folder is measured in the gate's own
+measurement, `passed` or `red`. A red line fails no gate and draws no task: only the folder's
+criterion checks fail it. The landing view shows the latest test. A root approved before the rule
+reads "not computed: n of n sentences have no form" until the user gives its sentences their forms;
+that line neither refuses nor passes, and an entry's link to its sentence is never written back
+into a spec approved before.
+
+**Why:** "every planned task passed" is not the goal. A sentence with a form is one code can test,
+and the cover at compile is where missing work is cheapest to find: a table, no call.
 
 ### A changed spec
 
@@ -4609,7 +4641,8 @@ it belongs to, its state and the head it was sent at, which the loop guard compa
 node's: `of` is `hold`, `veto`, `look` or `permission`) · `item_closed {item, by, why}` (`item` the
 seq of the record it releases, an `item` or a stop; it moves no clearing) · `ceiling {scope, unit,
 amount, folder, text, by}` (node `''`, the user's sentence on spend; [Items](#items)) · `mode {mode, text, by}`
-(node `''`, whether the run may count on the user being there; [Items](#items)). A boundary appends an event only while it is not
+(node `''`, whether the run may count on the user being there; [Items](#items)) · `goal {head_sha,
+lines[{id, form, state, text}]}` (the goal test at a folder's suite gate, [The goal](#the-goal)). A boundary appends an event only while it is not
 already the node's word (`freshRecords` in `lib/boundaries/records.mjs`, [Boundaries](#boundaries)); a
 `judged` lands once per node, trigger and `said`, and is read only while it is newer than where its
 node was cleared, so the ruling a retried node is given again at the same head is recorded and read.
@@ -4739,7 +4772,10 @@ root and `<folder id with / as .>.D<n>` below it. Open questions: `- **blocking:
   - [ ] HUMAN: <criterion>
 ```
 
-Kinds: `sub-effort`, `task`, `deferred`, `dropped`. Keys: `realises`, `after` (a name in the same
+The root Intent's "success criteria" list is the goal; each item ends `` — check: `<command>` ``,
+`— claim` or `— look` ([The goal](#the-goal)).
+
+Kinds: `sub-effort`, `task`, `deferred`, `dropped`. Keys: `realises`, `goal` (the root's `G<n>`), `after` (a name in the same
 plan, or `/a/b` from the root folder), `provides` (`<name> (<path>, …) "<part>"`, the part optional), `consumes`, `ground`;
 `author` (`you` or `planner`) and `shared` on a sub-effort; `rigor`, `role`, `expects` (optional), `reads`,
 `runs` (the project commands the work runs beyond its role's and its checks, each named literally
@@ -4800,8 +4836,9 @@ problem `{file, line, problem}`.
   (`renameSubEffort` copies those lines).
 
 `ledger.jsonl` shares the effort's `seq` counter with the node and event logs:
-`approved {folder, hash, decisions[{id, text}], by: user | terminal | ruling | answer, ruled?,
-answers?, renamed_from?}` (`ruled` is the `seq` of the ruling it rests on, which compile reads;
+`approved {folder, hash, decisions[{id, text}], by: user | terminal | ruling | answer, rules[], ruled?,
+answers?, renamed_from?}` (`rules` the spec rules in force when it was written, read on a folder's
+first approval alone, [Specs, approval and compile](#specs-approval-and-compile); `ruled` is the `seq` of the ruling it rests on, which compile reads;
 `answers`, on an approval `by: answer`, the seqs of the `answered` lines it rests on) · `ruled
 {folder, hash, from, basis, rulings[{node, ruling: unaffected | answered | affected, why, question,
 fix, answers?}], standing[], clears[{node, status, why}], answers[], brief, by: ruler}` (`from` is the compiled hash the text was diffed against; a ruling's `node` is a
@@ -4809,7 +4846,7 @@ node id or a unit of the user's, `decision:`, `contract:` or `park:`; `answers` 
 held) · `asked {nodes[]}` (a question opened; its token
 is `answer <effort>#<seq>`) · `answered {asked, nodes[], answers[{question, answer}], by: user |
 terminal, at?}` (`at` the transcript line the batch was read from) · `prepared {folder, hash,
-review, by: planner, renamed_from?}` · `compiled {folder, hash}` · `disposition {folder, finding,
+review, by: planner, rules[], renamed_from?}` · `compiled {folder, hash}` · `disposition {folder, finding,
 outcome: incorporated | discarded, by: user | planner | session}` (`session` never for an ambiguity) · `review_skipped {folder, hash, reason}` ·
 `reviewed {folder, hash, complete, remaining[], ambiguities[], clean[], sections{}}` (one per
 review round; `clean` the sections every unit of which the round ruled with no finding, each once,

@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { append } from '../lib/ledger.mjs'
 import { canonical, fnv1a } from '../lib/plan-digest.mjs'
 import {
   ENTRY_KEYS, ENTRY_KINDS, GRADES, SECTIONS, checkFolder, checkSpec, citedDesign, contractDefinition, declaredPart, designPart, entryId, hashSpec, parseSpec,
@@ -727,4 +728,35 @@ test('a provided contract may declare its part; one the Design does not answer, 
   const ghost = provides('store-paths (lib/store.mjs) "Ghost"')
   refusedAt(problemsOf(ghost), lineOf(ghost, '- **store-layout**'), /store-layout provides store-paths "Ghost", which no ###/)
   refusedAt(parseSpec(provides('store-paths (lib/store.mjs) ""')).problems, lineOf(ROOT, '- **store-layout**'), /not ""/)
+})
+
+// ------------------------------------------------------------------ the goal
+
+const WITH_GOAL = ROOT.replace('Success: starting design never needs an id or a flag.',
+  'Success criteria:\n\n- starting design never needs an id — check: `node --test test/spec.test.mjs`\n- nobody types a flag — look')
+
+test('a root held to the goal rules refuses a sentence with no form, an entry naming none, and a sentence no entry names', () => {
+  const bare = WITH_GOAL.replace(' — look', '')
+  const out = checkFolder(effortOnDisk({ '.': bare }), 'e1', '.')
+  assert.ok(out.problems.some((p) => /success sentence G2 states no form/.test(p.problem)), JSON.stringify(out.problems))
+  assert.ok(out.problems.some((p) => /store-layout names no root success sentence/.test(p.problem)))
+  assert.ok(out.problems.some((p) => /success sentence G1 has no task in this plan/.test(p.problem)))
+  const covered = WITH_GOAL.replace('realises: D1 · provides', 'realises: D1 · goal: G1, G2 · provides').replace('realises: D2, D3 ·', 'realises: D2, D3 · goal: G1 ·')
+    .replace('realises: D3 · after', 'realises: D3 · goal: G2 · after')
+  assert.deepEqual(checkFolder(effortOnDisk({ '.': covered }), 'e1', '.').problems.filter((p) => /success sentence|G[0-9]/.test(p.problem)), [])
+})
+
+test('a folder owes the sentences its owner entry names, and an unknown sentence is refused anywhere', () => {
+  const root = WITH_GOAL.replace('realises: D1 · provides', 'realises: D1 · goal: G1, G2 · provides').replace('realises: D2, D3 ·', 'realises: D2, D3 · goal: G1 ·')
+  const sub = SUB.replace('realises: D1, store-layout.D1 ·', 'realises: D1, store-layout.D1 · goal: G1, G9 ·')
+  const problems = checkFolder(effortOnDisk({ '.': root, 'store-layout': sub }), 'e1', 'store-layout').problems.map((p) => p.problem)
+  assert.ok(problems.some((p) => /paths names G9/.test(p)))
+  assert.ok(problems.some((p) => /success sentence G2 has no task/.test(p)))
+})
+
+test('a root first approved before the goal rules reads its sentences and is refused nothing for their forms', () => {
+  const repo = effortOnDisk({ '.': WITH_GOAL.replace(' — look', '') })
+  assert.ok(append(repo, 'e1', 'ledger', { kind: 'approved', folder: '.', hash: 'x' }).ok)
+  const problems = checkFolder(repo, 'e1', '.').problems.map((p) => p.problem)
+  assert.deepEqual(problems.filter((p) => /success sentence|root success/.test(p)), [], JSON.stringify(problems))
 })

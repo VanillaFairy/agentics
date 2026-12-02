@@ -167,7 +167,8 @@ Headings, in this order. Everything is prose except the Decisions rows, the open
 and the plan entries, which `lib/spec.mjs check` parses:
 
 - `# <title>`
-- `## Intent`: who it is for, the outcome, success criteria, boundaries, what is out of scope; the
+- `## Intent`: who it is for, the outcome, success criteria (at the root, a list under a "Success
+  criteria" line, each item ending `` — check: `<command>` ``, `— claim` or `— look`), boundaries, what is out of scope; the
   ancestor specs named as settled context.
 - `## Decisions`: one row per decision, `| <id> | <the decision, in the user's words> | <their
   why> |`. Ids are unique across the effort: `D<n>` in the root folder; below it, the folder id
@@ -184,7 +185,7 @@ and the plan entries, which `lib/spec.mjs check` parses:
 **Status never goes into a spec**: no ticked box, no "approved", no "done". State is derived.
 
 ```
-- **<name>** — <sub-effort | task | deferred | dropped> · realises: D1, D2 · after: <sibling>, /<path>
+- **<name>** — <sub-effort | task | deferred | dropped> · realises: D1, D2 · goal: G1 · after: <sibling>, /<path>
   · author: you|planner · provides: <contract> (<path>, …) "<part>" · consumes: <contract>
   · rigor: <rigor> · expects: <path>, … · reads: <path>, … · runs: <command>, … · cites: Design | "<part>", …
   · label: <the work in free text, at most 16 characters: World tests, not world-red>

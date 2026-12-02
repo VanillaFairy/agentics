@@ -16,8 +16,11 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
+
 import { suiteGate } from '../lib/boundaries/merge.mjs'
-import { readJson } from '../lib/store.mjs'
+import { readJson, specPath } from '../lib/store.mjs'
 import { commitIn, leaf, root } from './harness/boundary-fixture.mjs'
 import {
   SLOW, SPLIT, BREAK_BIG, inTest, stateOf, eventsOf, journalOf, headOf, stopsOf, kindOf, world, integrationOf,
@@ -207,4 +210,16 @@ test('suite-gate refuses a target that is no composite, and one with no integrat
   assert.equal(uncut.error.kind, 'no_integration')
   assert.deepEqual(uncut.stops, [])
   assert.deepEqual(kindOf(eventsOf(w.r), 'escalated'), [], 'a refusal records nothing')
+})
+
+test('the gate measures a goal sentence whose nodes have all merged; a red one is shown and fails nothing', SLOW, async (t) => {
+  const w = world(inTest(t), [root(), addOne('a', { goal: ['G1'] })])
+  const integ = integrationOf(w)
+  w.xc.log.append('merged', { node: 'a', merged_sha: integ.head })
+  mkdirSync(dirname(specPath(w.r, w.xc.effort, '.')), { recursive: true })
+  writeFileSync(specPath(w.r, w.xc.effort, '.'), '# T\n\n## Intent\n\nSuccess criteria:\n\n- it holds — check: `node -e "process.exit(3)"`\n- nobody does it — look\n')
+  const out = await suiteGate(w.xc, { target: '.' })
+
+  assert.equal(out.passed, true, JSON.stringify(readJson(out.record).failures))
+  assert.deepEqual(kindOf(eventsOf(w.r), 'goal').map((g) => g.lines.map((l) => l.id + ' ' + l.state)), [['G1 red', 'G2 no task']])
 })

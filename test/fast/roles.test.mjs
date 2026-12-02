@@ -14,11 +14,11 @@ import { ROLE_KINDS, ROLE_NAMES, loadRole, parseRole, roleFile } from '../../lib
 const front = (fields) => '---\n' + Object.entries(fields).map(([k, v]) => k + ': ' + v).join('\n') + '\n---\n'
 const IMPLEMENTER = {
   name: 'implementer', kind: 'producer', tools: 'Read, Grep, Glob, Edit, Write, Bash',
-  commands: '<build>, <test>, git add, git commit', schemas: 'producer', model: 'sonnet', effort: 'medium',
+  commands: '<build>, <test>, git add, git commit', schemas: 'producer',
 }
 const BODY = 'You implement one leaf.\n\nReturn your result as the structured output.\n'
 
-test('a role file reads into its name, kind, tools, commands, schemas, tier and prompt', () => {
+test('a role file reads into its name, kind, tools, commands, schemas and prompt', () => {
   const out = parseRole(front(IMPLEMENTER) + BODY, 'implementer')
   assert.equal(out.ok, true)
   assert.equal(out.role.name, 'implementer')
@@ -26,7 +26,6 @@ test('a role file reads into its name, kind, tools, commands, schemas, tier and 
   assert.deepEqual(out.role.tools, ['Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash'])
   assert.deepEqual(out.role.commands, ['<build>', '<test>', 'git add', 'git commit'])
   assert.deepEqual(out.role.schemas, ['producer'])
-  assert.deepEqual(out.role.tier, { model: 'sonnet', effort: 'medium' })
   assert.equal(out.role.prompt, BODY.trim())
 })
 
@@ -52,7 +51,6 @@ test('a name that is not the file name is refused', () => refused(front(IMPLEMEN
 test('an unknown kind is refused', () => refused(front({ ...IMPLEMENTER, kind: 'boss' }) + BODY))
 test('a schema the schema table lacks is refused', () => refused(front({ ...IMPLEMENTER, schemas: 'producer, nothing' }) + BODY))
 test('a role with no tools is refused', () => refused(front({ ...IMPLEMENTER, tools: '' }) + BODY))
-test('a role with no model is refused', () => refused(front({ ...IMPLEMENTER, model: '' }) + BODY))
 test('an empty prompt is refused', () => refused(front(IMPLEMENTER) + '\n'))
 
 test('the role names and kinds are the design table', () => {

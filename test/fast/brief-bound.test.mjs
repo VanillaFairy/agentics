@@ -200,7 +200,7 @@ test('a batch past what one reader takes is split by halves until each part fits
 test('a brief refused before its call is journaled once, naming the thread, the part, its owner and its sizes; nothing starts', async () => {
   const log = memoryLog()
   const started = []
-  const ctx = programContext({ intelligence: 'normal', repo: tmpdir(), run: '20260101-000000-test', dir: tmpdir(), log, runAgent: async (call) => { started.push(call) }, now: () => '2026-01-01T00:00:00.000Z', sleep: async () => {} })
+  const ctx = programContext({ repo: tmpdir(), run: '20260101-000000-test', dir: tmpdir(), log, runAgent: async (call) => { started.push(call) }, now: () => '2026-01-01T00:00:00.000Z', sleep: async () => {} })
   const spec = { role: 'analyst', schema: 'items', thread: 'judge:1', brief: 'Judge it.\n' + 'x'.repeat(PART_BYTES + 1) }
   const out = await dispatch(ctx, spec)
   assert.deepEqual([out.status, out.cause, started.length], ['failed', 'brief_too_large', 0])

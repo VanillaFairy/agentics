@@ -14,7 +14,7 @@ import { producerLoop } from '../lib/boundaries/loop-guard.mjs'
 import { heldOf } from '../lib/boundaries/records.mjs'
 import { renderMessage } from '../lib/conversation.mjs'
 import { readOnlyPermissions } from '../lib/permissions.mjs'
-import { tierFor } from '../lib/roles.mjs'
+import { TIERS } from '../lib/tiers.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import {
   T, YARD, bLeaf, work, world, ofKind, stateOf, faultsOf, startsOf, approvals, stopsOn,
@@ -78,11 +78,11 @@ async function cutOff(run, k) {
 }
 
 describe('the convergence ruling on a leaf\'s loop', { concurrency: 4 }, () => {
-  /** Review 3 ends in a fix, the ruler rules not_converging; run at intelligence low. */
+  /** Review 3 ends in a fix, the ruler rules not_converging. */
   const notConverging = scenario(async (t) => {
     const w = loopWorld(t, 3)
     w.rig.script({ [IMPL]: producerSteps(3), ...reviewSteps(THREE), [RULER(3)]: [ruling('not_converging', 'WHY-ROUNDS-2-AND-3')] })
-    const out = await w.run('b', { intelligence: 'low' })
+    const out = await w.run('b')
     return { w, out }
   })
 
@@ -117,7 +117,7 @@ describe('the convergence ruling on a leaf\'s loop', { concurrency: 4 }, () => {
       assert.ok(!others.includes(call.thread.session), "the ruler's session is no producer's and no reviewer's")
       assert.deepEqual(call.schema, schemaOf('ruler_convergence'))
       assert.deepEqual(call.permissions, readOnlyPermissions(ruler))
-      assert.deepEqual(call.tier, tierFor(ruler, { intelligence: 'low' }))
+      assert.deepEqual(call.tier, TIERS.ruler)
       assert.equal(resolve(call.cwd), resolve(w.rig.worktreeOf('b')))
     })
 

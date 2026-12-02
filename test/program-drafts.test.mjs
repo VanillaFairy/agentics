@@ -11,7 +11,6 @@ import { dirname, join } from 'node:path'
 import { fnv1a } from '../lib/plan-digest.mjs'
 import { programContext } from '../lib/programs/common.mjs'
 import { drafts, scopeOf } from '../lib/programs/drafts.mjs'
-import { loadRole, tierFor } from '../lib/roles.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import { evidenceReturnsDir } from '../lib/store.mjs'
 import { programRig } from './harness/program-rig.mjs'
@@ -26,7 +25,7 @@ const script = (stances, over = {}) => ({
   ...Object.fromEntries(stances.map((s) => ['analyst||draft:' + s, [{ output: draft(s) }]])),
   ...over,
 })
-const argsOf = (over = {}) => ({ question_file: '/elsewhere/q.md', question: QUESTION, stances: ['minimal-change', 'long-horizon'], intelligence: 'normal', ...over })
+const argsOf = (over = {}) => ({ question_file: '/elsewhere/q.md', question: QUESTION, stances: ['minimal-change', 'long-horizon'], ...over })
 const rigOf = (t, s) => {
   const rig = programRig({ files: { 'CLAUDE.md': GUIDE + '\n' }, script: s })
   t.after(() => rig.cleanup())
@@ -66,7 +65,7 @@ test('every stance is dispatched at once', async (t) => {
       open--
     }
   }
-  await drafts(programContext({ intelligence: 'normal', ...rig.ctx, runAgent }), argsOf())
+  await drafts(programContext({ ...rig.ctx, runAgent }), argsOf())
   assert.equal(most, 2)
 })
 
@@ -77,14 +76,6 @@ test("each draft's brief holds the question, its stance and the guidance, and no
     const brief = callsOn(rig, 'draft:' + mine)[0].brief
     assert.ok(brief.includes(QUESTION) && brief.includes(mine) && brief.includes(GUIDE), mine)
     assert.ok(!brief.includes(other), mine)
-  }
-})
-
-test("each draft's tier is the analyst's at the dial", async (t) => {
-  for (const intelligence of ['low', 'normal', 'max']) {
-    const rig = rigOf(t, script(['minimal-change', 'long-horizon']))
-    await drafts(rig.ctx, argsOf({ intelligence }))
-    for (const c of rig.calls) assert.deepEqual(c.tier, tierFor(loadRole('analyst').role, { intelligence }), intelligence)
   }
 })
 
@@ -206,5 +197,5 @@ test("the result's coverage carries the run's resumable", async (t) => {
 test("the scope is the question's digest, whatever stances are asked", () => {
   const args = argsOf()
   assert.deepEqual(scopeOf(args), { question: fnv1a(QUESTION) })
-  assert.deepEqual(scopeOf(argsOf({ stances: ['adopt-dont-build'], intelligence: 'max' })), scopeOf(args))
+  assert.deepEqual(scopeOf(argsOf({ stances: ['adopt-dont-build'] })), scopeOf(args))
 })

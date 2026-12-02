@@ -9,7 +9,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { EFFORTS, MODELS, ROLE_KINDS, ROLE_NAMES } from '../../lib/roles.mjs'
+import { ROLE_KINDS, ROLE_NAMES } from '../../lib/roles.mjs'
 import { SCHEMAS } from '../../lib/schemas.mjs'
 import { lintSource } from '../../tools/lint.mjs'
 import * as rule from '../../tools/rules/role-frontmatter.mjs'
@@ -18,7 +18,7 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url))
 const FILE = 'roles/scout.md'
 const GOOD = [
   '---', 'name: scout', 'kind: searcher', 'tools: Read, Grep, Glob', 'schemas: search',
-  'model: sonnet', 'effort: low', '---', '', 'You find code.',
+  '---', '', 'You find code.',
 ].join('\n')
 
 const lint = (source, path = FILE) => lintSource(source, path, [rule])
@@ -64,14 +64,14 @@ test('a file without a closed frontmatter block is flagged once, at line 0', () 
 })
 
 test('each required key missing is flagged, naming it', () => {
-  for (const key of ['name', 'kind', 'tools', 'schemas', 'model', 'effort']) {
+  for (const key of ['name', 'kind', 'tools', 'schemas']) {
     const found = lint(edit(key + ':', null))
     assert.ok(found.some((f) => f.message.includes('`' + key + '`')), key + ': ' + JSON.stringify(found))
   }
 })
 
 test('each required key left empty is flagged on its line', () => {
-  for (const key of ['name', 'kind', 'tools', 'schemas', 'model', 'effort']) {
+  for (const key of ['name', 'kind', 'tools', 'schemas']) {
     const source = edit(key + ':', key + ':')
     const found = lint(source).filter((f) => f.message.includes('`' + key + '`'))
     assert.deepEqual(found.map((f) => f.line), [lineOf(source, key + ':')], key)
@@ -99,20 +99,16 @@ test('a role file whose name is no role of lib/roles.mjs is flagged', () => {
   assert.match(found[0].message, /boss/)
 })
 
-test('a kind, a model or an effort outside its table is flagged on its line, naming it', () => {
-  for (const [key, bad] of [['kind', 'boss'], ['model', 'gpt-4'], ['effort', 'extreme']]) {
-    const source = edit(key + ':', key + ': ' + bad)
-    const found = lint(source)
-    assert.equal(found.length, 1, key + ': ' + JSON.stringify(found))
-    assert.equal(found[0].line, lineOf(source, key + ':'), key)
-    assert.match(found[0].message, new RegExp(bad), key)
-  }
+test('a kind outside its table is flagged on its line, naming it', () => {
+  const source = edit('kind:', 'kind: boss')
+  const found = lint(source)
+  assert.equal(found.length, 1, JSON.stringify(found))
+  assert.equal(found[0].line, lineOf(source, 'kind:'))
+  assert.match(found[0].message, /boss/)
 })
 
-test('every kind, model and effort of the tables passes', () => {
+test('every kind of the table passes', () => {
   for (const kind of ROLE_KINDS) assert.deepEqual(lint(edit('kind:', 'kind: ' + kind)), [], kind)
-  for (const model of MODELS) assert.deepEqual(lint(edit('model:', 'model: ' + model)), [], model)
-  for (const effort of EFFORTS) assert.deepEqual(lint(edit('effort:', 'effort: ' + effort)), [], effort)
 })
 
 test('a schema lib/schemas.mjs does not export is flagged, naming it', () => {
@@ -125,7 +121,7 @@ test('a schema lib/schemas.mjs does not export is flagged, naming it', () => {
 })
 
 test('commands on a role without Bash are flagged; with Bash they pass', () => {
-  const without = edit('effort:', 'effort: low\ncommands: git log')
+  const without = edit('schemas:', 'schemas: search\ncommands: git log')
   const found = lint(without)
   assert.equal(found.length, 1, JSON.stringify(found))
   assert.equal(found[0].line, lineOf(without, 'commands:'))
@@ -134,8 +130,8 @@ test('commands on a role without Bash are flagged; with Bash they pass', () => {
 })
 
 test('a key the loader does not read is flagged on its line', () => {
-  for (const key of ['schema', 'Tools', 'description']) {
-    const source = edit('effort:', 'effort: low\n' + key + ': x')
+  for (const key of ['schema', 'Tools', 'description', 'model', 'effort']) {
+    const source = edit('schemas:', 'schemas: search\n' + key + ': x')
     const found = lint(source)
     assert.ok(found.some((f) => f.line === lineOf(source, key + ':') && f.message.includes(key)), key + ': ' + JSON.stringify(found))
   }
@@ -143,6 +139,6 @@ test('a key the loader does not read is flagged on its line', () => {
 
 test('a CRLF role file is judged like an LF one, on the same lines', () => {
   assert.deepEqual(lint(GOOD.replace(/\n/g, '\r\n')), [])
-  const source = edit('model:', 'model: nope')
-  assert.deepEqual(lint(source.replace(/\n/g, '\r\n')).map((f) => f.line), [lineOf(source, 'model:')])
+  const source = edit('kind:', 'kind: nope')
+  assert.deepEqual(lint(source.replace(/\n/g, '\r\n')).map((f) => f.line), [lineOf(source, 'kind:')])
 })

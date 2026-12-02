@@ -11,8 +11,7 @@
 //
 // Every claim is read from the records (`executionLog(...).entries()`, `readTree(...).status`), the
 // result and the calls the runner received. Expected values are computed: heads with `git
-// rev-parse`, sessions with `sessionOf`, stamps with `stampNow`, tiers with `producerTier` and
-// `tierFor`. Where the contract leaves a value open (a note's wording beyond its named start, a
+// rev-parse`, sessions with `sessionOf`, stamps with `stampNow`. Where the contract leaves a value open (a note's wording beyond its named start, a
 // park's question beyond what the ruler gave) nothing here pins it. The execution rig and the specs
 // the parts share are in test/harness/execute-program-world.mjs.
 //

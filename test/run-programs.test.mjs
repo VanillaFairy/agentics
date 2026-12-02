@@ -15,10 +15,10 @@ import { fileURLToPath } from 'node:url'
 
 import { readRunLog } from '../lib/ledger.mjs'
 import { fnv1a } from '../lib/plan-digest.mjs'
-import { loadRole, tierFor } from '../lib/roles.mjs'
 import { launch } from '../lib/run.mjs'
 import { ARGS as SURVEY_ARGS } from '../lib/programs/survey.mjs'
 import { posix, readJson, resultPath, revParse, runJsonPath, specPath } from '../lib/store.mjs'
+import { TIERS } from '../lib/tiers.mjs'
 import { closedSearch } from './fast/harness/scout.mjs'
 import { programRig } from './harness/program-rig.mjs'
 import { scriptedRunner } from './fast/harness/scripted-runner.mjs'
@@ -103,8 +103,8 @@ async function assertResultWritten(t, program, flags, opts) {
 
 test('survey: an absent flag takes its default', async (t) => {
   const { repo, meta } = await claimed(t, 'survey', ['--question-file', 'q.md'])
-  assert.deepEqual(pick(meta.args, ['question_file', 'question', 'roots', 'notes', 'prior', 'max_topics', 'intelligence', 'pace', 'ground']), {
-    question_file: resolve(repo, 'q.md'), question: QUESTION, roots: ['.'], notes: '', prior: '', max_topics: 8, intelligence: 'normal',
+  assert.deepEqual(pick(meta.args, ['question_file', 'question', 'roots', 'notes', 'prior', 'max_topics', 'pace', 'ground']), {
+    question_file: resolve(repo, 'q.md'), question: QUESTION, roots: ['.'], notes: '', prior: '', max_topics: 8,
     pace: 'balanced', ground: [],
   })
 })
@@ -112,10 +112,10 @@ test('survey: an absent flag takes its default', async (t) => {
 test('survey: every flag resolves', async (t) => {
   const { meta } = await claimed(t, 'survey', [
     '--question-file', 'q.md', '--roots', 'src,lib', '--notes', 'the notes', '--prior-file', 'prior.md', '--max-topics', '3',
-    '--intelligence', 'max', '--pace', 'fast', '--ground', 'src/a.js,src/b.js',
+    '--pace', 'fast', '--ground', 'src/a.js,src/b.js',
   ])
-  assert.deepEqual(pick(meta.args, ['roots', 'notes', 'prior', 'max_topics', 'intelligence', 'pace', 'ground']), {
-    roots: ['src', 'lib'], notes: 'the notes', prior: 'what the earlier pass found', max_topics: 3, intelligence: 'max', pace: 'fast', ground: ['src/a.js', 'src/b.js'],
+  assert.deepEqual(pick(meta.args, ['roots', 'notes', 'prior', 'max_topics', 'pace', 'ground']), {
+    roots: ['src', 'lib'], notes: 'the notes', prior: 'what the earlier pass found', max_topics: 3, pace: 'fast', ground: ['src/a.js', 'src/b.js'],
   })
 })
 
@@ -137,7 +137,7 @@ test('run.mjs starts a survey from its question file with every default', async 
   assert.deepEqual(out.result.ground, [])
   assert.deepEqual(calls.map((c) => c.thread.key), ['plan'])
   const [plan] = calls
-  assert.deepEqual(plan.tier, tierFor(loadRole('analyst').role, { intelligence: 'normal', base: 'medium' }))
+  assert.deepEqual(plan.tier, TIERS.analyst)
   assert.ok(plan.brief.includes('aim for at most ' + SURVEY_ARGS.max_topics.default + '.'), 'max_topics defaults to its ARGS default')
   assert.ok(plan.brief.includes(GUIDE), "roots default to the repository, whose CLAUDE.md is the guidance")
 })
@@ -197,18 +197,17 @@ test('a probe started by run.mjs probes the file it names, under the guidance of
 
 test('solutions: an absent flag takes its default', async (t) => {
   const { repo, meta } = await claimed(t, 'solutions', ['--capability-file', 'cap.md'])
-  assert.deepEqual(pick(meta.args, ['capability_file', 'capability', 'roots', 'constraints', 'notes', 'max_angles', 'intelligence']), {
-    capability_file: resolve(repo, 'cap.md'), capability: CAPABILITY, roots: ['.'], constraints: '', notes: '', max_angles: 4, intelligence: 'normal',
+  assert.deepEqual(pick(meta.args, ['capability_file', 'capability', 'roots', 'constraints', 'notes', 'max_angles']), {
+    capability_file: resolve(repo, 'cap.md'), capability: CAPABILITY, roots: ['.'], constraints: '', notes: '', max_angles: 4,
   })
 })
 
 test('solutions: every flag resolves', async (t) => {
   const { meta } = await claimed(t, 'solutions', [
     '--capability-file', 'cap.md', '--roots', 'src', '--constraints', 'no new dependency', '--notes', 'the notes', '--max-angles', '2',
-    '--intelligence', 'low',
   ])
-  assert.deepEqual(pick(meta.args, ['roots', 'constraints', 'notes', 'max_angles', 'intelligence']), {
-    roots: ['src'], constraints: 'no new dependency', notes: 'the notes', max_angles: 2, intelligence: 'low',
+  assert.deepEqual(pick(meta.args, ['roots', 'constraints', 'notes', 'max_angles']), {
+    roots: ['src'], constraints: 'no new dependency', notes: 'the notes', max_angles: 2,
   })
 })
 
@@ -225,17 +224,17 @@ test('solutions: an attached run writes its result with coverage, run and cost',
 
 test('investigate: an absent flag takes its default', async (t) => {
   const { repo, meta } = await claimed(t, 'investigate', ['--question-file', 'q.md'])
-  assert.deepEqual(pick(meta.args, ['question_file', 'question', 'roots', 'notes', 'as_tasks', 'intelligence', 'pace']), {
-    question_file: resolve(repo, 'q.md'), question: QUESTION, roots: ['.'], notes: '', as_tasks: false, intelligence: 'normal', pace: 'balanced',
+  assert.deepEqual(pick(meta.args, ['question_file', 'question', 'roots', 'notes', 'as_tasks', 'pace']), {
+    question_file: resolve(repo, 'q.md'), question: QUESTION, roots: ['.'], notes: '', as_tasks: false, pace: 'balanced',
   })
 })
 
 test('investigate: every flag resolves', async (t) => {
   const { meta } = await claimed(t, 'investigate', [
-    '--question-file', 'q.md', '--roots', 'src', '--notes', 'the notes', '--as-tasks', '--intelligence', 'max', '--pace', 'frugal',
+    '--question-file', 'q.md', '--roots', 'src', '--notes', 'the notes', '--as-tasks', '--pace', 'frugal',
   ])
-  assert.deepEqual(pick(meta.args, ['roots', 'notes', 'as_tasks', 'intelligence', 'pace']), {
-    roots: ['src'], notes: 'the notes', as_tasks: true, intelligence: 'max', pace: 'frugal',
+  assert.deepEqual(pick(meta.args, ['roots', 'notes', 'as_tasks', 'pace']), {
+    roots: ['src'], notes: 'the notes', as_tasks: true, pace: 'frugal',
   })
 })
 
@@ -252,17 +251,17 @@ test('investigate: an attached run writes its result with coverage, run and cost
 
 test('drafts: an absent flag takes its default', async (t) => {
   const { repo, meta } = await claimed(t, 'drafts', ['--question-file', 'q.md', '--stances', 'minimal-change'])
-  assert.deepEqual(pick(meta.args, ['question_file', 'question', 'stances', 'intelligence']), {
-    question_file: resolve(repo, 'q.md'), question: QUESTION, stances: ['minimal-change'], intelligence: 'normal',
+  assert.deepEqual(pick(meta.args, ['question_file', 'question', 'stances']), {
+    question_file: resolve(repo, 'q.md'), question: QUESTION, stances: ['minimal-change'],
   })
 })
 
 test('drafts: every flag resolves', async (t) => {
   const { meta } = await claimed(t, 'drafts', [
-    '--question-file', 'q.md', '--stances', 'minimal-change,long-horizon,adopt-dont-build', '--intelligence', 'max',
+    '--question-file', 'q.md', '--stances', 'minimal-change,long-horizon,adopt-dont-build',
   ])
-  assert.deepEqual(pick(meta.args, ['stances', 'intelligence']), {
-    stances: ['minimal-change', 'long-horizon', 'adopt-dont-build'], intelligence: 'max',
+  assert.deepEqual(pick(meta.args, ['stances']), {
+    stances: ['minimal-change', 'long-horizon', 'adopt-dont-build'],
   })
 })
 

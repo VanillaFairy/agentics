@@ -82,7 +82,7 @@ function readyLeaf(rig, id, files) {
 }
 
 const approve = (rig, leaf) => rig.log.append('approved', { node: leaf.id, head_sha: leaf.head_sha, review_rounds: 0, at_integration: true })
-const merge = (rig, folder, ...leaves) => mergeUnit(rig.ctx, rig.xc, { target: folder, children: leaves.map((l) => ({ id: l.id, head_sha: l.head_sha })), intelligence: 'normal' })
+const merge = (rig, folder, ...leaves) => mergeUnit(rig.ctx, rig.xc, { target: folder, children: leaves.map((l) => ({ id: l.id, head_sha: l.head_sha })) })
 /** A ruler's script key: its thread up to the facts digest and the clearing, which `*` stands in for. */
 const rulerKey = (trigger, leaf) => `ruler|${leaf.id.split('/')[0]}|ruler:${trigger}:${nodeKey(leaf.id)}:${leaf.head_sha.slice(0, 8)}:*:c*`
 
@@ -177,12 +177,12 @@ test('resolve of a conflict sends a rebase round: the open leaves the merge in p
   const [rebase] = kinds(rig, 'message').filter((m) => m.msg === 'rebase')
   assert.deepEqual([rebase.node, rebase.thread, rebase.round, rebase.payload.paths], ['x/a', 'producer:x/a', 2, ['src/both.mjs']])
 
-  const opened = await leafOpen(rig.xc, { node: 'x/a', intelligence: 'normal' })
+  const opened = await leafOpen(rig.xc, { node: 'x/a' })
   assert.equal(opened.status, 'opened')
   assert.equal(opened.round, 2)
   assert.ok(readFileSync(join(a.worktree, 'src/both.mjs'), 'utf8').includes('<<<<<<<'), 'the conflict is left in the worktree')
   assert.ok(opened.permissions.allowed.includes('Edit(/src/both.mjs)'), 'the round may write the path it resolves')
-  const again = await leafOpen(rig.xc, { node: 'x/a', intelligence: 'normal' })
+  const again = await leafOpen(rig.xc, { node: 'x/a' })
   assert.equal(again.status, 'opened', 'an open run again takes the merge in progress as its own')
 
   const close = () => leafClose(rig.xc, { node: 'x/a', role: 'implementer', round: 2, thread: 'producer:x/a', dispatch: '', head_before: opened.head_sha, base_sha: opened.base_sha })
@@ -207,12 +207,12 @@ test('a rebase round reopened before it returned keeps a conflicting refresh for
   approve(rig, a)
   rig.script({ [rulerKey('conflict', a)]: [rulings(['integration', 'resolve'])] })
   await merge(rig, 'x', a)
-  const opened = await leafOpen(rig.xc, { node: 'x/a', intelligence: 'normal' })
+  const opened = await leafOpen(rig.xc, { node: 'x/a' })
   assert.equal(opened.round, 2)
   rig.log.append('dispatched', { node: 'x/a', dispatch: dispatchKey({ node: 'x/a', role: 'implementer', thread: 'producer:x/a', round: 2 }), round: 2, thread: 'producer:x/a', role: 'implementer' })
   git(a.worktree, 'merge', '--abort')
 
-  const again = await leafOpen(rig.xc, { node: 'x/a', intelligence: 'normal' })
+  const again = await leafOpen(rig.xc, { node: 'x/a' })
   assert.deepEqual([again.status, again.round], ['opened', 2], JSON.stringify(again.stops || []))
   assert.ok(readFileSync(join(a.worktree, 'src/both.mjs'), 'utf8').includes('<<<<<<<'), 'the reopened round is handed the conflict again')
 })
@@ -226,7 +226,7 @@ test('a round after the rebase round returned is an ordinary round: it is grante
   approve(rig, a)
   rig.script({ [rulerKey('conflict', a)]: [rulings(['integration', 'resolve'])] })
   await merge(rig, 'x', a)
-  const opened = await leafOpen(rig.xc, { node: 'x/a', intelligence: 'normal' })
+  const opened = await leafOpen(rig.xc, { node: 'x/a' })
   assert.ok(opened.permissions.allowed.includes('Edit(/src/both.mjs)'), 'the rebase round may write the path it resolves')
   const dispatch = dispatchKey({ node: 'x/a', role: 'implementer', thread: 'producer:x/a', round: 2 })
   rig.log.append('dispatched', { node: 'x/a', dispatch, round: 2, thread: 'producer:x/a', role: 'implementer' })
@@ -235,7 +235,7 @@ test('a round after the rebase round returned is an ordinary round: it is grante
   git(a.worktree, 'commit', '-q', '--no-edit')
   rig.log.append('returned', { dispatch, session: 's', status: 'returned', cause: '', usage: null, cost_total: null, cost_usd: null, denials: [] })
 
-  const next = await leafOpen(rig.xc, { node: 'x/a', intelligence: 'normal' })
+  const next = await leafOpen(rig.xc, { node: 'x/a' })
   assert.deepEqual([next.status, next.round], ['opened', 3])
   assert.ok(!next.permissions.allowed.includes('Edit(/src/both.mjs)'), JSON.stringify(next.permissions.allowed))
 })
@@ -252,7 +252,7 @@ test("a leaf a resolve sent a rebase opens the rebase round, never resuming what
     'implementer|x/a|producer:x/a': [{ output: { status: 'blocked', text: 'stopping here' } }],
   })
   await merge(rig, 'x', a)
-  const out = await runLeaf(rig.ctx, rig.xc, { id: 'x/a', intelligence: 'normal' })
+  const out = await runLeaf(rig.ctx, rig.xc, { id: 'x/a' })
   const rounds = kinds(rig, 'dispatched').filter((e) => e.node === 'x/a').map((e) => [e.round, e.role])
   assert.deepEqual(rounds.at(-1), [2, 'implementer'], 'round 1 returned unclosed is not closed again; the rebase opens round 2')
   assert.equal(out.outcome, 'stopped')

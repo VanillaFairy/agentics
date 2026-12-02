@@ -27,7 +27,7 @@ import { writePermissions } from '../lib/permissions.mjs'
 import { dispatch, programContext } from '../lib/programs/common.mjs'
 import { runUnits } from '../lib/programs/execute.mjs'
 import { planFolder } from '../lib/programs/execute/folder.mjs'
-import { loadRole, tierFor } from '../lib/roles.mjs'
+import { TIERS } from '../lib/tiers.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import { checkFolder, hashSpec } from '../lib/spec.mjs'
 import { GitHung, dispatchKey, mainCheckout, posix, readConfig, readJson, sessionOf, specPath } from '../lib/store.mjs'
@@ -87,7 +87,7 @@ const putSpec = (rig, text) => {
 const readSpec = (rig) => readFileSync(specFile(rig), 'utf8')
 
 /** A context whose runner writes p's spec as a planner round starts (`writes[round]`) and throws where `trap` says. */
-const playing = (rig, writes, trap) => programContext({ intelligence: 'normal',
+const playing = (rig, writes, trap) => programContext({
   ...rig.ctx,
   runAgent(call) {
     if (trap && trap(call, rig)) throw new Error('the runner was cut off at ' + call.thread.key)
@@ -248,40 +248,24 @@ test("a ratifiable round is prepared naming the probe's review return, else its 
 })
 
 test("the planner writes on planner:<folder> in the session the folder mints, at the planner's tier, writing its spec alone", async (t) => {
-  const role = loadRole('planner').role
-  const tiers = new Set()
-  for (const intelligence of ['low', 'normal', 'max']) {
-    const w = world(t, { steps: clean(), writes: { 1: S1 } })
-    assert.equal((await w.run({ intelligence })).outcome, 'prepared')
-    const [call, ...rest] = plannerCalls(w.rig)
-    assert.equal(rest.length, 0)
-    assert.equal(call.thread.key, 'planner:p')
-    assert.equal(call.node, 'p')
-    assert.equal(call.thread.session, sessionKey(w.rig))
-    assert.deepEqual(call.tier, tierFor(role, { intelligence }), 'the tier under the dial ' + intelligence)
-    tiers.add(JSON.stringify(call.tier))
-    assert.deepEqual(call.schema, schemaOf('planner_write'))
-    assert.equal(call.cwd, w.rig.repo)
-    assert.equal(call.round, 1)
-    const rel = posix(relative(mainCheckout(w.rig.repo), specFile(w.rig)))
-    const fence = writePermissions([rel])
-    const writes = (list) => list.filter((rule) => /^(Edit|Write)\(/.test(rule)).sort()
-    assert.deepEqual(writes(call.permissions.allowed), writes(fence.allowed), 'Edit and Write are the spec\'s alone')
-    assert.ok(writes(call.permissions.allowed).length > 0)
-    assert.ok(call.permissions.allowed.includes('Read'))
-    for (const rule of fence.disallowed) assert.ok(call.permissions.disallowed.includes(rule), rule)
-  }
-  assert.equal(tiers.size, 3, 'the three dials give three tiers')
-})
-
-test("a folder's probe gets its dial", async (t) => {
-  for (const intelligence of ['low', 'max']) {
-    const w = world(t, { steps: clean(), writes: { 1: S1 } })
-    assert.equal((await w.run({ intelligence })).outcome, 'prepared')
-    const gated = w.rig.calls.filter((c) => c.thread.key.includes('probe:p:1/')).filter((c) => ['analyst', 'scout'].includes(c.role.name))
-    assert.ok(gated.some((c) => c.role.name === 'analyst') && gated.some((c) => c.role.name === 'scout'), 'the probe dispatched its prober and its locate scout')
-    for (const c of gated) assert.deepEqual(c.tier, tierFor(loadRole(c.role.name).role, { intelligence }), c.thread.key + ' under the dial ' + intelligence)
-  }
+  const w = world(t, { steps: clean(), writes: { 1: S1 } })
+  assert.equal((await w.run()).outcome, 'prepared')
+  const [call, ...rest] = plannerCalls(w.rig)
+  assert.equal(rest.length, 0)
+  assert.equal(call.thread.key, 'planner:p')
+  assert.equal(call.node, 'p')
+  assert.equal(call.thread.session, sessionKey(w.rig))
+  assert.deepEqual(call.tier, TIERS.planner)
+  assert.deepEqual(call.schema, schemaOf('planner_write'))
+  assert.equal(call.cwd, w.rig.repo)
+  assert.equal(call.round, 1)
+  const rel = posix(relative(mainCheckout(w.rig.repo), specFile(w.rig)))
+  const fence = writePermissions([rel])
+  const writes = (list) => list.filter((rule) => /^(Edit|Write)\(/.test(rule)).sort()
+  assert.deepEqual(writes(call.permissions.allowed), writes(fence.allowed), 'Edit and Write are the spec\'s alone')
+  assert.ok(writes(call.permissions.allowed).length > 0)
+  assert.ok(call.permissions.allowed.includes('Read'))
+  for (const rule of fence.disallowed) assert.ok(call.permissions.disallowed.includes(rule), rule)
 })
 
 test("the first round of a fresh plan is the planner's write brief", async (t) => {

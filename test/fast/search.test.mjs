@@ -37,7 +37,7 @@ function rig(t, script) {
   const tree = { root: dir.split('\\').join('/'), sha: 'test' }
   const make = (s) => {
     const runner = scriptedRunner(s, { log, now: NOW })
-    const ctx = programContext({ intelligence: 'normal', repo: dir, run: RUN, dir, log, runAgent: runner.runAgent, now: NOW, sleep: async () => {}, env: {} })
+    const ctx = programContext({ repo: dir, run: RUN, dir, log, runAgent: runner.runAgent, now: NOW, sleep: async () => {}, env: {} })
     return { ctx, runner }
   }
   const first = make(script)

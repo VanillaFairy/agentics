@@ -47,7 +47,7 @@ export const anchoredUnit = (topic) => ({ unit: topic, ruling: 'anchored', ids: 
 export const judgeOut = ({ items = [], risks = [], units = [] } = {}) => ({ items, risks, units })
 
 export const ARGS = (over = {}) => ({
-  question: Q, roots: ['src'], notes: '', prior: '', max_topics: 8, intelligence: 'normal', pace: 'balanced', ground: [], ...over,
+  question: Q, roots: ['src'], notes: '', prior: '', max_topics: 8, pace: 'balanced', ground: [], ...over,
 })
 
 export const CLAIM = 'CLAIM-loader resolves a path at line 7'

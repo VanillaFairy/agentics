@@ -12,13 +12,13 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fnv1a } from '../lib/plan-digest.mjs'
 import { scopeOf, survey } from '../lib/programs/survey.mjs'
-import { tierFor } from '../lib/roles.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import { treeOf } from '../lib/search/pin.mjs'
+import { TIERS } from '../lib/tiers.mjs'
 import { stalledRecord } from './fast/harness/scout.mjs'
 import {
   Q, FILES, FILE, TOPIC, plan, historyTurn, behaviour, anchoredUnit, judgeOut, ARGS, CLAIM,
-  basicScript, COMMON_TEXT, HQ, DQ, fullScript, rigFor, runSurvey, on, pool, roleOf, cov, topicSearch,
+  basicScript, COMMON_TEXT, HQ, DQ, fullScript, rigFor, runSurvey, on, pool, cov, topicSearch,
 } from './harness/survey-world.mjs'
 
 /** `n` consecutive locations of `path`, as a hit turn takes them. */
@@ -37,7 +37,7 @@ test("the survey's scope is its question, roots and ground", () => {
   const base = ARGS({ ground: ['src/loader'] })
   const scope = scopeOf(base, where)
   assert.equal(scope.question, fnv1a(Q))
-  for (const [key, value] of [['notes', 'other notes'], ['prior', 'other prior'], ['max_topics', 3], ['intelligence', 'max'], ['pace', 'fast']]) {
+  for (const [key, value] of [['notes', 'other notes'], ['prior', 'other prior'], ['max_topics', 3], ['pace', 'fast']]) {
     assert.deepEqual(scopeOf({ ...base, [key]: value }, where), scope, key + ' must not change the scope')
   }
   for (const [key, value] of [['question', 'Another question?'], ['roots', ['lib']], ['ground', ['src/store']]]) {
@@ -58,15 +58,14 @@ test('an empty question returns at once, unreached, with no dispatch', async (t)
   }
 })
 
-test("the plan is the analyst's at the dial, base medium", async (t) => {
-  for (const intelligence of ['low', 'normal', 'max']) {
-    const { rig } = await runSurvey(t, basicScript(), { intelligence })
-    const calls = on(rig, 'plan')
-    assert.equal(calls.length, 1)
-    assert.equal(calls[0].role.name, 'analyst')
-    assert.deepEqual(calls[0].schema, schemaOf('survey_plan'))
-    assert.deepEqual(calls[0].tier, tierFor(roleOf('analyst'), { intelligence, base: 'medium' }), intelligence)
-  }
+test("the plan is the analyst's", async (t) => {
+  const { rig } = await runSurvey(t, basicScript())
+  const calls = on(rig, 'plan')
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].role.name, 'analyst')
+  assert.deepEqual(calls[0].schema, schemaOf('survey_plan'))
+  assert.deepEqual(calls[0].tier, TIERS.analyst)
+
 })
 
 test('the plan brief holds the question, the roots, the notes and max_topics', async (t) => {
@@ -150,19 +149,18 @@ test('a plan with no topics searches nothing and says so', async (t) => {
 
 // --- topic searches ---------------------------------------------------------------------------
 
-test("a topic's search runs as the scout at the dial, its charge holding the question, its find and its subtree", async (t) => {
-  for (const intelligence of ['low', 'normal', 'max']) {
-    const { rig } = await runSurvey(t, fullScript(), { intelligence })
-    for (const key of ['loader', 'store']) {
-      const calls = on(rig, 'scout:' + key)
-      assert.equal(calls.length, 1, key + ': one round, which hit one file')
-      assert.equal(calls[0].role.name, 'scout')
-      assert.deepEqual(calls[0].schema, schemaOf('search'))
-      assert.deepEqual(calls[0].tier, tierFor(roleOf('scout'), { intelligence }), intelligence)
-      const charge = chargeOf(calls[0])
-      for (const part of [Q, TOPIC[key].find, TOPIC[key].subtree]) assert.ok(charge.includes(part), key + ' charge holds ' + part)
-    }
+test("a topic's search runs as the scout, its charge holding the question, its find and its subtree", async (t) => {
+  const { rig } = await runSurvey(t, fullScript())
+  for (const key of ['loader', 'store']) {
+    const calls = on(rig, 'scout:' + key)
+    assert.equal(calls.length, 1, key + ': one round, which hit one file')
+    assert.equal(calls[0].role.name, 'scout')
+    assert.deepEqual(calls[0].schema, schemaOf('search'))
+    assert.deepEqual(calls[0].tier, TIERS.scout)
+    const charge = chargeOf(calls[0])
+    for (const part of [Q, TOPIC[key].find, TOPIC[key].subtree]) assert.ok(charge.includes(part), key + ' charge holds ' + part)
   }
+
 })
 
 test("a topic's scout reads over the roots and lands its hits in the topic's subtree", async (t) => {

@@ -16,11 +16,11 @@ import { fnv1a } from '../lib/plan-digest.mjs'
 import { threadOf } from '../lib/programs/common.mjs'
 import { researchFind } from '../lib/briefs/solutions.mjs'
 import { scopeOf, solutions } from '../lib/programs/solutions.mjs'
-import { loadRole, tierFor } from '../lib/roles.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import { treeOf } from '../lib/search/pin.mjs'
 import { TOOLS_BY_DOMAIN, searchDir } from '../lib/search/server.mjs'
 import { evidenceReturnsDir, posix } from '../lib/store.mjs'
+import { TIERS } from '../lib/tiers.mjs'
 import { closingRound, hitTurn, scoutStep, stalledRecord } from './fast/harness/scout.mjs'
 import { programRig } from './harness/program-rig.mjs'
 
@@ -37,7 +37,6 @@ const FILES = {
   'docs/want.md': CAPABILITY + '\n',
 }
 
-const role = (name) => loadRole(name).role
 
 const frameOut = (over = {}) => ({
   capability_line: 'a pure JavaScript TOML reader',
@@ -93,7 +92,6 @@ const argsFor = (rig, over = {}) => ({
   constraints: '',
   notes: '',
   max_angles: 4,
-  intelligence: 'normal',
   ...over,
 })
 
@@ -144,17 +142,15 @@ test("the frame's brief holds the capability, the roots, the caller's constraint
   for (const text of [CAPABILITY, ...roots, constraints, notes, 'at most ' + MAX + ' independent']) assert.ok(brief.includes(text), 'the frame brief lacks ' + text)
 })
 
-test("each dispatch's tier is its role's at the dial", async (t) => {
-  for (const intelligence of ['low', 'normal', 'max']) {
-    const { rig } = await sweep(t, scriptOf({ assess: DEFAULT_ASSESS }), { args: { intelligence } })
-    const tier = (thread) => callsOn(rig, thread)[0].tier
-    assert.deepEqual(callsOn(rig, 'frame')[0].schema, schemaOf('frame'), intelligence + ' frame schema')
-    assert.deepEqual(callsOn(rig, 'assess')[0].schema, schemaOf('assessment'), intelligence + ' assess schema')
-    assert.deepEqual(tier('frame'), tierFor(role('analyst'), { intelligence, base: 'medium' }), intelligence + ' frame')
-    assert.deepEqual(tier('assess'), tierFor(role('analyst'), { intelligence, base: 'high' }), intelligence + ' assess')
-    assert.deepEqual(tier('research:npm'), tierFor(role('doc-researcher'), { intelligence }), intelligence + ' researcher')
-    assert.deepEqual(tier('repo'), tierFor(role('scout'), { intelligence }), intelligence + ' scan')
-  }
+test("each dispatch's tier is its role's row", async (t) => {
+  const { rig } = await sweep(t, scriptOf({ assess: DEFAULT_ASSESS }))
+  const tier = (thread) => callsOn(rig, thread)[0].tier
+  assert.deepEqual(callsOn(rig, 'frame')[0].schema, schemaOf('frame'), 'frame schema')
+  assert.deepEqual(callsOn(rig, 'assess')[0].schema, schemaOf('assessment'), 'assess schema')
+  assert.deepEqual(tier('frame'), TIERS.analyst, 'frame')
+  assert.deepEqual(tier('assess'), TIERS.analyst, 'assess')
+  assert.deepEqual(tier('research:npm'), TIERS['doc-researcher'], 'researcher')
+  assert.deepEqual(tier('repo'), TIERS.scout, 'scan')
 })
 
 test('a frame that fails stops the sweep with frame failed', async (t) => {
@@ -572,12 +568,12 @@ test('no brief points at a file under the run or the store', async (t) => {
 })
 
 test("the scope is the capability's digest, whatever else is asked", () => {
-  const base = { capability_file: '/x/want.md', capability: CAPABILITY, roots: ['.'], constraints: '', notes: '', max_angles: 4, intelligence: 'normal' }
+  const base = { capability_file: '/x/want.md', capability: CAPABILITY, roots: ['.'], constraints: '', notes: '', max_angles: 4 }
   const at = { repo: '/x', root: '/x' }
   const expected = { capability: fnv1a(CAPABILITY) }
   assert.deepEqual(scopeOf(base, at), expected)
-  assert.deepEqual(scopeOf({ ...base, roots: ['src', 'lib'], constraints: 'small', notes: 'n', max_angles: 9, intelligence: 'max' }, at), expected)
-  assert.deepEqual(scopeOf({ ...base, intelligence: 'low' }, { repo: '/y', root: '/y/wt' }), expected)
+  assert.deepEqual(scopeOf({ ...base, roots: ['src', 'lib'], constraints: 'small', notes: 'n', max_angles: 9 }, at), expected)
+  assert.deepEqual(scopeOf(base, { repo: '/y', root: '/y/wt' }), expected)
   assert.notDeepEqual(scopeOf({ ...base, capability: 'Another capability.' }, at), expected)
 })
 

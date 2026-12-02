@@ -37,7 +37,7 @@ export function setup(t, nodes, envelope = {}) {
   const xc = executionContext({ repo: r, effort: E, execution: STAMP, log: executionLog(r, E, STAMP) })
   mkdirSync(xc.dir, { recursive: true })
   writeFileSync(join(xc.dir, 'execution.json'), JSON.stringify({
-    stamp: STAMP, root: '.', base_branch: 'main', base_sha: git(r, 'rev-parse', 'HEAD'), dial: 'normal', pace: 'balanced',
+    stamp: STAMP, root: '.', base_branch: 'main', base_sha: git(r, 'rev-parse', 'HEAD'), pace: 'balanced',
     commands: COMMANDS, ...envelope,
   }))
   return { r, xc }
@@ -72,11 +72,11 @@ export async function cycle(t, rigor = 'tdd-pair', extra = []) {
     leaf('g', { rigor, role: 'green', deps: ['r'], expects: ['src/r.mjs'] }),
     ...extra,
   ])
-  const red = await leafOpen(xc, { node: 'r', intelligence: 'normal' })
+  const red = await leafOpen(xc, { node: 'r' })
   const redHead = commitIn(red.cwd, { 'test/r.test.mjs': RED }, 'Pin r')
   ran(xc, { node: 'r', round: 1, role: 'test-author', thread: 'producer:r', ret: { status: 'done' } })
   xc.log.append('approved', { node: 'r', head_sha: redHead, review_rounds: 1, at_integration: false })
-  const green = await leafOpen(xc, { node: 'g', intelligence: 'normal' })
+  const green = await leafOpen(xc, { node: 'g' })
   return { r, xc, green, redHead }
 }
 

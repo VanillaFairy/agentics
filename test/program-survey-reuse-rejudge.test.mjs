@@ -13,6 +13,7 @@ import { join } from 'node:path'
 import { survey } from '../lib/programs/survey.mjs'
 import { PART_BYTES } from '../lib/roles.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
+import { TIERS } from '../lib/tiers.mjs'
 import { programRig } from './harness/program-rig.mjs'
 import {
   A, GUIDE, FILES, EDIT, seedItem, seed, editLine, stateOf, LOADER, rule, rulings, script, ARGS, on,
@@ -36,21 +37,20 @@ async function rejudged(t, { topic, steps, planned = [], searched = planned.map(
   return { rig, result, id }
 }
 
-test('a suspect item is re-judged on the cheapest tier whatever the dial, its claim and changed text inline', async (t) => {
-  for (const intelligence of ['low', 'normal', 'max']) {
-    const { rig, id } = await rejudged(t, { topic: 'old', steps: (id) => rulings([rule(id, 'holds')]), over: { intelligence } })
-    const calls = on(rig, 'rejudge:1')
-    assert.equal(calls.length, 1, intelligence)
-    assert.equal(calls[0].role.name, 'analyst')
-    assert.deepEqual(calls[0].schema, schemaOf('rejudge'))
-    assert.deepEqual(calls[0].tier, { model: 'haiku', effort: 'low' }, intelligence)
-    const brief = calls[0].brief
-    assert.ok(brief.includes(id), intelligence + ': the id')
-    assert.ok(brief.includes(SUSPECT), intelligence + ': the claim')
-    assert.match(brief, lineRe('alpha', 11), intelligence + ': the old text')
-    assert.ok(brief.includes(EDIT), intelligence + ': the new text')
-    assert.ok(brief.includes(GUIDE), intelligence + ': the guidance')
-  }
+test('a suspect item is re-judged on its own row, its claim and changed text inline', async (t) => {
+  const { rig, id } = await rejudged(t, { topic: 'old', steps: (id) => rulings([rule(id, 'holds')]) })
+  const calls = on(rig, 'rejudge:1')
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].role.name, 'analyst')
+  assert.deepEqual(calls[0].schema, schemaOf('rejudge'))
+  assert.deepEqual(calls[0].tier, TIERS['analyst/rejudge'])
+  const brief = calls[0].brief
+  assert.ok(brief.includes(id), 'the id')
+  assert.ok(brief.includes(SUSPECT), 'the claim')
+  assert.match(brief, lineRe('alpha', 11), 'the old text')
+  assert.ok(brief.includes(EDIT), 'the new text')
+  assert.ok(brief.includes(GUIDE), 'the guidance')
+
 })
 
 test('suspect items are re-judged twenty to a call', async (t) => {

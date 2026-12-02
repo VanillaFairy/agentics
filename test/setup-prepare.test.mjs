@@ -88,14 +88,14 @@ test('a round opens in a worktree its setup prepared, and a setup that fails sto
   const make = "node -e \"require('fs').mkdirSync('prepared/x', { recursive: true })\""
   const good = setup(t, [leaf('a', { expects: ['src/a.mjs'] })], { commands: { ...COMMANDS, setup: make } })
   writeSessionCommands(good.xc, good.xc.envelope())
-  const a = await leafOpen(good.xc, { node: 'a', intelligence: 'normal' })
+  const a = await leafOpen(good.xc, { node: 'a' })
   assert.equal(a.status, 'opened')
   assert.ok(existsSync(join(a.cwd, 'prepared', 'x')), 'setup ran in the leaf worktree')
   assert.match(a.brief, /Setup has run in your worktree/)
 
   const bad = setup(t, [leaf('b', { expects: ['src/b.mjs'] })], { commands: { ...COMMANDS, setup: 'node -e "process.exit(4)"' } })
   writeSessionCommands(bad.xc, bad.xc.envelope())
-  const b = await leafOpen(bad.xc, { node: 'b', intelligence: 'normal' })
+  const b = await leafOpen(bad.xc, { node: 'b' })
   assert.equal(b.status, 'stopped')
   assert.deepEqual(b.stops.map((s) => [s.id, s.status, s.reason]), [['b', 'escalated', 'setup_failed']])
 })

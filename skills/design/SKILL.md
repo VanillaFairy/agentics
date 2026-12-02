@@ -244,7 +244,7 @@ itself, since the survey gathers and never concludes. Write the question to a fi
 have already read toward it (each file or range and what it says) to another, then start `survey`:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" survey --repo . --detach --question-file <file> --read-file <file> --roots . --ground <path,path> --intelligence <tier>
+node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" survey --repo . --detach --question-file <file> --read-file <file> --roots . --ground <path,path>
 ```
 
 `--read-file` makes it plan only the gaps your reading leaves (omit it if you read nothing); `--ground`,
@@ -255,7 +255,7 @@ write the capability to a file and start the `solutions` program in the same mes
 at once:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" solutions --repo . --detach --capability-file <file> --roots . --constraints "<language, runtime, licence policy>" --intelligence <tier>
+node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" solutions --repo . --detach --capability-file <file> --roots . --constraints "<language, runtime, licence policy>"
 ```
 
 Skip it for wiring or reshaping what exists, and read what the repo already carries first. Watch
@@ -272,19 +272,6 @@ Once the user has confirmed the understanding, record what this folder rests on:
 naming the survey's run and, when it ran, the search's, each as a `--from-run`, with every entry
 of their results' `coverage.unreached` as a `--gap`, then render `evidence.md`. The commands are
 in the effort-store block below.
-
-<!-- agentics:verbatim intelligence-tier -->
-The dial follows the model this session is running, never how important the work feels:
-**Fable → `max`; Opus → `normal`; Sonnet and everything below it → `low`.** When you cannot
-tell what you are running, `normal`.
-
-The judging agents belong at the tier of the session driving them. A session that dials itself
-up because the change looked significant is charging the user for its own self-assessment; a
-Fable session that leaves the dial at `normal` has its work judged less deeply than the session
-the user is paying for, and a Sonnet session that claims `normal` bills the user for Opus
-judgment nobody asked it for. Only the user moves it off that mapping — a bare leading `max`,
-`normal` or `low` token, or `--intelligence=<tier>`.
-<!-- /agentics:verbatim -->
 
 <!-- agentics:verbatim effort-store -->
 **Efforts — one directory for everything a piece of work produces.** An effort is a subtree of
@@ -367,7 +354,7 @@ never sees, does not count, nor does a re-ask that refers to one ("given those u
   solutions run found candidates:
 
   ```bash
-  node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" drafts --repo . --detach --question-file <file> --stances minimal-change,long-horizon,adopt-dont-build --intelligence <tier>
+  node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" drafts --repo . --detach --question-file <file> --stances minimal-change,long-horizon,adopt-dont-build
   ```
 
   Each stance's analyst drafts `{approach, shape, contracts, cites, risks}`, and the program

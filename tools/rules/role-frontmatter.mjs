@@ -4,10 +4,10 @@
 // file when a dispatch loads it; this rule refuses it at commit, so a typo never waits for the
 // first run that needs the role. It reads the frontmatter as the loader does — flat `key: value`
 // lines between a leading `---` and the next — and judges each value against the tables the loader
-// and the tiers use: `ROLE_NAMES`, `ROLE_KINDS`, `MODELS` and `EFFORTS` in lib/roles.mjs, and the
-// schemas lib/schemas.mjs exports.
+// uses: `ROLE_NAMES` and `ROLE_KINDS` in lib/roles.mjs, and the schemas lib/schemas.mjs exports. A
+// role's tier is a row of lib/tiers.mjs, never a key here.
 
-import { EFFORTS, MODELS, ROLE_KINDS, ROLE_NAMES } from '../../lib/roles.mjs'
+import { ROLE_KINDS, ROLE_NAMES } from '../../lib/roles.mjs'
 import { SCHEMAS } from '../../lib/schemas.mjs'
 
 export const id = 'role-frontmatter'
@@ -15,7 +15,7 @@ export const id = 'role-frontmatter'
 export const applies = /^roles\/[^/]+\.md$/
 
 /** The keys the loader reads; `commands` alone may be left out. */
-const KEYS = ['name', 'kind', 'tools', 'commands', 'schemas', 'model', 'effort']
+const KEYS = ['name', 'kind', 'tools', 'commands', 'schemas']
 const REQUIRED = KEYS.filter((k) => k !== 'commands')
 
 const listOf = (value) => value.split(',').map((s) => s.trim()).filter(Boolean)
@@ -60,12 +60,6 @@ export function check(source, filePath) {
   }
   for (const schema of listOf(value('schemas'))) {
     if (!Object.hasOwn(SCHEMAS, schema)) flag('schemas', 'schema `' + schema + '` is not exported by lib/schemas.mjs')
-  }
-  if (value('model') !== '' && !MODELS.includes(value('model'))) {
-    flag('model', 'model `' + value('model') + '` is not one of ' + MODELS.join(', '))
-  }
-  if (value('effort') !== '' && !EFFORTS.includes(value('effort'))) {
-    flag('effort', 'effort `' + value('effort') + '` is not one of ' + EFFORTS.join(', '))
   }
   if (listOf(value('commands')).length > 0 && !listOf(value('tools')).includes('Bash')) {
     flag('commands', 'commands without Bash among the tools: a role runs a command only through Bash')

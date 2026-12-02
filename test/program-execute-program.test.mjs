@@ -17,8 +17,7 @@
 //
 // Every claim is read from the records (`executionLog(...).entries()`, `readTree(...).status`), the
 // result and the calls the runner received. Expected values are computed: heads with `git
-// rev-parse`, sessions with `sessionOf`, stamps with `stampNow`, tiers with `producerTier` and
-// `tierFor`. Where the contract leaves a value open (a note's wording beyond its named start, a
+// rev-parse`, sessions with `sessionOf`, stamps with `stampNow`. Where the contract leaves a value open (a note's wording beyond its named start, a
 // park's question beyond what the ruler gave) nothing here pins it. The execution rig and the specs
 // the parts share are in test/harness/execute-program-world.mjs.
 //
@@ -53,7 +52,7 @@ function openExecution(rig, stamp, root) {
   const dir = executionDir(rig.repo, E, stamp)
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, 'execution.json'), JSON.stringify({
-    stamp, root, base_branch: 'main', base_sha: rig.base_sha, dial: 'normal', pace: 'balanced', commands: null,
+    stamp, root, base_branch: 'main', base_sha: rig.base_sha, pace: 'balanced', commands: null,
   }))
   return executionRunId(E, stamp)
 }
@@ -65,14 +64,11 @@ describe('the execute program', { concurrency: 4 }, () => {
 
   test('execute is a program lib/run.mjs starts, with its arguments, scope and home', T, () => {
     assert.ok(PROGRAM_NAMES.includes('execute'))
-    assert.deepEqual(Object.keys(ARGS), ['effort', 'folder', 'intelligence', 'pace', 'plan_only', 'pause', 'budget', 'confirmed', 'base_ref', 'commands_file'])
+    assert.deepEqual(Object.keys(ARGS), ['effort', 'folder', 'pace', 'plan_only', 'pause', 'budget', 'confirmed', 'base_ref', 'commands_file'])
     assert.equal(ARGS.effort.kind, 'effort')
     assert.equal(ARGS.effort.required, true)
     assert.equal(ARGS.folder.kind, 'folder')
     assert.equal(ARGS.folder.default, '.')
-    assert.equal(ARGS.intelligence.kind, 'enum')
-    assert.deepEqual([...ARGS.intelligence.values].sort(), ['low', 'max', 'normal'])
-    assert.equal(ARGS.intelligence.default, 'normal')
     assert.equal(ARGS.pace.kind, 'enum')
     assert.deepEqual([...ARGS.pace.values].sort(), ['balanced', 'fast', 'frugal'])
     assert.equal(ARGS.pace.default, 'balanced')
@@ -85,7 +81,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     for (const [key, a] of Object.entries(ARGS)) if (key !== 'effort') assert.notEqual(a.required, true, key + ' is optional')
 
     assert.deepEqual(scopeOf({ ...ARGS0 }), { effort: E, folder: '.' })
-    const flagged = { ...ARGS0, effort: 'other', folder: 'c', intelligence: 'max', pace: 'fast', plan_only: true, pause: true, budget: 9, confirmed: 3, base_ref: 'dev', commands_file: '/x' }
+    const flagged = { ...ARGS0, effort: 'other', folder: 'c', pace: 'fast', plan_only: true, pause: true, budget: 9, confirmed: 3, base_ref: 'dev', commands_file: '/x' }
     assert.deepEqual(scopeOf(flagged), { effort: 'other', folder: 'c' }, 'the scope is the effort and the folder, whatever the flags')
     assert.equal(typeof homeOf, 'function')
     assert.equal(typeof execute, 'function')
@@ -154,7 +150,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     const cases = [
       [['--effort', 'nope'], 'unknown_effort'],
       [['--effort', E, '--folder', 'nope'], 'unknown_folder'],
-      [['--effort', E, '--intelligence', 'wild'], 'bad_arg'],
+      [['--effort', E, '--intelligence', 'normal'], 'bad_arg'],
       [['--effort', E, '--pace', 'slow'], 'bad_arg'],
       [['--effort', E, '--confirmed', 'x'], 'bad_arg'],
       [['--effort', E, '--budget', '-1'], 'bad_arg'],

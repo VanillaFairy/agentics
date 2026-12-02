@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-import { EFFORTS, MODELS } from '../lib/roles.mjs'
+import { EFFORTS, MODELS } from '../lib/tiers.mjs'
 import { checkFolder } from '../lib/spec.mjs'
 import { specPath } from '../lib/store.mjs'
 

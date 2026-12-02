@@ -24,26 +24,7 @@ skill starts it and reads its result.
 
 ## Step 1 — Read the invocation
 
-Parse three things from what the user typed:
-
-**Intelligence.** `low`, `normal` or `max` — the judging tier: Sonnet, Opus, or Opus one effort
-step deeper.
-
-<!-- agentics:verbatim intelligence-tier -->
-The dial follows the model this session is running, never how important the work feels:
-**Fable → `max`; Opus → `normal`; Sonnet and everything below it → `low`.** When you cannot
-tell what you are running, `normal`.
-
-The judging agents belong at the tier of the session driving them. A session that dials itself
-up because the change looked significant is charging the user for its own self-assessment; a
-Fable session that leaves the dial at `normal` has its work judged less deeply than the session
-the user is paying for, and a Sonnet session that claims `normal` bills the user for Opus
-judgment nobody asked it for. Only the user moves it off that mapping — a bare leading `max`,
-`normal` or `low` token, or `--intelligence=<tier>`.
-<!-- /agentics:verbatim -->
-
-An override arrives either way round: `/investigate max how does X work` or
-`/investigate --intelligence=low ...`. Strip the token from the question text.
+Parse two things from what the user typed:
 
 **Mode.** Task list or report:
 
@@ -76,11 +57,11 @@ never sees, does not count, nor does a re-ask that refers to one ("given those u
 
 ## Step 2 — Run it
 
-Write the question, stripped of the dial token, to a file outside the repository with the Write
+Write the question to a file outside the repository with the Write
 tool, and start the program detached from the repository root:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" investigate --repo . --detach --question-file <file> --roots <roots> [--notes "<notes>"] [--as-tasks] [--pace fast] --intelligence <tier>
+node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" investigate --repo . --detach --question-file <file> --roots <roots> [--notes "<notes>"] [--as-tasks] [--pace fast]
 ```
 
 It prints `{ok, run, pid, log, result_file}` at once. Keep `run` and follow it with the Monitor

@@ -17,6 +17,7 @@ import { carriedFindings, changedParts, liveItems, recordProbe, reviewScope, sec
 import { append, readLog } from '../lib/ledger.mjs'
 import { keepRulings, locateMaterial, probe } from '../lib/programs/probe.mjs'
 import { evidenceReturnsDir, evidenceSnapshotsDir } from '../lib/store.mjs'
+import { TIERS } from '../lib/tiers.mjs'
 import { closedSearch, closingRound, hitTurn } from './fast/harness/scout.mjs'
 import { programRig } from './harness/program-rig.mjs'
 
@@ -353,7 +354,6 @@ const KEPT_HITS = [
   { path: 'src/limiter.js', line: 1, note: 'KEPT_GROUND_NOTE', label: 'ground' },
 ]
 const relocated = (unlocated) => [{ output: { unlocated, notes: '' } }]
-const RELOCATE_TIER = { model: 'haiku', effort: 'low' }
 
 /** DOC probed in full by the program itself, which keeps its ground, then EDITED written on disk. */
 async function keptThenEdited(t) {
@@ -381,7 +381,7 @@ async function keptRound(t, relocate, locate = {}) {
 test('a narrowed round over kept ground that names nothing new searches nothing and derives no axes', async (t) => {
   const { run, since, units, result } = await keptRound(t, relocated([]))
   assert.deepEqual(run.calls.map((c) => c.thread.key), ['relocate', 'prober:1'])
-  assert.deepEqual(run.calls[0].tier, RELOCATE_TIER)
+  assert.deepEqual(run.calls[0].tier, TIERS['analyst/relocate'])
   assert.ok(run.calls[0].brief.includes('KEPT_GROUND_NOTE'), 'the judge reads the kept places')
   assert.ok(run.calls[0].brief.includes('the refill clock may drift under load'), 'the judge reads the changed lines')
   assert.deepEqual(result.axes.map((a) => a.key), KEYS, 'the kept axes stand beside the standing four')

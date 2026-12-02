@@ -4,8 +4,6 @@ kind: producer
 tools: Read, Grep, Glob, Bash
 commands: *
 schemas: investigator
-model: sonnet
-effort: medium
 ---
 You establish commands. Choosing a build or test command is judgment; running one is not. You
 do the judgment once per execution, and every later check runs your commands by script.

@@ -126,7 +126,7 @@ test('preflight refuses a base_ref that names no commit, no_base, writing no env
 test('the first preflight writes the envelope from its arguments and the commands file', async (t) => {
   const r = world(t, NO_GAPS)
   const xc = ctxOf(r)
-  const out = await preflight(xc, { folder: '.', dial: 'high', pace: 'fast', commands_file: commandsFile(t) })
+  const out = await preflight(xc, { folder: '.', pace: 'fast', commands_file: commandsFile(t) })
   assert.equal(out.ok, true)
   assert.equal(out.checkpoint, null)
   const env = envelopeOf(r)
@@ -134,7 +134,6 @@ test('the first preflight writes the envelope from its arguments and the command
   assert.equal(env.root, '.')
   assert.equal(env.base_branch, git(r, 'rev-parse', '--abbrev-ref', 'HEAD'))
   assert.equal(env.base_sha, head(r))
-  assert.equal(env.dial, 'high')
   assert.equal(env.pace, 'fast')
   assert.deepEqual(env.commands, COMMANDS)
   assert.deepEqual(xc.envelope(), env, 'the context reads back what was written')
@@ -155,13 +154,13 @@ test('base_ref names the base branch and its head', async (t) => {
 test('a later preflight adopts the envelope as written, whatever it is given', async (t) => {
   const r = world(t, NO_GAPS)
   const first = commandsFile(t, COMMANDS, 'first.json')
-  assert.equal((await preflight(ctxOf(r), { folder: '.', dial: 'high', pace: 'fast', commands_file: first })).ok, true)
+  assert.equal((await preflight(ctxOf(r), { folder: '.', pace: 'fast', commands_file: first })).ok, true)
   const written = readFileSync(envPath(r), 'utf8')
 
   git(r, 'branch', 'other')
   commitIn(r, { 'docs/notes.md': 'the base moved\n' }, 'Move the base')
   const xc = ctxOf(r)
-  const out = await preflight(xc, { folder: '.', dial: 'low', pace: 'frugal', base_ref: 'other', commands_file: commandsFile(t, { suite: 'other-suite' }, 'second.json') })
+  const out = await preflight(xc, { folder: '.', pace: 'frugal', base_ref: 'other', commands_file: commandsFile(t, { suite: 'other-suite' }, 'second.json') })
   assert.equal(out.ok, true)
   assert.equal(readFileSync(envPath(r), 'utf8'), written, 'execution.json is byte for byte as it was')
   assert.deepEqual(xc.envelope().commands, COMMANDS, "the first file's commands, not the second's")

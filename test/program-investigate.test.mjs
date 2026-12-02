@@ -14,8 +14,8 @@ import { readContext, writeContext } from '../lib/citations.mjs'
 import { liveItems, recordItems, recordJudgement } from '../lib/evidence.mjs'
 import { fnv1a } from '../lib/plan-digest.mjs'
 import { investigate, scopeOf } from '../lib/programs/investigate.mjs'
-import { loadRole, tierFor } from '../lib/roles.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
+import { TIERS } from '../lib/tiers.mjs'
 import { closingRound, hitTurn, scoutStep } from './fast/harness/scout.mjs'
 import { programRig } from './harness/program-rig.mjs'
 
@@ -29,7 +29,7 @@ const topic = (key) => ({ key, find: 'Find ' + key + '.', subtree: 'src' })
 const claim = (key, path, line, text) => ({ topic: key, kind: 'behaviour', claim: text, spans: [{ path, start: line, end: line }], queries: [], sources: [], rests_on: [] })
 const judged = (items, risks = []) => ({ items, risks, units: [...new Set(items.map((i) => i.topic))].map((k) => ({ unit: k, ruling: 'anchored', ids: [], why: '' })) })
 const task = (n) => ({ ref: 't' + n, subject: 'Do step ' + n, description: 'src/a.js:' + n + ' needs step ' + n, activeForm: 'Doing step ' + n, blocked_by: n > 1 ? ['t' + (n - 1)] : [] })
-const argsOf = (over = {}) => ({ question: QUESTION, roots: ['.'], notes: '', as_tasks: false, intelligence: 'normal', pace: 'balanced', ...over })
+const argsOf = (over = {}) => ({ question: QUESTION, roots: ['.'], notes: '', as_tasks: false, pace: 'balanced', ...over })
 
 /** The scout script of topic `key`, its search finding `hits` (`[path, line, note]`). */
 const answeredBy = (key, hits) => ({ ['scout||scout:' + key]: [hitTurn(hits.map(([path, line, note]) => ({ path, line, note }))), closingRound()] })
@@ -51,7 +51,6 @@ function rig(t, s) {
   return r
 }
 const on = (r, thread) => r.calls.filter((c) => c.thread.key === thread)
-const analyst = () => loadRole('analyst').role
 
 test('an empty question is a report of nothing, with no dispatch', async (t) => {
   for (const question of ['', '  ']) {
@@ -77,7 +76,7 @@ test('the survey runs inside this run, on its log', async (t) => {
   assert.deepEqual(dispatched, ['plan', 'scout:loader', 'judge:1', 'synthesis'])
 })
 
-test('the survey is asked the question, with the roots, notes, intelligence and pace', async (t) => {
+test('the survey is asked the question, with the roots, notes and pace', async (t) => {
   const s = script(REPORT, {
     'analyst||plan': [{ output: plan([topic('loader'), topic('cache')]) }],
     ...answeredBy('cache', [['src/b.js', 2, 'x']]),
@@ -85,23 +84,20 @@ test('the survey is asked the question, with the roots, notes, intelligence and 
     'analyst||judge:2': [{ output: judged([claim('cache', 'src/b.js', 2, 'cache claim')]) }],
   })
   const r = rig(t, s)
-  await investigate(r.ctx, argsOf({ roots: ['pkg-one'], notes: 'The cache was added last year.', intelligence: 'max', pace: 'fast' }))
+  await investigate(r.ctx, argsOf({ roots: ['pkg-one'], notes: 'The cache was added last year.', pace: 'fast' }))
   const [p] = on(r, 'plan')
   for (const part of [QUESTION, 'pkg-one', 'The cache was added last year.']) assert.ok(p.brief.includes(part), part)
-  assert.deepEqual(p.tier, tierFor(analyst(), { intelligence: 'max', base: 'medium' }))
   assert.deepEqual([on(r, 'judge:1').length, on(r, 'judge:2').length], [1, 1], 'pace fast reached the survey')
 })
 
-test("the synthesis is the analyst's at the dial, base high, its schema the mode's", async (t) => {
-  for (const intelligence of ['low', 'normal', 'max']) {
-    for (const asTasks of [false, true]) {
-      const r = rig(t, script(asTasks ? [{ output: { summary: 's', gaps: [], tasks: [task(1)] } }] : REPORT))
-      await investigate(r.ctx, argsOf({ intelligence, as_tasks: asTasks }))
-      const [call] = on(r, 'synthesis')
-      assert.equal(call.role.name, 'analyst')
-      assert.deepEqual(call.schema, schemaOf(asTasks ? 'investigate_tasks' : 'investigate_report'))
-      assert.deepEqual(call.tier, tierFor(analyst(), { intelligence, base: 'high' }), intelligence)
-    }
+test("the synthesis is the analyst's, its schema the mode's", async (t) => {
+  for (const asTasks of [false, true]) {
+    const r = rig(t, script(asTasks ? [{ output: { summary: 's', gaps: [], tasks: [task(1)] } }] : REPORT))
+    await investigate(r.ctx, argsOf({ as_tasks: asTasks }))
+    const [call] = on(r, 'synthesis')
+    assert.equal(call.role.name, 'analyst')
+    assert.deepEqual(call.schema, schemaOf(asTasks ? 'investigate_tasks' : 'investigate_report'))
+    assert.deepEqual(call.tier, TIERS.analyst)
   }
 })
 

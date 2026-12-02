@@ -83,25 +83,8 @@ chose (a delay, a weight, a count) is written `default <value>`, and a default i
 
 ## Arguments
 
-`[max|normal|low] [--intelligence=<tier>] [--plan-only] [--pause] [--budget <tokens>]
+`[--plan-only] [--pause] [--budget <tokens>]
 [--pace frugal|balanced|fast] [--base <branch>] <a folder, or the request, in plain words>`
-
-<!-- agentics:verbatim intelligence-tier -->
-The dial follows the model this session is running, never how important the work feels:
-**Fable → `max`; Opus → `normal`; Sonnet and everything below it → `low`.** When you cannot
-tell what you are running, `normal`.
-
-The judging agents belong at the tier of the session driving them. A session that dials itself
-up because the change looked significant is charging the user for its own self-assessment; a
-Fable session that leaves the dial at `normal` has its work judged less deeply than the session
-the user is paying for, and a Sonnet session that claims `normal` bills the user for Opus
-judgment nobody asked it for. Only the user moves it off that mapping — a bare leading `max`,
-`normal` or `low` token, or `--intelligence=<tier>`.
-<!-- /agentics:verbatim -->
-
-The dial is a ceiling on the gates (planner, reviewer, auditor, analyst, ruler); code tiers each
-producer from its task's entry (`docs/DESIGN.md#model-tier`). At `low`,
-say before launching that no strong reader remains anywhere in the loop.
 
 - `--plan-only`: stop at a `parked` checkpoint before anything is dispatched: the compiled plan is
   on disk (`lib/status.mjs show`) and nothing is implemented.
@@ -313,11 +296,10 @@ Read the effort's `seq` first, so the watch misses nothing raised meanwhile:
 `node "${CLAUDE_PLUGIN_ROOT}/lib/status.mjs" list --repo .` prints `seq <n>` on its line. Start the run:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" execute --repo . --detach --effort <e> --folder <id> --intelligence <tier> --commands-file <file> [--pace <pace>] [--base-ref <branch>] [--plan-only] [--pause] [--budget <tokens>] [--confirmed <seq>]
+node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" execute --repo . --detach --effort <e> --folder <id> --commands-file <file> [--pace <pace>] [--base-ref <branch>] [--plan-only] [--pause] [--budget <tokens>] [--confirmed <seq>]
 ```
 
 - `--folder`: `.` for the root, else its path from the root; a task or group runs with its folder's.
-- `--intelligence` by the dial above: it tiers a new execution's agents; a resume keeps its own.
 - `--pace` and `--base-ref` shape a new execution only. A start on a folder an open execution holds
   resumes it, with the pace and base it began with. A resume's `--commands-file` adds what nothing
   established; to correct an established one, also list its name in the file's `"replace"`.

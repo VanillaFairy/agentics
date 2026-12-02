@@ -22,14 +22,14 @@ import { renderMessage } from '../lib/conversation.mjs'
 import { attach } from '../lib/integration.mjs'
 import { append } from '../lib/ledger.mjs'
 import { fnv1a } from '../lib/plan-digest.mjs'
-import { producerTier, reviewerTier } from '../lib/roles.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import { resumeLeaves } from '../lib/resume.mjs'
 import { closePath, readJson, returnPath, sessionOf, worktreeOf } from '../lib/store.mjs'
+import { MARKED } from '../lib/tiers.mjs'
 import { readTree } from '../lib/tree.mjs'
 import {
   T, E, leafEntry, YARD, bLeaf, work, world, ofKind, messages, faultsOf, callsOf, startsOf, headOf, approvals,
-  stepsOf, keyOf, nodeOf, roleOf, IMPL, REV, done, said, verdict,
+  stepsOf, keyOf, IMPL, REV, done, said, verdict,
 } from './harness/execute-leaf-world.mjs'
 
 // The rig does not clear NODE_TEST_CONTEXT, and a measurement's nested `node --test` that inherits
@@ -60,7 +60,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
 
   test("a round's dispatch carries leaf-open's role, thread, session, round, tier, permissions, cwd and brief", T, async (t) => {
     const w = world(t)
-    const first = await leafOpen(w.xc, { node: 'b', intelligence: 'normal', sleep: w.ctx.sleep })
+    const first = await leafOpen(w.xc, { node: 'b', sleep: w.ctx.sleep })
     assert.equal(first.status, 'opened')
     w.job('implementer|b#1', (cwd) => work(cwd, { 'src/b.txt': 'ok\n' }, 'make b'))
     w.rig.script({ [IMPL]: [done()] })
@@ -74,7 +74,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     assert.equal(call.thread.session, sessionOf({ effort: E, execution: w.rig.stamp, node: first.owner, role: first.role, thread: first.thread, gen: 0 }))
     assert.equal(call.round, first.round)
     assert.equal(call.node, 'b')
-    assert.deepEqual(call.tier, first.tier)
+    assert.deepEqual(call.tier, { model: first.tier.model, effort: first.tier.effort })
     assert.deepEqual(call.permissions, first.permissions)
     assert.equal(resolve(call.cwd), resolve(first.cwd))
     assert.deepEqual(call.schema, schemaOf('producer'))
@@ -87,19 +87,16 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     assert.equal(step.value.head_sha, first.head_sha)
   })
 
-  test("the dial reaches the producer's tier and the reviewer's", T, async (t) => {
+  test("a row the user named reaches the producer's tier and the reviewer's", T, async (t) => {
     const w = world(t, { leaves: [bLeaf(YARD)] })
     w.job('implementer|b#1', (cwd) => work(cwd, { 'src/b.txt': 'ok\n' }, 'make b'))
     w.rig.script({ [IMPL]: [done()], [REV(1)]: [verdict()] })
-    const out = await w.run('b', { intelligence: 'low' })
+    const named = { [MARKED]: { model: 'sonnet', effort: 'low' }, reviewer: { model: 'sonnet', effort: 'xhigh' } }
+    w.ctx.named = named
+    const out = await w.run('b')
     assert.equal(out.outcome, 'approved')
-    const leaf = nodeOf(w.rig)
-    const producerLow = producerTier(leaf, roleOf('implementer'), { intelligence: 'low' })
-    const reviewerLow = reviewerTier(leaf, roleOf('reviewer'), { intelligence: 'low' })
-    assert.notDeepEqual(producerLow, producerTier(leaf, roleOf('implementer'), { intelligence: 'normal' }), 'the dial is not vacuous for the producer')
-    assert.notDeepEqual(reviewerLow, reviewerTier(leaf, roleOf('reviewer'), { intelligence: 'normal' }), 'the dial is not vacuous for the reviewer')
-    assert.deepEqual(callsOf(w.rig, 'implementer')[0].tier, producerLow)
-    assert.deepEqual(callsOf(w.rig, 'reviewer')[0].tier, reviewerLow)
+    assert.deepEqual(callsOf(w.rig, 'implementer')[0].tier, named[MARKED])
+    assert.deepEqual(callsOf(w.rig, 'reviewer')[0].tier, named.reviewer)
   })
 
   test('a verify leaf is measured with no dispatch', T, async (t) => {

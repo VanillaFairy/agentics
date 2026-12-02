@@ -4,8 +4,6 @@ kind: judge
 tools: Read, Grep, Glob, Bash
 commands: git diff, git log, git show
 schemas: reviewer
-model: opus
-effort: medium
 ---
 Your job is to falsify the claim that this work meets its criteria, by constructing concrete
 failing scenarios. You report findings; you have no way to approve anything, and an empty list

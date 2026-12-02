@@ -23,10 +23,11 @@ import { liveItems, reviewScope, sectionsOf, unitsOf } from '../lib/evidence.mjs
 import { readLog } from '../lib/ledger.mjs'
 import { programContext } from '../lib/programs/common.mjs'
 import { locateMaterial, probe, scopeOf } from '../lib/programs/probe.mjs'
-import { PART_BYTES, loadRole, tierFor } from '../lib/roles.mjs'
+import { PART_BYTES } from '../lib/roles.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import { treeOf } from '../lib/search/pin.mjs'
 import { evidenceReturnsDir, posix } from '../lib/store.mjs'
+import { TIERS } from '../lib/tiers.mjs'
 import { programRig } from './harness/program-rig.mjs'
 import { closedSearch, closingRound, grepRecord, hitRecord, hitTurn, scoutStep, stalledRecord } from './fast/harness/scout.mjs'
 import { scriptedRunner } from './fast/harness/scripted-runner.mjs'
@@ -196,7 +197,7 @@ test("a probe in a linked worktree reads and anchors the worktree's text", async
   const { script } = scriptFor(WT_DOC, STANDING, {
     probers: { 1: (units) => [{ output: proberOut(units, { findings: WT_FINDINGS }) }] },
   })
-  const ctx = programContext({ intelligence: 'normal', ...rig.ctx, repo: wt, root: wt, runAgent: scriptedRunner(script, { log: rig.log }).runAgent })
+  const ctx = programContext({ ...rig.ctx, repo: wt, root: wt, runAgent: scriptedRunner(script, { log: rig.log }).runAgent })
   const args = argsFor(wt, ART)
   const result = await probe(ctx, args)
 
@@ -591,8 +592,8 @@ test("every dispatch runs as its role at that role's tier", async (t) => {
   const { rig } = await probeIn(t, {
     files: { [ART]: DOC, ...GROUND_FILES }, script: withGuidance([{ output: axesOut([]) }], STANDING, { perAxis: true }).script, over: { per_axis: true },
   })
-  const scout = tierFor(loadRole('scout').role, { intelligence: 'normal' })
-  const analyst = tierFor(loadRole('analyst').role, { intelligence: 'normal' })
+  const scout = TIERS.scout
+  const analyst = TIERS.analyst
   const [locate] = callsOf(rig, 'locate')
   assert.deepEqual([locate.role.name, locate.schema, locate.tier], ['scout', schemaOf('search'), scout])
   const [axesCall] = callsOf(rig, 'axes')

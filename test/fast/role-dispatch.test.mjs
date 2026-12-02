@@ -1,8 +1,7 @@
-// test/fast/role-dispatch.test.mjs — pins what a dispatch takes from its role: its tier under the user's
-// intelligence dial, its system prompt as a file on disk, and the permission rules of a role that
-// writes nothing.
+// test/fast/role-dispatch.test.mjs — pins what a dispatch takes from its role: its system prompt as a
+// file on disk, and the permission rules of a role that writes nothing.
 //
-// Design: docs/DESIGN.md#model-tier and docs/DESIGN.md#roles.
+// Design: docs/DESIGN.md#roles.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -12,75 +11,19 @@ import { basename, dirname, isAbsolute, join } from 'node:path'
 
 import { GIT_DENY, MCP_TOOL_PREFIX, READ_TOOLS, readOnlyPermissions } from '../../lib/permissions.mjs'
 import { fnv1a } from '../../lib/plan-digest.mjs'
-import { GATES, ROLE_NAMES, loadRole, promptFile, tierFor } from '../../lib/roles.mjs'
+import { loadRole, promptFile } from '../../lib/roles.mjs'
 
 const role = (name) => {
   const r = loadRole(name)
   assert.equal(r.ok, true, name)
   return r.role
 }
-const NEXT = { low: 'medium', medium: 'high', high: 'xhigh', xhigh: 'xhigh' }
-const OTHERS = ROLE_NAMES.filter((n) => !GATES.includes(n))
 
 function dir(t) {
   const d = mkdtempSync(join(tmpdir(), 'agentics-role-dispatch-'))
   t.after(() => rmSync(d, { recursive: true, force: true }))
   return d
 }
-
-const tierOf = (x) => ({ model: x.model, effort: x.effort })
-
-test('the gates are every judge role and the planner', () => {
-  const expected = ROLE_NAMES.filter((n) => role(n).kind === 'judge' || n === 'planner')
-  assert.deepEqual([...GATES].sort(), [...expected].sort())
-})
-
-test('a gate runs opus at medium effort at the normal dial', () => {
-  for (const name of GATES) assert.deepEqual(tierOf(tierFor(role(name), { intelligence: 'normal' })), { model: 'opus', effort: 'medium' }, name)
-})
-
-test('a gate runs opus at high effort at the max dial', () => {
-  for (const name of GATES) assert.deepEqual(tierOf(tierFor(role(name), { intelligence: 'max' })), { model: 'opus', effort: 'high' }, name)
-})
-
-test('a gate on opus ignores the call site\'s base', () => {
-  for (const name of GATES) assert.deepEqual(tierOf(tierFor(role(name), { intelligence: 'normal', base: 'low' })), { model: 'opus', effort: 'medium' }, name)
-})
-
-test('a gate runs sonnet one effort step above its role\'s default at the low dial', () => {
-  for (const name of GATES) {
-    const r = role(name)
-    assert.deepEqual(tierOf(tierFor(r, { intelligence: 'low' })), { model: 'sonnet', effort: NEXT[r.tier.effort] }, name)
-  }
-})
-
-test('a gate on sonnet steps from the call site\'s base when one is given', () => {
-  const r = role('analyst')
-  for (const base of Object.keys(NEXT)) {
-    assert.deepEqual(tierOf(tierFor(r, { intelligence: 'low', base })), { model: 'sonnet', effort: NEXT[base] }, base)
-  }
-})
-
-test('any other role keeps its own tier at every dial', () => {
-  for (const name of OTHERS) {
-    const r = role(name)
-    for (const intelligence of ['low', 'normal', 'max']) {
-      assert.deepEqual(tierOf(tierFor(r, { intelligence })), { model: r.tier.model, effort: r.tier.effort }, name + ' ' + intelligence)
-    }
-  }
-})
-
-test('any other role takes the call site\'s base as its effort', () => {
-  for (const name of OTHERS) {
-    assert.deepEqual(tierOf(tierFor(role(name), { intelligence: 'normal', base: 'high' })), { model: role(name).tier.model, effort: 'high' }, name)
-  }
-})
-
-test('an unknown intelligence reads as normal', () => {
-  for (const name of ROLE_NAMES) {
-    assert.deepEqual(tierOf(tierFor(role(name), { intelligence: 'extreme' })), tierOf(tierFor(role(name), { intelligence: 'normal' })), name)
-  }
-})
 
 test('the prompt file holds the role\'s body and no frontmatter', (t) => {
   const d = dir(t)

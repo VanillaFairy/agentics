@@ -122,7 +122,7 @@ export async function until(pred, label, ms = 120_000) {
 }
 
 export const ARGS0 = {
-  effort: E, folder: '.', intelligence: 'normal', pace: 'balanced', plan_only: false, pause: false, budget: 0, confirmed: 0,
+  effort: E, folder: '.', pace: 'balanced', plan_only: false, pause: false, budget: 0, confirmed: 0,
   base_ref: '', commands_file: '',
 }
 
@@ -153,7 +153,7 @@ export function world(t, { spec, leaves, files = {}, commands, config } = {}) {
   }
   /** A direct leg: the program context over the current rig, its sleep and runner wrapped. */
   w.leg = ({ sleep = YIELD } = {}) => {
-    const ctx = programContext({ intelligence: 'normal',
+    const ctx = programContext({
       ...w.rig.ctx,
       sleep: (ms) => { w.sleeps.push(ms); return sleep(ms) },
       runAgent: w.agent(w.rig.ctx.runAgent),

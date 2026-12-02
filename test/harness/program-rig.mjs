@@ -37,7 +37,7 @@ export function programRig({ files = {}, script = {}, effort = '', maxAgents = 6
     const sleeps = []
     const log = runLog(repo, run)
     const runner = scriptedRunner(s, { log, now: NOW })
-    const ctx = programContext({ intelligence: 'normal',
+    const ctx = programContext({
       repo, run, effort, log, runAgent: runner.runAgent, now: NOW,
       sleep: (ms) => { sleeps.push(ms); return Promise.resolve() },
       env, maxAgents, resumable: { program: 'test', scope: {}, args: {} },
@@ -101,7 +101,7 @@ export function executionRig(t, { spec = RIG_SPEC, commands = RIG_COMMANDS, file
     const sleeps = []
     const log = executionLog(repo, EFFORT, STAMP)
     const xc = executionContext({ repo, effort: EFFORT, execution: STAMP, log })
-    const ctx = programContext({ intelligence: 'normal',
+    const ctx = programContext({
       repo, run: EFFORT + '.' + STAMP, effort: EFFORT, log, now: NOW, dir, execution: STAMP,
       runAgent: (call) => { calls.push(call); return runner.runAgent(call) },
       sleep: (ms) => { sleeps.push(ms); return Promise.resolve() },
@@ -140,7 +140,7 @@ function buildExecution(repo, { spec, commands, files }) {
   const compiled = compileEffort(repo, EFFORT)
   if (!compiled.ok) throw new Error('executionRig: compile: ' + JSON.stringify(compiled.problems || compiled.error))
 
-  const envelope = { stamp: STAMP, root: ROOT_ID, base_branch: 'main', base_sha, dial: 'normal', pace: 'balanced', commands }
+  const envelope = { stamp: STAMP, root: ROOT_ID, base_branch: 'main', base_sha, pace: 'balanced', commands }
   const dir = executionDir(repo, EFFORT, STAMP)
   mkdirState(dir)
   writeFileSync(join(dir, 'execution.json'), JSON.stringify(envelope, null, 1) + '\n')

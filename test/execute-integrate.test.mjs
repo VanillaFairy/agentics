@@ -37,10 +37,11 @@ import { dirname, join, resolve } from 'node:path'
 import { ensureIntegration, ensureLeaf } from '../lib/integration.mjs'
 import { append } from '../lib/ledger.mjs'
 import { readOnlyPermissions } from '../lib/permissions.mjs'
-import { loadRole, tierFor } from '../lib/roles.mjs'
+import { loadRole } from '../lib/roles.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import { parseSpec } from '../lib/spec.mjs'
 import { dispatchKey, mergePath, nodeKey, posix, readJson, specPath, stalePath, writeWhole } from '../lib/store.mjs'
+import { TIERS } from '../lib/tiers.mjs'
 import { readTree } from '../lib/tree.mjs'
 import { programContext } from '../lib/programs/common.mjs'
 import { driftThread, gateUnit, mergeUnit, reviewUnit, ruleUnit } from '../lib/programs/execute/integrate.mjs'
@@ -171,7 +172,7 @@ function driftWorld(t) {
     rig, a, pre, thread: 'ruler:drift:root:*',
     // The brief the last batch wrote, beside its record, named by its identity.
     brief: () => mergePath(rig.repo, rig.effort, rig.stamp, '.', kinds(rig, 'batch').at(-1).identity).replace(/\.json$/, '.drift.md'),
-    merge: (extra = {}) => mergeUnit(rig.ctx, rig.xc, { intelligence: 'normal', target: '.', children: handed(a), ...extra }),
+    merge: (extra = {}) => mergeUnit(rig.ctx, rig.xc, { target: '.', children: handed(a), ...extra }),
   }
 }
 
@@ -210,7 +211,7 @@ test('the drift ruler is one fresh ruler on its own thread of the root, briefed 
   assert.deepEqual(c.schema, schemaOf('ruler_premises'))
   assert.equal(c.brief, readFileSync(w.brief(), 'utf8'), 'the brief is the text of the drift brief file')
   assert.ok(c.brief.includes('b'), 'and the file is not empty')
-  assert.deepEqual(c.tier, tierFor(loadRole('ruler').role, { intelligence: 'normal' }))
+  assert.deepEqual(c.tier, TIERS.ruler)
   const dispatched = dispatchedOf(w.rig, 'ruler')
   assert.equal(dispatched.length, 1)
   assert.equal(dispatched[0].node, '.')
@@ -274,7 +275,7 @@ test('a merge-batch that cannot run stops its target and rules nothing', SLOW, a
   const wt = rig.worktreeOf('.')
   rig.git('worktree', 'remove', '--force', wt)
   rig.git('worktree', 'add', '-q', '-b', 'other', wt)
-  const out = await mergeUnit(rig.ctx, rig.xc, { target: '.', children: handed(a), intelligence: 'normal' })
+  const out = await mergeUnit(rig.ctx, rig.xc, { target: '.', children: handed(a) })
 
   assert.equal(out.outcome, 'stopped')
   assert.deepEqual(out.merged, [])
@@ -285,7 +286,7 @@ test('a merge-batch that cannot run stops its target and rules nothing', SLOW, a
 
 test('a merge the boundary refuses is a program fault on its target', SLOW, async (t) => {
   const rig = executionRig(t)
-  const out = await mergeUnit(rig.ctx, rig.xc, { target: 'a', children: [], intelligence: 'normal' })
+  const out = await mergeUnit(rig.ctx, rig.xc, { target: 'a', children: [] })
 
   assert.equal(out.outcome, 'faulted')
   assert.deepEqual(kinds(rig, 'fault').map((f) => [f.node, f.channel]), [['a', 'program']])
@@ -306,7 +307,7 @@ test('a failing suite gate escalates the composite unreviewed', SLOW, async (t) 
   const rig = executionRig(t, { commands: SPLIT, files: { 'test/big/add.test.mjs': BIG_TEST } })
   const wt = rig.worktreeOf('.')
   commitIn(wt, { 'src/add.mjs': BREAK_BIG }, 'Break only the big test')
-  const out = await reviewUnit(rig.ctx, rig.xc, { id: '.', where: { base: rig.base_sha, worktree: wt }, intelligence: 'normal' })
+  const out = await reviewUnit(rig.ctx, rig.xc, { id: '.', where: { base: rig.base_sha, worktree: wt } })
 
   assert.equal(out.outcome, 'failed')
   assert.equal(out.said, '')
@@ -330,7 +331,7 @@ const abWorld = (t) => {
 }
 const THREAD_ROOT = 'integration:.:1'
 const reviewerKey = (thread = THREAD_ROOT, node = '.') => `reviewer|${node}|${thread}`
-const review = (w, extra = {}) => reviewUnit(w.rig.ctx, w.rig.xc, { intelligence: 'normal', id: '.', where: w.where, unreviewed: w.unreviewed, ...extra })
+const review = (w, extra = {}) => reviewUnit(w.rig.ctx, w.rig.xc, { id: '.', where: w.where, unreviewed: w.unreviewed, ...extra })
 
 test("the root's integration review is earned once work merged: claims recorded, said its dispatch", SLOW, async (t) => {
   const w = abWorld(t)
@@ -353,7 +354,7 @@ test("the root's integration review is earned once work merged: claims recorded,
 test("the integration reviewer is a fresh read-only reviewer in the folder's worktree, handed the spec, the span and its units", SLOW, async (t) => {
   const w = abWorld(t)
   w.rig.script({ [reviewerKey()]: [reviewed([claim('a is there'), claim('b is there')])] })
-  await review(w, { intelligence: 'low' })
+  await review(w)
 
   assert.equal(w.rig.calls.length, 1)
   const c = call(w.rig)
@@ -364,7 +365,7 @@ test("the integration reviewer is a fresh read-only reviewer in the folder's wor
   assert.equal(c.resume, false)
   assert.equal(same(c.cwd, w.wt), true, 'cwd ' + c.cwd)
   assert.deepEqual(c.permissions, readOnlyPermissions(role))
-  assert.deepEqual(c.tier, tierFor(role, { intelligence: 'low' }))
+  assert.deepEqual(c.tier, TIERS.reviewer)
   assert.deepEqual(c.schema, schemaOf('reviewer'))
 
   const spec = parseSpec(readFileSync(specPath(w.rig.repo, w.rig.effort, '.'), 'utf8'))
@@ -510,7 +511,7 @@ test('an integration reviewer leaves an approved leaf approved: its dispatch nam
   rig.log.append('merged', { node: 'c/k', into: rig.branchOf('c'), merged_sha: sha, head_sha: sha })
   rig.script({ [reviewerKey('integration:c:1', 'c')]: [reviewed([claim('k is there')])] })
   assert.equal(statusOf(rig, 'y'), 'approved')
-  const out = await reviewUnit(rig.ctx, rig.xc, { id: 'c', where: { base, worktree: wt }, unreviewed: ['c/k'], intelligence: 'normal' })
+  const out = await reviewUnit(rig.ctx, rig.xc, { id: 'c', where: { base, worktree: wt }, unreviewed: ['c/k'] })
 
   assert.equal(out.outcome, 'reviewed')
   assert.deepEqual(dispatchedOf(rig, 'reviewer').map((e) => e.node), ['c'])
@@ -533,7 +534,7 @@ test("a folder's integration reviewer is handed its sub-efforts' specs and the e
     [reviewerKey('integration:c:1', 'c')]: [reviewed([claim('k is there')])],
     [reviewerKey()]: [reviewed([claim('c is there')])],
   })
-  await reviewUnit(rig.ctx, rig.xc, { id: 'c', where: { base, worktree: wt }, unreviewed: ['c/k'], intelligence: 'normal' })
+  await reviewUnit(rig.ctx, rig.xc, { id: 'c', where: { base, worktree: wt }, unreviewed: ['c/k'] })
   const later = call(rig).brief.split('## Entries that run after this folder')[1]
   assert.ok(later && later.includes('- y — Do y; realises D1: y documents what c ruled.'), 'y waits on c, so its claims are not c\'s')
 
@@ -542,7 +543,7 @@ test("a folder's integration reviewer is handed its sub-efforts' specs and the e
   const files = { 'src/k.mjs': 'export const k = () => 1\n', 'test/k.test.mjs': pass('k'), 'src/y.mjs': 'export const y = 1\n', 'test/y.test.mjs': pass('y') }
   const merged = commitIn(rootWt, files, 'Merge c and y')
   for (const node of ['c', 'y']) rig.log.append('merged', { node, into: rig.branchOf('.'), merged_sha: merged, head_sha: merged })
-  const out = await reviewUnit(rig.ctx, rig.xc, { id: '.', where: { base: rig.base_sha, worktree: rootWt }, unreviewed: ['c/k', 'y'], intelligence: 'normal' })
+  const out = await reviewUnit(rig.ctx, rig.xc, { id: '.', where: { base: rig.base_sha, worktree: rootWt }, unreviewed: ['c/k', 'y'] })
   assert.equal(out.outcome, 'reviewed', JSON.stringify(out))
   const root = rig.calls.find((c) => c.thread.key === THREAD_ROOT).brief
   const full = specPath(rig.repo, rig.effort, 'c')
@@ -560,7 +561,7 @@ test("a sub-folder's integration review is not earned when no child lacked a rev
   const base = rootHead(rig)
   assert.equal(ensureIntegration(rig.repo, rig.effort, 'c', rig.envelope).ok, true)
   const wt = rig.worktreeOf('c')
-  const out = await reviewUnit(rig.ctx, rig.xc, { id: 'c', where: { base, worktree: wt }, unreviewed: ['c/v'], intelligence: 'normal' })
+  const out = await reviewUnit(rig.ctx, rig.xc, { id: 'c', where: { base, worktree: wt }, unreviewed: ['c/v'] })
 
   assert.equal(out.outcome, 'not_earned')
   assert.equal(out.said, '')
@@ -605,7 +606,7 @@ for (const cause of ['checkout', 'watch_failed']) {
   test(`an integration review whose dispatch failed ${cause} is a checkout fault on the folder and a lost check`, SLOW, async (t) => {
     const w = abWorld(t)
     const runAgent = async (call) => ({ status: 'failed', cause, message: 'the host said ' + cause, session: call.thread.session })
-    const out = await reviewUnit(programContext({ intelligence: 'normal', ...w.rig.ctx, runAgent }), w.rig.xc, { id: '.', where: w.where, unreviewed: w.unreviewed })
+    const out = await reviewUnit(programContext({ ...w.rig.ctx, runAgent }), w.rig.xc, { id: '.', where: w.where, unreviewed: w.unreviewed })
     assert.deepEqual([out.outcome, out.said], ['lost', ''])
     assert.deepEqual(kinds(w.rig, 'fault').map((f) => [f.node, f.channel]), [['.', 'checkout']])
     assert.equal(kinds(w.rig, 'claims').length, 0)
@@ -621,7 +622,7 @@ test('a relaunch takes a lost integration review up again in its own session', S
 
   const again = w.rig.relaunch()
   again.script({ [reviewerKey()]: [reviewed([claim('a is there'), claim('b is there')])] })
-  const out = await reviewUnit(again.ctx, again.xc, { id: '.', where: w.where, unreviewed: w.unreviewed, intelligence: 'normal' })
+  const out = await reviewUnit(again.ctx, again.xc, { id: '.', where: w.where, unreviewed: w.unreviewed })
 
   assert.equal(out.outcome, 'reviewed')
   assert.equal(again.calls.length, 1)
@@ -645,7 +646,7 @@ function staleWorld(t, { approved = false } = {}) {
   const text = 'THE STALE BRIEF ' + NOW + '\nNode a was planned against the old base.\n'
   writeWhole(brief, text)
   writeWhole(record, { now: NOW, nodes: ['a'] })
-  return { rig, brief, record, text, thread: 'ruler:stale:' + NOW, rule: (extra = {}) => ruleUnit(rig.ctx, rig.xc, { intelligence: 'normal', kind: 'stale', record, brief, ...extra }) }
+  return { rig, brief, record, text, thread: 'ruler:stale:' + NOW, rule: (extra = {}) => ruleUnit(rig.ctx, rig.xc, { kind: 'stale', record, brief, ...extra }) }
 }
 
 test('a ruler on an approved leaf leaves it approved', SLOW, async (t) => {
@@ -680,7 +681,7 @@ test('a planned leaf ruled affected on a moved base comes back for the planner; 
   const w = staleWorld(t)
   const question = 'Which of the two bases does a build on?'
   w.rig.script({ [rulerKey(w.thread)]: [rulings(ruling('a', 'affected', 'the base moved', question))] })
-  const out = await w.rule({ intelligence: 'low' })
+  const out = await w.rule()
 
   assert.equal(out.outcome, 'ruled')
   assert.deepEqual(out.replan, [{ id: 'a', question }])
@@ -695,7 +696,7 @@ test('a planned leaf ruled affected on a moved base comes back for the planner; 
   assert.equal(c.resume, false)
   assert.deepEqual(c.schema, schemaOf('ruler_premises'))
   assert.equal(c.brief, w.text, 'exactly the stale brief\'s text')
-  assert.deepEqual(c.tier, tierFor(loadRole('ruler').role, { intelligence: 'low' }))
+  assert.deepEqual(c.tier, TIERS.ruler)
 })
 
 test('a leaf the ruler leaves unruled on a moved base is held on a role fault, never parked', SLOW, async (t) => {
@@ -733,7 +734,7 @@ test("a drift over a sub-folder is ruled on the folder's own thread, named by th
   const thread = driftThread(readJson(record))
   assert.ok(thread.startsWith('ruler:drift:' + nodeKey('c') + ':'))
   rig.script({ [rulerKey(thread)]: [rulings(ruling('y', 'unaffected'))] })
-  const out = await ruleUnit(rig.ctx, rig.xc, { kind: 'drift', record, brief, intelligence: 'normal' })
+  const out = await ruleUnit(rig.ctx, rig.xc, { kind: 'drift', record, brief })
 
   assert.equal(out.outcome, 'ruled')
   assert.equal(call(rig).thread.key, thread)

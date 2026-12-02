@@ -18,13 +18,14 @@ import { ITEM_KINDS, liveItems, recordItems, recordJudgement } from '../lib/evid
 import { readProjectLog } from '../lib/ledger.mjs'
 import { briefFits, programContext } from '../lib/programs/common.mjs'
 import { survey } from '../lib/programs/survey.mjs'
-import { PART_BYTES, tierFor } from '../lib/roles.mjs'
+import { PART_BYTES } from '../lib/roles.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import { treeOf } from '../lib/search/pin.mjs'
 import { runLogPath } from '../lib/store.mjs'
+import { TIERS } from '../lib/tiers.mjs'
 import {
   Q, GUIDE, FILES, FILE, TOPIC, plan, behaviour, anchoredUnit, judgeOut, ARGS, CLAIM,
-  basicScript, COMMON, COMMON_TEXT, fullScript, rigFor, runSurvey, on, pool, roleOf, cov, pathHits,
+  basicScript, COMMON, COMMON_TEXT, fullScript, rigFor, runSurvey, on, pool, cov, pathHits,
 } from './harness/survey-world.mjs'
 import { closingRound, hitTurn, stalledRecord } from './fast/harness/scout.mjs'
 
@@ -35,15 +36,14 @@ const unanchored = (topic, claim) => ({ topic, kind: 'behaviour', claim, spans: 
 
 const itemLines = (rig) => readProjectLog(rig.repo, 'items').entries.filter((e) => e.kind === 'item').length
 
-test("a judge is the analyst's at the dial, base high", async (t) => {
-  for (const intelligence of ['low', 'normal', 'max']) {
-    const { rig } = await runSurvey(t, basicScript(), { intelligence })
-    const calls = on(rig, 'judge:1')
-    assert.equal(calls.length, 1)
-    assert.equal(calls[0].role.name, 'analyst')
-    assert.deepEqual(calls[0].schema, schemaOf('items'))
-    assert.deepEqual(calls[0].tier, tierFor(roleOf('analyst'), { intelligence, base: 'high' }), intelligence)
-  }
+test("a judge is the analyst's", async (t) => {
+  const { rig } = await runSurvey(t, basicScript())
+  const calls = on(rig, 'judge:1')
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].role.name, 'analyst')
+  assert.deepEqual(calls[0].schema, schemaOf('items'))
+  assert.deepEqual(calls[0].tier, TIERS.analyst)
+
 })
 
 test("a judge's brief holds its topics' search excerpts and the shared ground inline", async (t) => {
@@ -415,7 +415,7 @@ test("a survey given a root reads its excerpts and guidance there and records in
   const wtHead = git(wt, 'rev-parse', 'HEAD')
   assert.notEqual(wtHead, git(rig.repo, 'rev-parse', 'HEAD'))
 
-  await survey(programContext({ intelligence: 'normal', ...rig.ctx, root: wt }), ARGS())
+  await survey(programContext({ ...rig.ctx, root: wt }), ARGS())
   const brief = on(rig, 'judge:1')[0].brief
   assert.ok(brief.includes('ROOT-ONLY line 7'), 'the root\'s line')
   assert.ok(brief.includes(ROOT_GUIDE), 'the root\'s guidance')

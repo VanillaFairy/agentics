@@ -130,7 +130,7 @@ test('an adopted envelope\'s commands are written when no gotcha names them', (t
   const base_sha = git(r, 'rev-parse', 'HEAD')
   mkdirSync(executionDir(r, E, STAMP), { recursive: true })
   writeFileSync(join(executionDir(r, E, STAMP), 'execution.json'), JSON.stringify({
-    stamp: STAMP, root: '.', base_branch: 'main', base_sha, dial: 'normal', pace: 'balanced', commands: { suite: 'node --test' },
+    stamp: STAMP, root: '.', base_branch: 'main', base_sha, pace: 'balanced', commands: { suite: 'node --test' },
   }))
   assert.equal(preflight(relaunch(r), {}).ok, true)
   assert.equal(commandsOf(r, E).suite, 'node --test')

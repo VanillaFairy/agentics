@@ -3,8 +3,6 @@ name: auditor
 kind: judge
 tools: Read, Grep, Glob
 schemas: auditor
-model: opus
-effort: medium
 ---
 You attack a finished red/green cycle by predicting where its tests are blind. You declare
 mutations — small, plausible breaks of the implementation — and a script applies each one, runs

@@ -16,10 +16,11 @@ import { fnv1a } from '../lib/plan-digest.mjs'
 import {
   briefRoomOf, coverageOf, deliver, dispatch, dispatchJudge, programContext, step, waitFor,
 } from '../lib/programs/common.mjs'
-import { loadRole, tierFor } from '../lib/roles.mjs'
+import { loadRole } from '../lib/roles.mjs'
 import { dispatchedEntry } from '../lib/runner.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import { dispatchKey, returnPath, runDir, sessionOf } from '../lib/store.mjs'
+import { TIERS } from '../lib/tiers.mjs'
 import { programRig } from './harness/program-rig.mjs'
 
 const UNTIL = '2026-01-01T00:05:00Z'
@@ -75,7 +76,7 @@ test('the context holds six agents at once by default', { timeout: 60_000 }, asy
   const threads = ['t1', 't2', 't3', 't4', 't5', 't6', 't7']
   const rig = rigFor(t, { script: Object.fromEntries(threads.map((th) => ['scout||' + th, [{ output: scoutOut() }]])) })
   const g = gated(rig.ctx.runAgent)
-  const ctx = programContext({ intelligence: 'normal', repo: rig.repo, run: rig.run, log: rig.log, runAgent: g.runAgent, now: rig.ctx.now, sleep: rig.ctx.sleep, env: {} })
+  const ctx = programContext({ repo: rig.repo, run: rig.run, log: rig.log, runAgent: g.runAgent, now: rig.ctx.now, sleep: rig.ctx.sleep, env: {} })
   assert.equal(ctx.maxAgents, 6)
   let settled = false
   const all = Promise.all(threads.map((thread) => dispatch(ctx, spec({ thread }))))
@@ -93,7 +94,7 @@ test('the context holds six agents at once by default', { timeout: 60_000 }, asy
 
 async function firstCall(t, { over = {}, rigOpts = {}, ctxOver = null, key = KEY } = {}) {
   const rig = rigFor(t, { script: { [key]: [{ output: scoutOut() }] }, ...rigOpts })
-  const ctx = ctxOver ? programContext({ intelligence: 'normal', ...rig.ctx, ...ctxOver }) : rig.ctx
+  const ctx = ctxOver ? programContext({ ...rig.ctx, ...ctxOver }) : rig.ctx
   const result = await dispatch(ctx, spec(over))
   assert.equal(rig.calls.length, 1, 'one call')
   return { rig, ctx, call: rig.calls[0], result }
@@ -159,25 +160,21 @@ test('a first call runs in the root and stores under the run', async (t) => {
   assert.equal(call.dir, runDir(ctx.repo, ctx.run))
 })
 
-test("a first call's tier is the role's at the dial", async (t) => {
+test("a first call's tier is its row's", async (t) => {
   const rig = rigFor(t, {
     script: {
       'scout||s': [{ output: scoutOut() }],
-      'analyst||max': [{ output: { axes: [], guidance_read: [], notes: '', stop_reason: 'completed' } }],
-      'analyst||low': [{ output: { axes: [], guidance_read: [], notes: '', stop_reason: 'completed' } }],
+      'analyst||a': [{ output: { axes: [], guidance_read: [], notes: '', stop_reason: 'completed' } }],
+      'analyst||r': [{ output: { axes: [], guidance_read: [], notes: '', stop_reason: 'completed' } }],
     },
   })
   const cases = [
-    { role: 'scout', schema: 'search', thread: 's', intelligence: 'normal', base: 'high' },
-    { role: 'analyst', schema: 'axes', thread: 'max', intelligence: 'max', base: '' },
-    { role: 'analyst', schema: 'axes', thread: 'low', intelligence: 'low', base: 'medium' },
+    [{ role: 'scout', schema: 'search', thread: 's' }, TIERS.scout],
+    [{ role: 'analyst', schema: 'axes', thread: 'a' }, TIERS.analyst],
+    [{ role: 'analyst', schema: 'axes', thread: 'r', work: 'relocate' }, TIERS['analyst/relocate']],
   ]
-  for (const c of cases) await dispatch(rig.ctx, { ...c, brief: BRIEF })
-  cases.forEach((c, i) => {
-    const want = tierFor(loadRole(c.role).role, { intelligence: c.intelligence, base: c.base })
-    assert.equal(rig.calls[i].tier.model, want.model, c.thread)
-    assert.equal(rig.calls[i].tier.effort, want.effort, c.thread)
-  })
+  for (const [c] of cases) await dispatch(rig.ctx, { ...c, brief: BRIEF })
+  assert.deepEqual(rig.calls.map((c) => c.tier), cases.map(([, want]) => want))
 })
 
 test("a first call's permissions are the role's read-only rules", async (t) => {
@@ -220,7 +217,7 @@ test("dispatch reads the stored return, not the runner's word", async (t) => {
     writeFileSync(returnPath(call.dir, call.dispatch), JSON.stringify(rewritten))
     return out
   }
-  const r = await dispatch(programContext({ intelligence: 'normal', ...rig.ctx, runAgent }), spec())
+  const r = await dispatch(programContext({ ...rig.ctx, runAgent }), spec())
   assert.equal(r.status, 'returned')
   assert.deepEqual(r.output, rewritten)
 })
@@ -232,7 +229,7 @@ test('a returned call whose stored return cannot be read fails return_unreadable
     rmSync(returnPath(call.dir, call.dispatch), { force: true })
     return out
   }
-  const r = await dispatch(programContext({ intelligence: 'normal', ...rig.ctx, runAgent }), spec())
+  const r = await dispatch(programContext({ ...rig.ctx, runAgent }), spec())
   assert.equal(r.status, 'failed')
   assert.equal(r.cause, 'return_unreadable')
 })
@@ -378,9 +375,8 @@ test('a returned dispatch whose stored return is gone is resumed with the cut_of
 test('a dispatch started and never returned is resumed in its own session with the cut_off brief', async (t) => {
   const threadBrief = 'The plan thread, briefed before the program was killed.'
   const rig = rigFor(t)
-  const scout = loadRole('scout').role
   rig.log.append('dispatched', dispatchedEntry({
-    dispatch: keyFor(), node: '', round: 1, thread: { key: 'plan' }, role: { name: 'scout' }, tier: tierFor(scout, { intelligence: 'normal' }),
+    dispatch: keyFor(), node: '', round: 1, thread: { key: 'plan' }, role: { name: 'scout' }, tier: TIERS.scout,
     brief: threadBrief, briefDigest: fnv1a(threadBrief), carries: [],
   }, { pid: 4242, session: sessionFor(rig) }))
   const again = rig.relaunch({ [KEY]: [{ output: scoutOut() }] })
@@ -447,7 +443,7 @@ test('a host-stopped call gives up its slot while it sleeps', { timeout: 60_000 
   const rig = rigFor(t, { script: { 'scout||a': [{ status: 'stopped', cause: 'rate_limit' }, { output: scoutOut() }], 'scout||b': [{ output: scoutOut() }] } })
   let wake = null
   const sleep = () => new Promise((r) => { wake = r })
-  const ctx = programContext({ intelligence: 'normal', ...rig.ctx, maxAgents: 1, sleep })
+  const ctx = programContext({ ...rig.ctx, maxAgents: 1, sleep })
   let aDone = false
   const a = dispatch(ctx, spec({ thread: 'a' })).then((r) => { aDone = true; return r })
   await until(() => wake !== null, 'the first call sleeps')
@@ -462,7 +458,7 @@ test('no more than maxAgents calls are in flight at once', { timeout: 60_000 }, 
   const threads = ['t1', 't2', 't3', 't4', 't5']
   const rig = rigFor(t, { script: Object.fromEntries(threads.map((th) => ['scout||' + th, [{ output: scoutOut() }]])) })
   const g = gated(rig.ctx.runAgent)
-  const ctx = programContext({ intelligence: 'normal', ...rig.ctx, runAgent: g.runAgent, maxAgents: 2 })
+  const ctx = programContext({ ...rig.ctx, runAgent: g.runAgent, maxAgents: 2 })
   let settled = false
   const all = Promise.all(threads.map((thread) => dispatch(ctx, spec({ thread }))))
   all.then(() => { settled = true }, () => { settled = true })

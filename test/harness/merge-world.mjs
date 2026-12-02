@@ -58,7 +58,7 @@ export function world(register, nodesOf, { commands = COMMANDS, prepare, envelop
   mkdirState(dir)
   if (envelope) {
     writeFileSync(join(dir, 'execution.json'), JSON.stringify({
-      stamp: STAMP, root: '.', base_branch: 'main', base_sha: base, dial: 'normal', pace: 'balanced', commands,
+      stamp: STAMP, root: '.', base_branch: 'main', base_sha: base, pace: 'balanced', commands,
     }))
   }
   const xc = ctxOf(r)

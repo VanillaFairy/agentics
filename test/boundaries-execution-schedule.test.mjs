@@ -36,7 +36,7 @@ const worktreeList = (r) => git(r, 'worktree', 'list', '--porcelain').split('\n'
 /** An execution's envelope written the way a first preflight writes it, for the boundaries after it. */
 function envelopeFor(r, stamp = STAMP, rootId = '.') {
   mkdirSync(executionDir(r, E, stamp), { recursive: true })
-  const env = { stamp, root: rootId, base_branch: 'main', base_sha: head(r), dial: 'normal', pace: 'balanced', commands: COMMANDS }
+  const env = { stamp, root: rootId, base_branch: 'main', base_sha: head(r), pace: 'balanced', commands: COMMANDS }
   writeFileSync(envPath(r, stamp), JSON.stringify(env, null, 1) + '\n')
 }
 
@@ -192,7 +192,7 @@ test('schedule refuses an execution with no envelope, and an unreadable tree', a
 
   const bad = executionContext({ repo: r, effort: 'Not An Effort!', execution: STAMP, log: executionLog(r, E, STAMP) })
   mkdirSync(bad.dir, { recursive: true })
-  writeFileSync(join(bad.dir, 'execution.json'), JSON.stringify({ stamp: STAMP, root: '.', base_branch: 'main', base_sha: head(r), dial: 'normal', pace: 'balanced', commands: COMMANDS }))
+  writeFileSync(join(bad.dir, 'execution.json'), JSON.stringify({ stamp: STAMP, root: '.', base_branch: 'main', base_sha: head(r), pace: 'balanced', commands: COMMANDS }))
   const unreadable = await schedule(bad, {})
   assert.equal(unreadable.ok, false)
   assert.equal(unreadable.error.kind, 'unreadable')

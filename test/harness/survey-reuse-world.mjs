@@ -63,7 +63,7 @@ export function script({ planned = [LOADER], searched = planned.map((t) => t.key
 }
 
 export const ARGS = (over = {}) => ({
-  question: Q, roots: ['src'], notes: '', prior: '', max_topics: 8, intelligence: 'normal', pace: 'balanced', ground: ['src'], ...over,
+  question: Q, roots: ['src'], notes: '', prior: '', max_topics: 8, pace: 'balanced', ground: ['src'], ...over,
 })
 
 export const on = (rig, thread) => rig.calls.filter((c) => c.thread.key === thread)

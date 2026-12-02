@@ -15,9 +15,10 @@ import { join } from 'node:path'
 import { readOnlyPermissions } from '../lib/permissions.mjs'
 import { programContext } from '../lib/programs/common.mjs'
 import { review } from '../lib/programs/review.mjs'
-import { loadRole, tierFor } from '../lib/roles.mjs'
+import { loadRole } from '../lib/roles.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import { git, sessionOf } from '../lib/store.mjs'
+import { TIERS } from '../lib/tiers.mjs'
 import {
   sh, GUIDE, A_EDITED, X_COMMITTED, CRITERION_TEXT, CHANGED, UNITS, write, reviewRig, ruled, returnOf,
   scriptOf, norm, worktreeOf, listed, briefOf,
@@ -26,7 +27,7 @@ import {
 const HUMAN_TEXT = ['the page reads well', 'the message is kind']
 
 /** A context whose runner runs `during(call)` before the scripted reviewer answers. */
-const watching = (rig, during) => programContext({ intelligence: 'normal',
+const watching = (rig, during) => programContext({
   ...rig.ctx,
   runAgent: async (call) => {
     await during(call)
@@ -181,7 +182,7 @@ test('a worktree a cut-off run left behind is removed and made again', async (t)
 test('the worktree is removed after a failure', async (t) => {
   const { rig, args } = reviewRig(t, scriptOf(returnOf()))
   let cwd = ''
-  const ctx = programContext({ intelligence: 'normal',
+  const ctx = programContext({
     ...rig.ctx,
     runAgent: async (call) => {
       cwd = call.cwd
@@ -244,7 +245,7 @@ test("the reviewer is dispatched at its role's tier with its read-only permissio
   assert.equal(call.role.name, 'reviewer')
   assert.equal(call.thread.key, 'reviewer')
   assert.deepEqual(call.schema, schemaOf('reviewer'))
-  assert.deepEqual(call.tier, tierFor(role, { intelligence: 'normal' }))
+  assert.deepEqual(call.tier, TIERS.reviewer)
   assert.deepEqual(call.permissions, readOnlyPermissions(role))
 })
 
@@ -260,7 +261,7 @@ test("the reviewer's brief holds the units, the shas, the diff command and the g
 test('a reviewer sharing the producing session is refused, and every unit stays open', async (t) => {
   const { rig, args } = reviewRig(t, scriptOf(returnOf()))
   const own = sessionOf({ effort: rig.ctx.effort, execution: rig.run, node: '', role: 'reviewer', thread: 'reviewer' })
-  const out = await review(programContext({ intelligence: 'normal', ...rig.ctx, env: { CLAUDE_CODE_SESSION_ID: own } }), args())
+  const out = await review(programContext({ ...rig.ctx, env: { CLAUDE_CODE_SESSION_ID: own } }), args())
   assert.equal(rig.calls.length, 0)
   assert.deepEqual(out.coverage.failed_channels, ['reviewer'])
   assert.equal(out.coverage.complete, false)

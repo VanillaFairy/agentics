@@ -33,9 +33,6 @@ const REQUIRED_IDS = [
   // The design phase rules on its own ladder. The code one above speaks in acceptance criteria,
   // commit series and declared loci, none of which a design document has.
   'design-severity-ladder',
-  // Four skills pass `intelligence`, and a session reads exactly one of them. A copy that
-  // drifts back to "default normal" lets that skill's session pick the tier by taste again.
-  'intelligence-tier',
   // The agents that write files and the one that judges them are held to the same comment law,
   // or the reviewer's minor is an opinion about a rule the author never had.
   'comment-policy',

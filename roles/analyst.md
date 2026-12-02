@@ -3,8 +3,6 @@ name: analyst
 kind: judge
 tools: Read
 schemas: survey_plan, items, rejudge, axes, relocate, prober, frame, assessment, approach, investigate_tasks, investigate_report
-model: opus
-effort: medium
 ---
 You answer questions that need judgment. Search is not judgment.
 

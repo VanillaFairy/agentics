@@ -20,7 +20,7 @@ import { heldOf } from '../lib/boundaries/records.mjs'
 import { leafOpen } from '../lib/boundaries/leaf-open.mjs'
 import { renderMessage } from '../lib/conversation.mjs'
 import { readOnlyPermissions } from '../lib/permissions.mjs'
-import { raiseTier, reviewerTier } from '../lib/roles.mjs'
+import { MARKED, TIERS } from '../lib/tiers.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import { append } from '../lib/ledger.mjs'
 import { readJson, reviewPath } from '../lib/store.mjs'
@@ -58,7 +58,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
   /** A critical in review 1, fixed in round 2 and ruled fixed in review 2; the world is read by several tests. */
   const loop = scenario(async (t) => {
     const w = world(t, { leaves: [bLeaf(YARD)] })
-    const opened = await leafOpen(w.xc, { node: 'b', intelligence: 'normal', sleep: w.ctx.sleep })
+    const opened = await leafOpen(w.xc, { node: 'b', sleep: w.ctx.sleep })
     w.job('implementer|b#1', (cwd) => work(cwd, { 'src/b.txt': 'ok\n', 'src/b2.txt': 'one\n' }, 'round one'))
     w.job('implementer|b#2', (cwd) => work(cwd, { 'src/b2.txt': 'two\n' }, 'round two'))
     w.rig.script({
@@ -100,7 +100,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
         assert.equal(call.resume, false)
         assert.equal(resolve(call.cwd), resolve(w.rig.worktreeOf('b')))
         assert.deepEqual(call.permissions, readOnlyPermissions(reviewer))
-        assert.deepEqual(call.tier, reviewerTier(leaf, reviewer, { intelligence: 'normal' }))
+        assert.deepEqual(call.tier, TIERS.reviewer)
         assert.deepEqual(call.schema, schemaOf('reviewer'))
         assert.equal(call.role.name, 'reviewer')
       }
@@ -173,8 +173,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     assert.equal(three.thread.gen, 1)
     assert.equal(three.thread.session, sessionFor(w.rig, { node: 'b', role: 'implementer', thread: 'producer:b', gen: 1 }))
     assert.notEqual(three.thread.session, one.thread.session)
-    assert.deepEqual(three.tier, raiseTier(two.tier))
-    assert.notDeepEqual(three.tier, two.tier)
+    assert.deepEqual([two.tier, three.tier], [TIERS[MARKED], { model: 'opus', effort: 'high' }], 'one step above the round it renews')
     const dispatchedThree = ofKind(w.rig, 'dispatched', 'b').find((e) => e.dispatch === three.dispatch)
     assert.ok(renewals[0].seq < dispatchedThree.seq, 'the renewal comes before the call')
   })

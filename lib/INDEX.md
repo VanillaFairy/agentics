@@ -38,9 +38,9 @@ programs. `lib/programs/` and `lib/boundaries/` orchestrate over these; skills c
 - A `merged` event with a non-empty `by` is an adoption, and nothing else marks one: `adoptedIn`
   (`schedule.mjs`) earns the folder its review, `status.mjs` and `render.mjs` show it adopted, and
   `adoptedUnruled` (preflight) sends it to a drift ruler. A merge agentics makes never carries `by`.
-- `status.mjs`'s `costOf` counts a session-started run under `programs` only when its program's
-  `scopeOf` names the effort (`programRuns`). Only `rule`'s does, so a survey, probe or investigate
-  a skill starts is in no effort's cost.
+- `status.mjs`'s `costOf` counts a session-started run under `programs` when its `run.json` names
+  the effort in `for_effort` or its program's `scopeOf` does (`programRuns`). A survey, probe or
+  investigate a skill starts without `--for-effort` is in no effort's cost.
 
 ## CONCURRENCY MODEL
 

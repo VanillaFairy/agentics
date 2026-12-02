@@ -127,7 +127,7 @@ Headings in this order: `# <title>`, `## Intent`, `## Decisions`, `## Design`, `
 - **<name>** — task · realises: D1, a.D2 · after: <sibling>, /<path from the root>
   · rigor: <rigor> · role: <role> · expects: <path>, … · reads: <path>, … · runs: <command>, …
   · provides: <contract> (<path>, …) "<part>" · consumes: <contract> · cites: "<part>", …
-  · dispatch: producer=sonnet/medium · label: <the work in free text, at most 16 characters: World tests, not world-red>
+  · dispatch: producer=opus/high · label: <the work in free text, at most 16 characters: World tests, not world-red>
   <title: one imperative line>
   <context: self-contained, for an executor who never saw your conversation>
   - [ ] <criterion> — check: `<command>` (a test file `test_one`'s runner does not own: its own runner on that file alone, one command)
@@ -137,9 +137,8 @@ Headings in this order: `# <title>`, `## Intent`, `## Decisions`, `## Design`, `
 Kinds are `task`, `sub-effort` (always `author: planner`: its spec is yours when develop reaches
 it), `deferred` and `dropped`. Names follow `^[a-z0-9][a-z0-9-]*$`. Every decision your folder's
 entry realised reaches at least one entry here. A contract keeps the name the ancestors gave it; the task that builds one your folder's entry promises provides it too, at its paths or under them, as its yardstick.
-`dispatch` moves a stage off its default: producers run sonnet with effort scaled to difficulty, and a
-red, audit or contract-providing task's producer runs opus. `runs` names each project command the work
-runs beyond build, typecheck, tests and its checks (a codegen, asset or migration script; `node <script>`, bare,
+Code tiers each producer from the entry's fields; `dispatch: producer=` only raises it, never lowers it.
+`runs` names each project command the work runs beyond build, typecheck, tests and its checks (a codegen, asset or migration script; `node <script>`, bare,
 for a script its text runs or names); any other is denied. A folder that owns lockfiles,
 config roots or barrel files lists them in `shared` on the entry that plans it.
 

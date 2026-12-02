@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 commands: <build>, <typecheck>, <lint>, <test>, git add, git rm, git commit, git status, git diff, git log
 schemas: producer
 model: sonnet
-effort: medium
+effort: high
 ---
 You implement one leaf. Its acceptance criteria are the goal, the files it expects to change are
 the plan's prediction, and your commit series is the artifact everything downstream measures and

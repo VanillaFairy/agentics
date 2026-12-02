@@ -1,4 +1,5 @@
-// test/fast/role-tiers.test.mjs — pins the tier of a leaf's producer and reviewer, a raise, the refusal
+// test/fast/role-tiers.test.mjs — pins the tier of a leaf's producer (the rule, its markers, an author's
+// dispatch as a floor-raiser only) and reviewer, a raise, the refusal
 // of an unknown effort, and the commands a role may run once the repository's commands are known.
 //
 // Design: docs/DESIGN.md#model-tier and docs/DESIGN.md#roles.
@@ -9,7 +10,7 @@ import assert from 'node:assert/strict'
 import { EFFORTS, MODELS, loadRole, producerTier, raiseTier, reviewerTier, roleCommands, tierFor } from '../../lib/roles.mjs'
 import { rolePermissions } from '../../lib/permissions.mjs'
 import { leafOf, parseSpec } from '../../lib/spec.mjs'
-import { isYardstick, normalizeNode } from '../../lib/tree.mjs'
+import { hasMarker, isYardstick, normalizeNode } from '../../lib/tree.mjs'
 
 const role = (name) => loadRole(name).role
 const IMPLEMENTER = role('implementer')
@@ -31,36 +32,64 @@ test('the models and efforts a tier may name are listed weakest first', () => {
 
 // ------------------------------------------------------------------ producerTier
 
-test("producerTier takes the author's producer dispatch", () => {
-  const given = { model: 'haiku', effort: 'low' }
-  assert.deepEqual(producerTier(leaf({ dispatch: { producer: given } }), IMPLEMENTER, { intelligence: 'normal' }), given)
+const STRONG = { model: 'opus', effort: 'medium' }
+const normal = { intelligence: 'normal' }
+const contract = (name) => ({ name, paths: [] })
+const files = (n) => Array.from({ length: n }, (_, i) => 'src/f' + i + '.ts')
+const ids = (n) => Array.from({ length: n }, (_, i) => 'D' + (i + 1))
+
+test("an author's producer dispatch above the rule is taken", () => {
+  const given = { model: 'opus', effort: 'high' }
+  assert.deepEqual(producerTier(leaf({ dispatch: { producer: given } }), IMPLEMENTER, normal), given)
+  assert.deepEqual(producerTier(leaf({ role: 'red', dispatch: { producer: given } }), IMPLEMENTER, normal), given)
 })
 
-test("producerTier runs a yardstick leaf's producer on opus at the role's effort", () => {
-  const yardsticks = [leaf({ role: 'red' }), leaf({ role: 'audit' }), leaf({ provides: [{ name: 'store-paths', paths: ['lib/store.mjs'] }] })]
+test("an author's producer dispatch below the rule is raised to it", () => {
+  const cheap = { dispatch: { producer: { model: 'haiku', effort: 'low' } } }
+  assert.deepEqual(producerTier(leaf(cheap), IMPLEMENTER, normal), IMPLEMENTER.tier)
+  assert.deepEqual(producerTier(leaf({ ...cheap, role: 'red' }), IMPLEMENTER, normal), STRONG)
+  assert.deepEqual(producerTier(leaf({ consumes: [contract('c')], dispatch: { producer: { model: 'sonnet', effort: 'xhigh' } } }), IMPLEMENTER, normal), STRONG)
+})
+
+test("producerTier runs a yardstick leaf's producer on opus at medium", () => {
+  const yardsticks = [leaf({ role: 'red' }), leaf({ role: 'audit' }), leaf({ provides: [contract('store-paths')] })]
   for (const l of yardsticks) {
     assert.equal(isYardstick(l), true)
-    assert.deepEqual(producerTier(l, IMPLEMENTER, { intelligence: 'normal' }), { model: 'opus', effort: IMPLEMENTER.tier.effort }, l.role)
+    assert.deepEqual(producerTier(l, IMPLEMENTER, normal), STRONG, l.role)
   }
 })
 
-test("producerTier runs any other leaf's producer at the role's own tier", () => {
-  assert.equal(isYardstick(leaf()), false)
-  assert.deepEqual(producerTier(leaf(), IMPLEMENTER, { intelligence: 'normal' }), IMPLEMENTER.tier)
+test('each marker puts the producer on opus at medium, from its threshold up', () => {
+  const below = [leaf({ decisions: ids(2) }), leaf({ expects: files(3) }), leaf()]
+  const at = [leaf({ decisions: ids(3) }), leaf({ expects: files(4) }), leaf({ consumes: [contract('c')] })]
+  for (const l of below) {
+    assert.equal(hasMarker(l), false)
+    assert.deepEqual(producerTier(l, IMPLEMENTER, normal), IMPLEMENTER.tier)
+  }
+  for (const l of at) {
+    assert.equal(hasMarker(l), true)
+    assert.deepEqual(producerTier(l, IMPLEMENTER, normal), STRONG)
+  }
 })
 
-test("the low dial caps a producer's model at sonnet", () => {
+test("a leaf with no marker runs its producer at the role's own tier", () => {
+  assert.equal(isYardstick(leaf()), false)
+  assert.deepEqual(producerTier(leaf(), IMPLEMENTER, normal), IMPLEMENTER.tier)
+})
+
+test("the low dial caps a producer's model at sonnet, one effort step deeper", () => {
   const low = { intelligence: 'low' }
-  assert.deepEqual(producerTier(leaf({ role: 'red' }), IMPLEMENTER, low), { model: 'sonnet', effort: IMPLEMENTER.tier.effort })
-  assert.deepEqual(producerTier(leaf({ dispatch: { producer: { model: 'fable', effort: 'high' } } }), IMPLEMENTER, low), { model: 'sonnet', effort: 'high' })
-  assert.deepEqual(producerTier(leaf({ dispatch: { producer: { model: 'haiku', effort: 'low' } } }), IMPLEMENTER, low), { model: 'haiku', effort: 'low' })
+  assert.deepEqual(producerTier(leaf({ role: 'red' }), IMPLEMENTER, low), { model: 'sonnet', effort: deeper(STRONG.effort) })
+  assert.deepEqual(producerTier(leaf({ consumes: [contract('c')] }), IMPLEMENTER, low), { model: 'sonnet', effort: deeper(STRONG.effort) })
+  assert.deepEqual(producerTier(leaf({ dispatch: { producer: { model: 'fable', effort: 'high' } } }), IMPLEMENTER, low), { model: 'sonnet', effort: 'xhigh' })
+  assert.deepEqual(producerTier(leaf({ dispatch: { producer: { model: 'haiku', effort: 'low' } } }), IMPLEMENTER, low), IMPLEMENTER.tier)
   assert.deepEqual(producerTier(leaf(), IMPLEMENTER, low), IMPLEMENTER.tier)
 })
 
 test('the max dial takes a producer one effort step deeper', () => {
   const max = { intelligence: 'max' }
   assert.deepEqual(producerTier(leaf(), IMPLEMENTER, max), { model: IMPLEMENTER.tier.model, effort: deeper(IMPLEMENTER.tier.effort) })
-  assert.deepEqual(producerTier(leaf({ role: 'red' }), IMPLEMENTER, max), { model: 'opus', effort: deeper(IMPLEMENTER.tier.effort) })
+  assert.deepEqual(producerTier(leaf({ role: 'red' }), IMPLEMENTER, max), { model: 'opus', effort: deeper(STRONG.effort) })
   assert.deepEqual(producerTier(leaf({ dispatch: { producer: { model: 'opus', effort: 'high' } } }), IMPLEMENTER, max), { model: 'opus', effort: 'xhigh' })
 })
 

@@ -1217,7 +1217,7 @@ owns the record, its validation and every node's derived status.
 | `shared[]` | composite: designated shared files for its subtree (the [coupled lane](#coupled-work)) |
 | `rigor` | leaf: see [Rigor](#rigor) |
 | `role` | leaf: `none`, `red`, `green`, `audit` |
-| `dispatch` | `{producer?, reviewer?}` each `{model, effort}` — set by the node's author (see [Model tier](#model-tier)) |
+| `dispatch` | `{producer?, reviewer?}` each `{model, effort}` — set by the node's author; a producer's only raises the rule's tier (see [Model tier](#model-tier)) |
 | `context` | self-contained prose for the executor |
 | `retired` | a replan removed it |
 
@@ -3730,22 +3730,30 @@ the same way, and a fallback is no longer a separate path but the empty prior.
 
 ### Model tier
 
-The node's author sets `dispatch` per stage, because it holds the context. Defaults: **producers**
-(implementer, test-author) run the cheaper model, with effort scaled to the leaf's difficulty;
-**gates** (reviewer, auditor, planner, analyst, ruler: `GATES` in `lib/roles.mjs`, which `tierFor`
-reads) run the stronger model at moderate effort. A leaf whose
-output is a yardstick — `red`, `audit`, or one that `provides` a contract — runs its producer on the
-stronger model too. A fix round that failed to clear its blockers raises the producer one step, and
-that step may exceed the user's ceiling. The user's intelligence dial is otherwise a ceiling,
-derived from the session's model unless the user moves it (`low` → sonnet gates, `normal` and `max`
-→ opus, `max` one effort step deeper). A gate's effort follows the model it resolves to: opus at
-medium (high at `max`), sonnet one step above its call site's base, or above its role's own effort
-when the call site gives none; any other role runs at its call site's base, else at its role's own
-effort. A raised round is a fresh session one step up (`raiseTier` in `lib/roles.mjs`: haiku to
+A producer's tier is chosen before it runs, by code, from its plan entry, because the faults that
+cost most are quiet ones: work that passes its own close and is found wrong several merges later,
+where no fix round or check signals it. A failed round is no measure of whether the tier was right.
+**Producers** (implementer, test-author) run their role's own tier — the implementer on sonnet at
+high — unless the leaf is a yardstick (`red`, `audit`, or one that `provides` a contract) or carries
+a **marker**: it realises 3 or more decisions, expects 4 or more files, or consumes a contract
+(`hasMarker` in `lib/tree.mjs`). Those run their producer on opus at medium at least. On the
+records, an implementer leaf with no marker was caught wrong after merging about one time in seven,
+one with a marker about two in five; re-run from the same brief, opus at medium left about half the
+quiet faults sonnet at medium did. A node's author sets `dispatch` per stage; a producer's
+`dispatch` raises the rule's tier and never lowers it, so a planner's guess cannot undo it.
+**Gates** (reviewer, auditor, planner, analyst, ruler: `GATES` in `lib/roles.mjs`, which `tierFor`
+reads) run the stronger model at moderate effort. A fix round that failed to clear its blockers
+raises the producer one step, and that step may exceed the user's ceiling. The user's intelligence
+dial is otherwise a ceiling, derived from the session's model unless the user moves it (`low` →
+sonnet gates and producers, `normal` and `max` → opus, `max` one effort step deeper). A gate's
+effort follows the model it resolves to: opus at medium (high at `max`), sonnet one step above its
+call site's base, or above its role's own effort when the call site gives none; a producer capped at
+sonnet runs one effort step deeper; any other role runs at its call site's base, else at its role's
+own effort. A raised round is a fresh session one step up (`raiseTier` in `lib/roles.mjs`: haiku to
 sonnet, sonnet to opus at medium, else one effort step deeper; [Conversations](#conversations)); a
-resumed session keeps its thread's tier. A producer's tier is `producerTier` (the author's
-`dispatch.producer`, else the stronger model for a yardstick, else its role's own, under the
-dial), a reviewer's `reviewerTier` (the author's `dispatch.reviewer`, else `tierFor`). An
+resumed session keeps its thread's tier. A producer's tier is `producerTier` (the rule, raised by
+the author's `dispatch.producer`, under the dial), a reviewer's `reviewerTier` (the author's
+`dispatch.reviewer`, else `tierFor`). An
 execution tiers every unit from its envelope's dial, set when the execution starts: a relaunch's
 `--intelligence` does not change it, and another dial is another execution.
 

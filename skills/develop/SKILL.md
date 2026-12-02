@@ -99,8 +99,8 @@ judgment nobody asked it for. Only the user moves it off that mapping — a bare
 `normal` or `low` token, or `--intelligence=<tier>`.
 <!-- /agentics:verbatim -->
 
-The dial is a ceiling on the gates (planner, reviewer, auditor, analyst, ruler); producers run the
-cheaper model unless their task's entry set otherwise (`docs/DESIGN.md#model-tier`). At `low`,
+The dial is a ceiling on the gates (planner, reviewer, auditor, analyst, ruler); code tiers each
+producer from its task's entry (`docs/DESIGN.md#model-tier`). At `low`,
 say before launching that no strong reader remains anywhere in the loop.
 
 - `--plan-only`: stop at a `parked` checkpoint before anything is dispatched: the compiled plan is

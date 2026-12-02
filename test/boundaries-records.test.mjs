@@ -125,12 +125,13 @@ test('claims stand at the same head while nothing cleared them', (t) => {
   assert.equal(fresh(repo, [claims('h1')]).length, 1, 'cleared by a replan')
 })
 
-test('a fault lands once per node and channel in a run, and again after a new run', (t) => {
+test("a node's second fault in a run lands, its run having taken it up once; once held, none lands until a new run", (t) => {
   const repo = store(t)
   write(repo, { kind: 'run', fields: { program: 'execute', scope: { effort: E, folder: '.' }, pid: 1 } })
   write(repo, fault('a', 'program', 'threw'))
-  assert.deepEqual(fresh(repo, [fault('a', 'program', 'threw again')]), [], 'the same node and channel in the run')
-  assert.equal(fresh(repo, [fault('a', 'role')]).length, 1, 'another channel')
+  assert.equal(fresh(repo, [fault('a', 'program', 'threw again')]).length, 1, "the retry's fault")
+  write(repo, fault('a', 'program', 'threw again'))
+  assert.deepEqual(fresh(repo, [fault('a', 'role')]), [], 'held: nothing more lands on it')
   assert.equal(fresh(repo, [fault('b', 'program')]).length, 1, 'another node')
   write(repo, { kind: 'run', fields: { program: 'execute', scope: { effort: E, folder: '.' }, pid: 2 } })
   assert.equal(fresh(repo, [fault('a', 'program')]).length, 1, 'a new run')
@@ -209,10 +210,12 @@ test('faultRecords adds no park for an unaffected ruling, nor for one answered o
   assert.deepEqual(faultRecords('a', 'role', '', disk(repo)), [fault('a', 'role', '')], 'answered by a replan')
 })
 
-test('heldOf reads only the faults after the latest run', (t) => {
+test('heldOf holds a node from its second fault after the latest run', (t) => {
   const repo = store(t)
   write(repo, fault('a', 'program'))
-  assert.deepEqual([...heldOf(disk(repo).state)], ['a'], 'no run yet: every fault holds')
+  assert.equal(heldOf(disk(repo).state).size, 0, 'the first fault is taken up once more')
+  write(repo, fault('a', 'program'))
+  assert.deepEqual([...heldOf(disk(repo).state)], ['a'], 'no run yet: every fault counts')
   write(repo, { kind: 'run', fields: { program: 'execute', scope: {}, pid: 1 } })
   write(repo, fault('b', 'role'))
   write(repo, fault('b', 'checkout'))
@@ -275,6 +278,7 @@ test('recordAll run again appends nothing and reports the same stops', (t) => {
   const xc = executionContext({ repo, effort: E, execution: S, log: executionLog(repo, E, S) })
   const records = [escalated('a', 'blocked', 'd', 'x1'), message('b', 'producer:b', 'failures', {}, 1), fault('b', 'program')]
   const first = recordAll(xc, records)
+  assert.deepEqual(recordAll(xc, records).recorded.map((r) => r.kind), ['fault'], 'the run takes the faulted node up once')
   const count = xc.log.entries().length
   const again = recordAll(xc, records)
   assert.deepEqual(again.recorded, [])
@@ -285,6 +289,7 @@ test('recordAll run again appends nothing and reports the same stops', (t) => {
 test('recordAll reads the records on disk, not only its own port\'s', (t) => {
   const repo = store(t)
   const xc = executionContext({ repo, effort: E, execution: S, log: executionLog(repo, E, S) })
+  write(repo, fault('a', 'host_error'))
   write(repo, fault('a', 'host_error'))
   assert.deepEqual(recordAll(xc, [fault('a', 'host_error')]).recorded, [])
 })

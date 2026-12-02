@@ -510,8 +510,8 @@ not a budget ([L2](#l2--states-write-verdicts-numbers-dont)): git on a large or 
 seconds or a minute, and one still running at ten minutes waits on something nobody will answer. A
 synchronous git past it is killed and throws `GitHung`, so no caller reads a killed git as an answer;
 an awaited one resolves failed with the same message. A hang is the environment's, never a fault of
-the plugin's: in an execution the unit's node is held for the run by a `git_hung` stop, which the
-session relaunches past, and the same hang (the same git, at the same head of the node's branch) on
+the plugin's: in an execution the unit's node takes a `git_hung` stop, which the run takes up once
+more and then holds for the run ([Faults](#faults)), and the same hang (the same git, at the same head of the node's branch) on
 the node again since it was cleared escalates `git_hung` as no progress (`hungRecords` in
 `lib/boundaries/records.mjs`); a run outside one records it on the `git_hung` channel. No catch
 reads a hang as an answer (`rethrowHung` in `lib/store.mjs`): the leaf unit rejects with a `GitHung`
@@ -1363,11 +1363,13 @@ records only `program`, `git_hung` and `launch_failed`: a call of its that faile
 failed twice, a failure the runner could not classify — is the `cause` on its `returned` line and
 a loss the program's coverage block reports ([Coverage block](#coverage-block)); a call refused before
 it started is the step `refused:<dispatch>` ([The agent runner](#the-agent-runner)). No `escalated`
-event lands, so the node's status is what its last real record says. In an execution the node is
-held for the rest of the run — by a fault after the run's latest `run` line, recorded once per node
-and channel — which goes on with everything else; develop relaunches once the run ends, and the
-next run takes the node up where it stands. The same fault on the same node again is reported as a
-plugin defect with what it left undone, never asked as a question.
+event lands, so the node's status is what its last real record says. In an execution the run
+takes a node's first fault up again itself, at its next tick; from the node's second fault after
+the run's latest `run` line it is held for the rest of the run (`heldOf`), which goes on with
+everything else, and a held node takes no further fault record. "Once" is counted on the fault
+records, which no retry clears. Develop relaunches once the run ends, and the next run takes the
+node up where it stands. A fault is reported as a plugin defect with what it left undone, never
+asked as a question.
 
 ---
 

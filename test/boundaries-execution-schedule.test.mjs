@@ -228,14 +228,15 @@ test("schedule launches no more leaves than the pool allows, and only those of t
   assert.deepEqual(ids((await schedule(xc, { running: ['leaf:c/a'] })).launch), [], 'the one slot is taken')
 })
 
-test('schedule holds a node with a fault after the latest run, and takes it up in the next run', async (t) => {
+test('schedule takes a node up once after its first fault in a run, holds it from its second, and takes it up in the next run', async (t) => {
   const r = world(t, [root(), leaf('a', { expects: ['src/a.mjs'] }), leaf('b', { expects: ['src/b.mjs'] })])
   envelopeFor(r)
   const xc = ctxOf(r)
   recordAll(xc, [fault('a', 'role', 'the dispatch returned nothing')])
+  assert.deepEqual(ids((await schedule(xc, { running: [] })).launch).sort(), ['leaf:a', 'leaf:b'], 'its first fault: the run takes it up once more')
+  recordAll(xc, [fault('a', 'role', 'the dispatch returned nothing again')])
   assert.deepEqual(ids((await schedule(xc, { running: [] })).launch), ['leaf:b'], 'a held node is not launched again in this run')
-  assert.deepEqual(ids((await schedule(xc, { running: [] })).launch), ['leaf:b'])
-  assert.equal(stateKind(r, 'fault').length, 1)
+  assert.equal(stateKind(r, 'fault').length, 2)
 
   const next = await schedule(ctxOf(r), { running: [] })
   assert.deepEqual(ids(next.launch).sort(), ['leaf:a', 'leaf:b'], 'the next run takes it up')

@@ -344,8 +344,8 @@ stands: act on each once. Hold each line to `self-improve`'s signals: it decides
   dealt with is cleared with `retry` (4b). The running program takes the node up at its next tick.
 - `host_stop <dispatch>: <cause> until <time>`: the host is unavailable, said once per stretch; the run
   waits it out and resumes the call itself. Nothing to do; what is open can be answered meanwhile.
-- `fault <channel>: <detail>`: a plugin fault; its node is held for the rest of the run, which goes
-  on. Ask nothing: 4b relaunches it once the run ends; one naming a throw goes to `self-improve`.
+- `fault <channel>: <detail>`: a plugin fault; the run takes its node up once more, then holds it
+  for the rest of the run, which goes on. Ask nothing: 4b relaunches it once the run ends; one naming a throw goes to `self-improve`.
 - `ended <status>: complete=<bool> result=<file>`: read `result_file` and walk it (step 4).
   `ended failed` or `ended launch_failed` is a plugin fault: say so and start the same command once
   more; the same fault again is a plugin defect: take it through `self-improve`.

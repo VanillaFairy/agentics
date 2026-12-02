@@ -176,7 +176,7 @@ describe('the convergence ruling on a leaf\'s loop', { concurrency: 4 }, () => {
     assert.deepEqual(startsOf(w.rig, 'ruler', 'b'), [])
   })
 
-  test('a ruler dispatch that fails holds the leaf on a fault', T, async (t) => {
+  test('a ruler dispatch that fails is a fault the run takes up once more', T, async (t) => {
     const w = loopWorld(t, 3)
     w.rig.script({ [IMPL]: producerSteps(3), ...reviewSteps(THREE), [RULER(3)]: [failed('host_error')] })
     const out = await w.run('b')
@@ -184,13 +184,13 @@ describe('the convergence ruling on a leaf\'s loop', { concurrency: 4 }, () => {
     const faults = faultsOf(w.rig)
     assert.equal(faults.length, 1)
     assert.equal(faults[0].channel, 'host_error')
-    assert.ok(heldOf(stateOf(w.rig)).has('b'))
+    assert.ok(!heldOf(stateOf(w.rig)).has('b'), 'its first fault: the run takes it up once more')
     assert.equal(startsOf(w.rig, 'implementer', 'b').length, 3, 'no producer round follows')
     assert.deepEqual(stopsOn(w.rig), [])
     assert.equal(approvals(w.rig).length, 0)
   })
 
-  test('a ruling that comes back without a ruling holds the leaf on a role fault', T, async (t) => {
+  test('a ruling that comes back without a ruling is a role fault the run takes up once more', T, async (t) => {
     const w = loopWorld(t, 3)
     w.rig.script({ [IMPL]: producerSteps(3), ...reviewSteps(THREE), [RULER(3)]: [{ output: { why: 'it could not tell' } }] })
     const out = await w.run('b')
@@ -198,7 +198,7 @@ describe('the convergence ruling on a leaf\'s loop', { concurrency: 4 }, () => {
     const faults = faultsOf(w.rig)
     assert.equal(faults.length, 1)
     assert.equal(faults[0].channel, 'role')
-    assert.ok(heldOf(stateOf(w.rig)).has('b'))
+    assert.ok(!heldOf(stateOf(w.rig)).has('b'), 'its first fault: the run takes it up once more')
     assert.equal(startsOf(w.rig, 'implementer', 'b').length, 3, 'no producer round follows')
     assert.deepEqual(stopsOn(w.rig), [])
   })

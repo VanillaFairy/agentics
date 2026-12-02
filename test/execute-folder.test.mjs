@@ -1042,16 +1042,16 @@ test("a plan journaled on a round an earlier plan already used replays none of t
   assert.equal(ledger(w.rig, 'prepared').at(-1).hash, hashSpec(EDITED_TWICE))
 })
 
-test('a unit that settles with nothing recorded is a program fault holding its node for the run, and the tick loop yields to timers', async (t) => {
+test('a unit that settles with nothing recorded is a program fault, taken up once more and then held for the run, and the tick loop yields to timers', async (t) => {
   const w = world(t, { steps: clean(), writes: { 1: S1 } })
   assert.equal((await w.run()).outcome, 'prepared', 'the fixture: p is planned and compiled')
   recordAll(w.rig.xc, [parked('p', 'integration_critical', 'the landed work lacks y')])
   putSpec(w.rig, EDITED_SPEC)
   const calls = []
-  // Each unit settles at once and records nothing; a relaunch past the third throws, so a loop that spins ends on that fault.
+  // Each unit settles at once and records nothing; a relaunch past the sixth throws, so a loop that spins ends on that fault.
   const idleUnit = (name) => async (ctx, xc, args) => {
     calls.push(name + ':' + (args.folder || args.id || args.target))
-    if (calls.length > 3) throw new Error('launched again on the records it settled on')
+    if (calls.length > 6) throw new Error('launched again on the records it settled on')
     return { outcome: name === 'runLeaf' ? 'stopped' : 'prepared', survey: null }
   }
   const units = Object.fromEntries(['planFolder', 'runLeaf', 'mergeUnit', 'reviewUnit'].map((n) => [n, idleUnit(n)]))
@@ -1059,13 +1059,13 @@ test('a unit that settles with nothing recorded is a program fault holding its n
   setTimeout(() => { ticked = true }, 0)
   const seen = { notes: [], leaves: new Map(), reviews: [], reviewsLost: [], surveysLost: [], drift: [], failed: [], stopped: '' }
   await runUnits(w.ctx, w.rig.xc, {}, {}, seen, units)
-  assert.equal(calls.filter((c) => c === 'planFolder:p').length, 1, 'the plan of the edit ran once: ' + calls.join(', '))
-  assert.equal(new Set(calls).size, calls.length, 'no unit ran twice: ' + calls.join(', '))
+  assert.equal(calls.filter((c) => c === 'planFolder:p').length, 2, 'the plan of the edit ran once more after its first fault: ' + calls.join(', '))
+  assert.ok(calls.every((c) => calls.filter((x) => x === c).length <= 2), 'no unit ran a third time: ' + calls.join(', '))
   assert.ok(seen.notes.some((n) => n.startsWith('plan:p settled with nothing recorded')), seen.notes.join('\n'))
   assert.ok(ticked, 'a timer ran before the loop ended')
   // P5: a livelock is the plugin's defect, held on a fault the coverage lists, never a question for the user.
   const faults = w.rig.log.entries().filter((e) => e.kind === 'fault' && e.node === 'p')
-  assert.deepEqual(faults.map((f) => [f.channel, f.detail]), [['program', 'settled with nothing recorded']])
+  assert.deepEqual(faults.map((f) => [f.channel, f.detail]), [['program', 'settled with nothing recorded'], ['program', 'settled with nothing recorded']])
   assert.equal(readTree(w.rig.repo, E).events.filter((e) => e.kind === 'escalated' && e.node === 'p').length, 0, 'nothing asks the user')
 })
 
@@ -1074,7 +1074,7 @@ test('a unit that settles waiting (requeued, routed, paused) is no fault, and is
   assert.equal((await w.run()).outcome, 'prepared', 'the fixture: p is planned and compiled')
   recordAll(w.rig.xc, [parked('p', 'integration_critical', 'the landed work lacks y')])
   putSpec(w.rig, EDITED_SPEC)
-  const plans = ['requeue', 'prepared']
+  const plans = ['requeue', 'prepared', 'prepared']
   let planned = 0
   const settles = (outcome) => async () => ({ outcome, survey: null })
   const units = {
@@ -1087,9 +1087,9 @@ test('a unit that settles waiting (requeued, routed, paused) is no fault, and is
   }
   const seen = { notes: [], leaves: new Map(), reviews: [], reviewsLost: [], surveysLost: [], drift: [], failed: [], stopped: '' }
   await runUnits(w.ctx, w.rig.xc, {}, {}, seen, units)
-  assert.equal(planned, 2, 'the requeued plan ran again: ' + seen.notes.join(' | '))
+  assert.equal(planned, 3, 'the requeued plan ran again, and once more after its first fault: ' + seen.notes.join(' | '))
   const faults = w.rig.log.entries().filter((e) => e.kind === 'fault' && e.node === 'p')
-  assert.deepEqual(faults.map((f) => f.detail), ['settled with nothing recorded'], 'only the second plan, which waited on nothing')
+  assert.deepEqual(faults.map((f) => f.detail), ['settled with nothing recorded', 'settled with nothing recorded'], 'only the plans that waited on nothing')
 })
 
 test("a unit whose git hung past its ceiling holds its node on a git_hung stop, never a program fault", async (t) => {

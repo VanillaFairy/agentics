@@ -268,7 +268,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     assert.deepEqual(messages(w.rig, 'producer:b'), [])
   })
 
-  test('a reviewer dispatch that fails holds the leaf on a fault', T, async (t) => {
+  test('a reviewer dispatch that fails is a fault the run takes up once more', T, async (t) => {
     const w = world(t, { leaves: [bLeaf(YARD)] })
     w.job('implementer|b#1', (cwd) => work(cwd, { 'src/b.txt': 'ok\n' }, 'round one'))
     w.rig.script({ [IMPL]: [done()], [REV(1)]: [failed('host_error')] })
@@ -277,13 +277,13 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     const faults = faultsOf(w.rig)
     assert.equal(faults.length, 1)
     assert.equal(faults[0].channel, 'host_error')
-    assert.ok(heldOf(stateOf(w.rig)).has('b'))
+    assert.ok(!heldOf(stateOf(w.rig)).has('b'), 'its first fault: the run takes it up once more')
     assert.equal(startsOf(w.rig, 'implementer', 'b').length, 1, 'no producer round follows')
     assert.deepEqual(stopsOn(w.rig), [])
     assert.equal(approvals(w.rig).length, 0)
   })
 
-  test('a review that comes back without findings holds the leaf on a role fault', T, async (t) => {
+  test('a review that comes back without findings is a role fault the run takes up once more', T, async (t) => {
     const w = world(t, { leaves: [bLeaf(YARD)] })
     w.job('implementer|b#1', (cwd) => work(cwd, { 'src/b.txt': 'ok\n' }, 'round one'))
     w.rig.script({
@@ -295,7 +295,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     const faults = faultsOf(w.rig)
     assert.equal(faults.length, 1)
     assert.equal(faults[0].channel, 'role')
-    assert.ok(heldOf(stateOf(w.rig)).has('b'))
+    assert.ok(!heldOf(stateOf(w.rig)).has('b'), 'its first fault: the run takes it up once more')
     assert.equal(startsOf(w.rig, 'implementer', 'b').length, 1, 'no producer round follows')
     assert.equal(startsOf(w.rig, 'reviewer', 'b').length, 1)
     assert.equal(approvals(w.rig).length, 0)

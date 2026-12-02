@@ -186,32 +186,32 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     const faults = faultsOf(w.rig)
     assert.equal(faults.length, 1)
     assert.equal(faults[0].channel, channel)
-    assert.ok(heldOf(stateOf(w.rig)).has('b'), 'the leaf is held')
+    assert.ok(!heldOf(stateOf(w.rig)).has('b'), 'its first fault: the run takes it up once more')
     assert.deepEqual(stopsOn(w.rig), [], 'no escalation, no park')
     assert.equal(approvals(w.rig).length, 0)
   }
 
-  test('a dispatch that failed schema_failed is a role fault, and the leaf is held', T, async (t) => {
+  test('a dispatch that failed schema_failed is a role fault, taken up once more by the run', T, async (t) => {
     const w = world(t)
     w.rig.script({ [IMPL]: [failed('schema_failed'), failed('schema_failed')] })
     assertFaulted(w, await w.run('b'), 'role')
   })
 
-  test('a dispatch that failed host_error is a host_error fault, and the leaf is held', T, async (t) => {
+  test('a dispatch that failed host_error is a host_error fault, taken up once more by the run', T, async (t) => {
     const w = world(t)
     w.rig.script({ [IMPL]: [failed('host_error')] })
     assertFaulted(w, await w.run('b'), 'host_error')
   })
 
   for (const cause of ['checkout', 'watch_failed']) {
-    test(`a dispatch that failed ${cause} is a checkout fault, and the leaf is held`, T, async (t) => {
+    test(`a dispatch that failed ${cause} is a checkout fault, taken up once more by the run`, T, async (t) => {
       const w = world(t)
       const around = async (call) => ({ status: 'failed', cause, message: 'the host said ' + cause, session: call.thread.session })
       assertFaulted(w, await w.leg({ around }).run('b'), 'checkout')
     })
   }
 
-  test('a throw inside the unit is a program fault on the leaf', T, async (t) => {
+  test('a throw inside the unit is a program fault on the leaf; its second in the run holds it', T, async (t) => {
     const w = world(t)
     w.rig.script({})
     const out = await w.run('b')
@@ -219,8 +219,11 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     const faults = faultsOf(w.rig)
     assert.equal(faults.length, 1)
     assert.equal(faults[0].channel, 'program')
-    assert.ok(heldOf(stateOf(w.rig)).has('b'))
+    assert.ok(!heldOf(stateOf(w.rig)).has('b'), 'its first fault: the run takes it up once more')
     assert.deepEqual(stopsOn(w.rig), [])
+    assert.equal((await w.run('b')).outcome, 'faulted')
+    assert.equal(faultsOf(w.rig).length, 2)
+    assert.ok(heldOf(stateOf(w.rig)).has('b'), 'its second fault holds it for the run')
   })
 
   test('a git hung inside the unit rejects as GitHung for the git_hung stop, recording no program fault', T, async (t) => {
@@ -314,7 +317,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     assert.equal(approvals(again.rig).length, 1)
   })
 
-  test('a round closed on relaunch whose stored return is gone holds the leaf on a role fault', T, async (t) => {
+  test('a round closed on relaunch whose stored return is gone is a role fault the run takes up once more', T, async (t) => {
     const w = world(t)
     w.job('implementer|b#1', (cwd) => work(cwd, { 'src/b.txt': 'ok\n' }, 'make b'))
     w.rig.script({ [IMPL]: [done()] })
@@ -335,7 +338,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     const faults = faultsOf(again.rig)
     assert.equal(faults.length, 1)
     assert.equal(faults[0].channel, 'role')
-    assert.ok(heldOf(stateOf(again.rig)).has('b'))
+    assert.ok(!heldOf(stateOf(again.rig)).has('b'), 'its first fault: the run takes it up once more')
     assert.equal(approvals(again.rig).length, 0)
   })
 

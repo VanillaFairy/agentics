@@ -105,12 +105,12 @@ describe('the execute program', { concurrency: 4 }, () => {
     assertComplete(res)
   })
 
-  test('a lost integration review is a failed channel, and the review is not launched again in the run', T, async (t) => {
+  test('a lost integration review is taken up once more by the run, then a failed channel not launched again', T, async (t) => {
     const w = world(t, { leaves: ['a'] })
-    w.script({ [IMPL('a')]: [done()], 'reviewer|.|integration:.:1': [failed('host_error')] })
+    w.script({ [IMPL('a')]: [done()], 'reviewer|.|integration:.:1': [failed('host_error'), failed('host_error')] })
     const res = await w.run()
 
-    assert.equal(callsOf(w, 'reviewer').length, 1, 'one reviewer call')
+    assert.equal(callsOf(w, 'reviewer').length, 2, 'the first fault is taken up once more; the second holds it')
     assert.deepEqual(res.faults.map((f) => [f.id, f.channel]), [['.', 'host_error']])
     assert.ok(res.coverage.failed_channels.includes('integration-review'), JSON.stringify(res.coverage.failed_channels))
     assert.ok(res.coverage.unreached.includes('. is not integrated: reviewing'), JSON.stringify(res.coverage.unreached))
@@ -118,7 +118,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     assert.equal(res.coverage.complete, false)
   })
 
-  test('a merge held on a checkout fault is not launched again in the run', T, async (t) => {
+  test('a merge faulted on a moved checkout is taken up once more by the run', T, async (t) => {
     const w = world(t, { leaves: ['a'] })
     const { rig } = w
     w.script({ [IMPL('a')]: [done()] })
@@ -138,10 +138,9 @@ describe('the execute program', { concurrency: 4 }, () => {
     }
 
     assert.equal(moved, true, 'the fixture: the checkout moved')
-    assert.equal(kinds(rig, 'batch-started').length, 1, 'one batch')
-    assert.deepEqual(res.faults.map((f) => [f.id, f.channel]), [['.', 'checkout']])
-    assert.equal(statusOf(rig, 'a'), 'approved')
-    assert.equal(callsOf(w, 'reviewer').length, 0, 'no reviewer call')
+    assert.equal(kinds(rig, 'batch-started').length, 2, 'the batch again, once')
+    assert.deepEqual(res.faults[0], { id: '.', channel: 'checkout' })
+    assert.equal(statusOf(rig, 'a'), 'merged', 'the second batch, on a still checkout, lands it')
     assert.equal(res.coverage.complete, false)
   })
 

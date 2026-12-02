@@ -47,8 +47,10 @@ returns its result and writes no result file itself.
 - No `brief`, `threadBrief` or `prompt` here is a literal, template or concatenation
   (`prompt-origin` lint). Prompt text lives in `lib/briefs/`, `lib/brief.mjs` or a `renderMessage`
   template.
-- No loop bound or turn cap (`no-loop-bounds`, `no-turn-caps`). A loop that needs to stop asks a
-  ruler through `askAfter` in `converge.mjs`; a leaf's loop asks through `rulingDue` there.
+- No turn cap (`no-turn-caps`), and a loop a counter ends exits only on a bound read through `num()`
+  or the user's `args`, writing a hold, a failure or a skip there (`loop-exits`). A loop that needs
+  a judgment to stop asks a ruler through `askAfter` in `converge.mjs`; a leaf's loop asks through
+  `rulingDue` there.
 - `recordOnce` records a message once per node, thread, round and `msg`, so a second message of the
   same kind in one round is silently the first; it needs a new round.
 - `reviewUnit` (`execute/integrate.mjs`) names a child's criterion unit `criterion:<leaf>#<n>`, and

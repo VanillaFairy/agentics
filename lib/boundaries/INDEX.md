@@ -36,7 +36,8 @@ put back where it started.
 
 ## INVARIANTS & GOTCHAS
 
-- A fault holds its node for the rest of the run (`heldOf`); only the next run takes it up.
+- A node's first fault in a run is taken up again by that run; from its second, `heldOf` holds the
+  node until the next run. The count reads the fault records, which no retry clears.
 - `driftOf` in `merge.mjs` finds contract drift only on the batch that landed it. That is why
   `faultRecords` adds the `contract_drift` park while a drift ruling stands unanswered: a fault
   alone would let the next run take the node up on a moved contract.

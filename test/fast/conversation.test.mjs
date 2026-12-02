@@ -32,6 +32,7 @@ const TABLE = [
   { msg: 'findings', from: 'probe', to: 'planner' },
   { msg: 'problems', from: 'code', to: 'planner' },
   { msg: 'chosen', from: 'code', to: 'planner' },
+  { msg: 'answered', from: 'code', to: 'planner' },
   { msg: 'refusals', from: 'code', to: 'thread' },
   { msg: 'cut_off', from: 'code', to: 'thread' },
   { msg: 'left_out', from: 'code', to: 'thread' },

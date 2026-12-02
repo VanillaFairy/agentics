@@ -971,6 +971,19 @@ test("a session's edit of a planner-written folder over its park is scheduled, r
   assert.deepEqual(plans(), [], 'and nothing plans it again')
 })
 
+test("the planner reads the user's answer to its own question before the edit is reviewed, and its account is kept", async (t) => {
+  const asked = { output: { status: 'needs_decision', text: 'Which?', questions: [] } }
+  const read = { output: { state: 'settled', reading: 'y is added after x', open: '', questions: [] } }
+  const w = world(t, { steps: { ...planner(asked, read), ...probing(2, EDITED_SPEC) } })
+  assert.equal((await w.run()).outcome, 'stopped', 'the fixture: the planner asks')
+  const park = parks(w.rig).at(-1)
+  append(w.rig.repo, E, 'ledger', [{ kind: 'answered', asked: 1, nodes: ['p'], answers: [{ question: 'Which?', answer: 'Add y after x' }], by: 'user' }])
+  putSpec(w.rig, EDITED_SPEC)
+  assert.equal((await w.run({ why: 'spec_edited' })).outcome, 'prepared')
+  assert.deepEqual(messages(w.rig, 'answered').map((m) => m.payload.answers.map((a) => a.answer)), [['Add y after x']])
+  assert.deepEqual(ledger(w.rig, 'answer_read').map((l) => [l.park, l.state, l.reading]), [[park.seq, 'settled', 'y is added after x']])
+})
+
 test('an edited planner spec whose gate is open is prepared and compiled once its plan stop is retried, with no review again', async (t) => {
   const w = world(t, { steps: clean(), writes: { 1: S1 } })
   assert.equal((await w.run()).outcome, 'prepared', 'the fixture: p is planned and compiled')

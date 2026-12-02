@@ -14,7 +14,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { executionContext } from '../lib/boundaries/records.mjs'
-import { specCheck, specGate, specPrepare, specReviewed, specSettle } from '../lib/boundaries/spec.mjs'
+import { specAnswerRead, specCheck, specGate, specPrepare, specReviewed, specSettle } from '../lib/boundaries/spec.mjs'
 import {
   approvalState, recordApproval, recordDisposition, recordPreparation, recordReviewed,
 } from '../lib/approval.mjs'
@@ -309,6 +309,26 @@ test('spec-check: under the permission a detail is chosen, listed once for veto 
   const both = await specCheck(xc, { folder: 'p', dispatch: planner(xc, 2, { status: 'needs_decision', questions: [detail(), detail({ kind: 'A', question: 'Ship it?' })] }) })
   assertStop(both, 'p', 'parked', 'needs_decision')
   assert.ok(statusOf(xc).last.question.startsWith('Ship it?'), 'only the A question is put')
+})
+
+test('answer-read: the asker reads the answer; settled and opening nothing goes on, anything else parks again before a review', async (t) => {
+  const park = { seq: 7, question: 'Ship it on Friday?' }
+  const read = (ret) => {
+    const xc = rig(t)
+    return { xc, out: specAnswerRead(xc, { folder: 'p', dispatch: planner(xc, 1, { reading: '', open: '', ...ret }), park }) }
+  }
+  const settled = read({ state: 'settled', reading: 'Friday it is' })
+  assert.equal(settled.out.status, 'settled')
+  assert.deepEqual(ledger(settled.xc, 'answer_read').map((l) => [l.park, l.state, l.reading, l.opens]), [[7, 'settled', 'Friday it is', 0]])
+  assert.equal(parks(settled.xc).length, 0)
+  const parkedWith = (ret, part) => {
+    const { xc, out } = read(ret)
+    assertStop(out, 'p', 'parked', 'needs_decision')
+    assert.ok(statusOf(xc).last.question.includes(part), part)
+  }
+  parkedWith({ state: 'not_settled', open: 'which Friday' }, 'which Friday')
+  parkedWith({ state: 'different_point', reading: 'the release name' }, 'Ship it on Friday?')
+  parkedWith({ state: 'settled', reading: 'yes', questions: [detail({ kind: 'A', question: 'And the notes?' })] }, 'And the notes?')
 })
 
 test('spec-check: any other status escalates plan_<status> on the planner\'s dispatch', async (t) => {

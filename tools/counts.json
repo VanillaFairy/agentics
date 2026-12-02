@@ -6,6 +6,7 @@
     "lib/programs/execute/folder.mjs:planFolder:dynamic#3",
     "lib/programs/execute/folder.mjs:planFolder:dynamic#4",
     "lib/programs/execute/folder.mjs:planFolder:dynamic#5",
+    "lib/programs/execute/folder.mjs:planFolder:dynamic#6",
     "lib/programs/execute/integrate.mjs:judgeUnits:ruler",
     "lib/programs/execute/integrate.mjs:reviewUnit:reviewer",
     "lib/programs/execute/integrate.mjs:ruleUnit:ruler",
@@ -84,7 +85,7 @@
     }
   ],
   "shown": {
-    "lib_lines": 26099,
+    "lib_lines": 26394,
     "record_kinds": 34,
     "migrations": 9
   }

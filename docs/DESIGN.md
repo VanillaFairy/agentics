@@ -44,6 +44,7 @@ returns. No model carries another program's output, and no session starts an age
 | `.agentics/<effort>/` | One effort: a `DESIGN.md` per folder, and its `.state/` — nodes, events, ledger, evidence, gotchas, executions and locks ([Storage](#storage)) |
 | `.agentics/.state/` | What every effort shares: the slot pool, the evidence pool and program runs outside an execution |
 | `.agentics/config.json` | The project's settings, edited by the user (`max_parallel`, `max_agents`, `claude_cli`, `guidance`, `ceiling`) |
+| `.agentics/permissions.md` | The user's permissions for every effort of the project, a line each, appended only on their answer and theirs to edit ([Items](#items)) |
 | `.claude/worktrees/` | Integration and leaf worktrees, the throwaway worktrees of an inline review and of an execution's investigator while they run, and the trees an execution's searches are pinned to (`search-<effort>-<sha8>`) |
 | `refs/agentics/review/<run>` | An inline review's snapshot of the working tree, kept as the record its result names ([The simple task](#the-simple-task)) |
 
@@ -1078,6 +1079,7 @@ sent where is the routing table (`ROUTES`):
 | `findings` of a probe | the autonomous review | the planner session that wrote the spec | dispositions |
 | `problems` | the spec check (code) | the planner session that wrote the spec | a corrected spec |
 | `chosen` | the spec check (code), on the details it sorted the run's | the planner session that asked | the spec realising each as chosen |
+| `answered` | the plan of a folder the session edited over the planner's own question (code) | the planner session that asked | `planner_answer` |
 | `refusals` | the evidence recorder, settling a probe's findings, or settling a changed spec (code) | the thread whose return was refused: the judge's session for items, the planner's for dispositions, the ruler's for rulings | corrected items, dispositions or rulings |
 | `cut_off` | code, for a call started and never returned | the thread's session | the turn finished and its whole structured output returned, from the start |
 | `left_out` | code, leading a fresh session's replay that left its oldest messages out to fit ([The agent runner](#the-agent-runner)) | the thread's session | the round goes on from the latest messages |
@@ -1255,6 +1257,16 @@ next round as a `chosen` message to realise, never as a Decisions row: a planner
 decision, so the item is the record of whose word it is. Every A question in the return parks the
 folder `needs_decision`, put in the asker's shape (`questionText`). A return of details alone goes
 back to the planner and stops nothing.
+
+**The asker reads the answer before anything runs on it.** When the session's edit answers the
+planner's own question (its `needs_decision` park), the folder's plan first hands the planner the
+question and the user's words as an `answered` message, and the planner returns four things
+(`planner_answer`): settled, with its one-line reading beside their words; not settled, with what is
+still open; a different point; and what the answer opens, as questions in the same shape, or none.
+Code keeps the account as an `answer_read` ledger line and sorts what it opens like any question
+(`specAnswerRead` in `lib/boundaries/spec.mjs`). Only a settled answer that opens no question of
+the user's goes on to the check and the review; anything else parks the folder again at once, so
+no review round is bought until the chain is drained.
 
 **A permission has a lifetime.** It is a sentence of the user's on record, asked as a `permission`
 item with the choices for this effort, for this project, or no. For the effort it is a `permission
@@ -4962,7 +4974,9 @@ held) · `asked {nodes[]}` (a question opened; its token
 is `answer <effort>#<seq>`) · `answered {asked, nodes[], answers[{question, answer}], by: user |
 terminal, at?, typed?}` (`at` the transcript line the batch was read from; `typed` with `asked: 0` for an
 instruction typed with no question) · `delegation {text, by, at}` (a sentence of the user's handing a class of
-their questions to the run) · `prepared {folder, hash,
+their questions to the run) · `answer_read {folder, park, state: settled | not_settled | different_point,
+reading, open, opens, by: planner}` (the planner's account of the user's answer to its question, the
+reading marked as the asker's; [Items](#items)) · `prepared {folder, hash,
 review, by: planner, rules[], renamed_from?}` · `compiled {folder, hash}` · `disposition {folder, finding,
 outcome: incorporated | discarded, by: user | planner | session}` (`session` never for an ambiguity) · `review_skipped {folder, hash, reason}` ·
 `reviewed {folder, hash, complete, remaining[], ambiguities[], clean[], sections{}}` (one per
@@ -5681,7 +5695,8 @@ unsplittable | blocked, text, questions?}`. Settling a review, in the same sessi
 needs_decision | blocked, dispositions[{finding, outcome: incorporated | discarded}], text, questions?}`.
 `questions[{question, options[{option, scenario}], recommendation, kind: A | B, rests_on[],
 nearest{quote, why_not}, from_answer}]` is a `needs_decision` return's questions, sorted by
-`sortQuestions` ([Items](#items)).
+`sortQuestions` ([Items](#items)). Reading the user's answer to its question, in the same session:
+`planner_answer {state: settled | not_settled | different_point, reading, open, questions?}`.
 Answering a leaf's request, in the same session — `needs_context` delivered as its message, any
 other (`decompose`, `unsplittable`, `premise_mismatch`, a verify leaf's
 finding, a ruler's question) as a brief of its own — the spec edited and the writing return; the

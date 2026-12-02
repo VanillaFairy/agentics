@@ -37,6 +37,7 @@
     "escalated:command_unknown",
     "escalated:compile_refused",
     "escalated:consolidation_unrevertable",
+    "escalated:fails_full_suite",
     "escalated:fails_on_integration",
     "escalated:git_hung",
     "escalated:lib/boundaries/judge.mjs:judgeClose:dynamic",
@@ -83,8 +84,8 @@
     }
   ],
   "shown": {
-    "lib_lines": 25558,
-    "record_kinds": 33,
+    "lib_lines": 26099,
+    "record_kinds": 34,
     "migrations": 9
   }
 }

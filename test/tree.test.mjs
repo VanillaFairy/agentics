@@ -288,6 +288,16 @@ test('a node first seen in this batch cannot state a decision the approved copy 
   assert.ok(out.problems.some((p) => p.node === 'b'))
 })
 
+test('a writer other than compile may not leave a root criterion realised before realised by no node after', () => {
+  const r = repo()
+  seedTree(r, 'e1', [root(), leaf('a', { goal: ['G1'] }), leaf('b', { goal: ['G2'] })])
+  const out = addNodes(r, 'e1', [leaf('a')], { by: 'planner', reason: 'test' })
+  assert.equal(out.ok, false)
+  assert.match(out.problems.map((p) => p.problem).join(), /root criterion G1/)
+  assert.equal(addNodes(r, 'e1', [leaf('a'), leaf('c', { goal: ['G1'] })], { by: 'planner', reason: 'test' }).ok, true, 'carried by another node it stands')
+  assert.equal(addNodes(r, 'e1', [leaf('b')], compiled({})).ok, true, 'compile writes what the approved spec says, the spec check holding its goal')
+})
+
 test('compile may change a contract only on a node whose spec the user approved', () => {
   const r = repo()
   seedTree(r, 'e1', [root(), leaf('a', { provides: [{ name: 'api', paths: ['src/a.js'] }] })])

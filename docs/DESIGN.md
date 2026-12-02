@@ -2184,7 +2184,8 @@ node whose entry sits in a spec the user approved — but a contract added to wh
 which declares a dependency and moves no provider, is admitted from any replan, while one it
 consumed must stay, at its paths; and a decision a leaf or a design node realised
 before must be realised by one after, unless a `dropped` entry of a spec the user approved gave it
-up. The planner returns `needs_decision` or `contract_changed` instead. Replans append
+up; and outside compile a root criterion a node named under `goal:` before must be named by one
+after. The planner returns `needs_decision` or `contract_changed` instead. Replans append
 `replanned` events; nothing is rewritten, and merged work stays. A replan that leaves a leaf exactly
 as it was escalates as `replan_not_converging` rather than sending the same executor back to the
 same wall.
@@ -2208,6 +2209,11 @@ running, is growing (`growingOf`): today a folder's design, its complete review 
 against what the planner incorporated of the round before (`disposition`). The list shows it with
 the findings its latest round left open and what its design has cost since launch. It holds
 nothing: no number of the plugin's ends a loop (L2).
+
+**Every edit of the plan by a writer other than compile** keeps every root criterion it found
+realised: a success sentence a live node named under `goal:` before the batch is named by one after
+it (`decisionProblems` in `lib/tree.mjs`), as a decision is. Compile writes what an approved spec
+says, and the spec check holds that spec's goal ([The goal](#the-goal)).
 
 **Why:** a cause that comes back says the last means did not fit it, not that the goal cannot be
 met; the count of failed closes is a cell of the numbers table, so the ladder's first step moves by

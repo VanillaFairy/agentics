@@ -131,9 +131,9 @@ test('a typed instruction is an answer with no question, kept word for word once
 
 /** An open item of `of` on the root, and the user's recorded answer `words` to the question that put it. */
 async function itemAnswered(t, repo, of, words, extra = {}) {
-  const [opened] = append(repo, E, 'events', [{ kind: 'item', node: '.', execution: '', of, text: 'May the run choose details?', choices: [], opened_by: 'run', ...extra }]).seqs
+  const [opened] = append(repo, E, 'events', [{ kind: 'item', node: '.', execution: '', of, text: 'May the run pay for speed?', choices: [], opened_by: 'run', ...extra }]).seqs
   const { asked, token } = openQuestion(repo, E, { nodes: [] })
-  const out = await recordAnswer(repo, E, asked, session(t, { [token + ' May the run choose details?']: words }))
+  const out = await recordAnswer(repo, E, asked, session(t, { [token + ' May the run pay for speed?']: words }))
   return { item: opened, answered: out.answered }
 }
 
@@ -141,15 +141,15 @@ const events = (repo, kind) => readLog(repo, E, 'events').entries.filter((e) => 
 
 test("a permission is kept with the lifetime the user's answer picked, and its item closes", async (t) => {
   const repo = effort(t)
-  const once = await itemAnswered(t, repo, 'permission', 'for this effort', { name: 'details' })
+  const once = await itemAnswered(t, repo, 'permission', 'for this effort', { name: 'pace' })
   assert.equal(closeItem(repo, E, once).ok, true)
-  assert.equal(permissionOf('details', readLog(repo, E, 'events').entries, readPermissions(repo)).scope, 'effort')
+  assert.equal(permissionOf('pace', readLog(repo, E, 'events').entries, readPermissions(repo)).scope, 'effort')
   assert.deepEqual(events(repo, 'item_closed').map((c) => [c.item, c.why, c.record]), [[once.item, 'for this effort', once.answered]])
 
   const wide = await itemAnswered(t, repo, 'permission', 'for this project', { name: 'assets' })
   assert.equal(closeItem(repo, E, wide).ok, true)
   assert.equal(permissionOf('assets', [], readPermissions(repo)).granted, true, 'the project line is read with no effort record')
-  assert.ok(readPermissions(repo).includes('"May the run choose details?"'), 'the line keeps what was asked')
+  assert.ok(readPermissions(repo).includes('"May the run pay for speed?"'), 'the line keeps what was asked')
 })
 
 test('an item closes only on an answer that picks one of its choices, and only while it is open', async (t) => {

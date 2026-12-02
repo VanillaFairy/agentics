@@ -288,19 +288,8 @@ const detail = (over = {}) => ({
   recommendation: 'name', kind: 'B', rests_on: ['x'], nearest: { quote: '', why_not: '' }, from_answer: 0, ...over,
 })
 
-test('spec-check: a detail meeting no permission parks as a question and asks the permission once', async (t) => {
+test('spec-check: with no permission on record a detail is chosen, listed once for veto and sent to the next round; nothing stops', async (t) => {
   const xc = rig(t)
-  const out = await specCheck(xc, { folder: 'p', dispatch: planner(xc, 1, { status: 'needs_decision', questions: [detail()] }) })
-  assertStop(out, 'p', 'parked', 'needs_decision')
-  assert.ok(statusOf(xc).last.question.includes('name (recommended): A to Z'))
-  assert.deepEqual(events(xc, 'item').map((i) => [i.of, i.name]), [['permission', 'details']])
-  await specCheck(xc, { folder: 'p', dispatch: planner(xc, 2, { status: 'needs_decision', questions: [detail()] }) })
-  assert.equal(events(xc, 'item').length, 1, 'a permission already asked is not asked again')
-})
-
-test('spec-check: under the permission a detail is chosen, listed once for veto and sent to the next round; nothing stops', async (t) => {
-  const xc = rig(t)
-  append(xc.repo, E, 'events', [{ kind: 'permission', node: '', execution: '', name: 'details', granted: true, answered: 1, by: 'user' }])
   const out = await specCheck(xc, { folder: 'p', dispatch: planner(xc, 1, { status: 'needs_decision', questions: [detail()] }) })
   assert.equal(out.status, 'chosen')
   assert.deepEqual(out.stops, [])

@@ -224,16 +224,16 @@ edits only the files it was asked to edit; dispatched work happens on branches a
 framework owns.
 
 Clause 1's source on every decision row is in force ([The user's word](#the-users-word)), and a
-detail the run chooses mid-run on its asker's return is a `veto` item listing it, under the user's
-`details` permission ([Items](#items)). *Not in force until step 5:* clause 4's rewrite of a task list; until then a change of tasks parks `needs_respec`.
+detail the run chooses mid-run on its asker's return is a `veto` item listing it ([Items](#items)).
+*Not in force until step 5:* clause 4's rewrite of a task list; until then a change of tasks parks `needs_respec`.
 *Until step 8:* clause 5's landing rule; until then the branch moves only on the user's explicit go,
 with no open escalation.
 
 *Enforced by:* the decision rows' sources (`SOURCES` in `lib/spec.mjs`), whose check refuses a row
 reading `answered` with no answer of the user's behind it, and `vetoRows` in `lib/items.mjs`, which
 lists every row they did not answer once for veto; `sortQuestions` in `lib/questions.mjs`, which lets
-the run decide only a detail that passes the countable B test under the user's `details` permission
-(`permissionOf`), and asks everything else; `verifyAnswer` in `lib/host.mjs`, which `approve`, `land --action merge`
+the run decide only a detail that passes the countable B test, listed for veto, and asks everything
+else; `verifyAnswer` in `lib/host.mjs`, which `approve`, `land --action merge`
 (`landAct`) and `adopt --action act` (`adoptAct`) call, and which refuses unless the user's answer
 chose that act for that folder or effort at that hash ([The user's word](#the-users-word));
 `answerTo` in `lib/host.mjs`, through which `lib/answers.mjs record` keeps an answer only as the
@@ -1250,13 +1250,13 @@ change undoes — the plan entries resting on it (`rests_on`) and the recorded w
 with why it does not settle it. Code checks the countable half of B against the spec as the planner
 wrote it (`sortQuestions` in `lib/questions.mjs`): the shape whole, exactly one entry resting on it,
 a task that provides and consumes no contract, at a rigor below the top. A question in doubt is A.
-The run decides a B only under the user's `details` permission; a B that meets none on record is
-asked as A, and the permission is asked once beside it. The details the run decides in one return
-are one `veto` item listing each with the recommendation chosen (`chosen[]`), sent to the planner's
-next round as a `chosen` message to realise, never as a Decisions row: a planner states no
-decision, so the item is the record of whose word it is. Every A question in the return parks the
-folder `needs_decision`, put in the asker's shape (`questionText`). A return of details alone goes
-back to the planner and stops nothing.
+A B that passes is the run's to choose (L4.1): it takes the asker's recommendation and lists it for
+veto, and asks no permission first. The details the run decides in one return are one `veto` item
+listing each with the recommendation chosen (`chosen[]`), sent to the planner's next round as a
+`chosen` message to realise, never as a Decisions row: a planner states no decision, so the item
+is the record of whose word it is. Every A question in the return parks the folder
+`needs_decision`, put in the asker's shape (`questionText`). A return of details alone goes back to
+the planner and stops nothing.
 
 **The asker reads the answer before anything runs on it.** When the session's edit answers the
 planner's own question (its `needs_decision` park), the folder's plan first hands the planner the

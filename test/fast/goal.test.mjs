@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { goalLines, goalSummary } from '../../lib/goal.mjs'
+import { goalLines, goalSummary, withClaims } from '../../lib/goal.mjs'
 import { goalOf, parseSpec, rulesOf } from '../../lib/spec.mjs'
 
 const spec = (intent) => parseSpec('# T\n\n## Intent\n\n' + intent + '\n\n## Decisions\n\n## Design\n\n## Plan\n\n## Open questions\n\n## Evidence\n')
@@ -38,7 +38,7 @@ const status = (merged) => new Map([...nodes.keys()].map((id) => [id, { status: 
 
 test('goalLines: a sentence is computed only once every node naming it is merged under the measured folder', () => {
   const lines = goalLines({ goal, nodes, status: status(['a/x']), ran: new Map([['npm test', false]]), under: 'a' })
-  assert.deepEqual(lines.map((l) => l.state), ['red', 'for the root review', 'look owed', 'not yet', 'no task'])
+  assert.deepEqual(lines.map((l) => l.state), ['red', 'not run', 'look owed', 'not yet', 'no task'])
   assert.equal(goalLines({ goal, nodes, status: status(['a/x', 'b']), under: '.' })[3].state, 'not run')
   assert.equal(goalLines({ goal, nodes, status: status(['a/x', 'b']), ran: new Map([['npm run other', true]]) })[3].state, 'passed')
 })
@@ -46,4 +46,14 @@ test('goalLines: a sentence is computed only once every node naming it is merged
 test('goalSummary is "not computed" while any sentence states no form, and never refuses or passes', () => {
   assert.equal(goalSummary([{ form: '', state: 'no form' }, { form: '', state: 'no form' }]), 'not computed: 2 of 2 sentences have no form')
   assert.equal(goalSummary([{ form: 'check', state: 'red' }, { form: 'look', state: 'look owed' }, { form: 'check', state: 'red' }]), '2 red, 1 look owed')
+})
+
+test("a claim sentence takes its state from the root review's ruling of the claim it names, and never passes unruled", () => {
+  const at = (claims) => goalLines({ goal, nodes, status: status(['a/x']), under: 'a', claims })[1].state
+  assert.equal(at([{ claim: 'G2: it reads well', ruling: 'met' }]), 'passed')
+  assert.equal(at([{ claim: 'G2: it reads well', ruling: 'deviates' }]), 'red')
+  assert.equal(at([{ claim: 'G2: it reads well', ruling: 'cant_tell' }]), 'not run')
+  assert.equal(at([{ claim: 'G20: other', ruling: 'met' }, { claim: 'it reads well', ruling: 'met' }]), 'not run')
+  const before = goalLines({ goal, nodes, status: status(['a/x']), under: 'a' })
+  assert.deepEqual(withClaims(before, [{ claim: 'G2: x', ruling: 'equivalent' }]).map((l) => l.state), before.map((l, i) => (i === 1 ? 'passed' : l.state)))
 })

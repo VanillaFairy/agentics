@@ -1639,10 +1639,16 @@ carries an entry's `goal` onto its node.
 
 At each folder's landing — its suite gate — code computes the goal test (`goalLines` in
 `lib/goal.mjs`) and records it as a `goal` event: a sentence is `not yet` while a node naming it is
-unmerged or outside the folder, `no task` when none names it, `look owed`, `for the root review`,
-and a check sentence whose nodes have all merged under the folder is measured in the gate's own
-measurement, `passed` or `red`. A red line fails no gate and draws no task: only the folder's
-criterion checks fail it. The landing view shows the latest test. A root approved before the rule
+unmerged or outside the folder, `no task` when none names it, `look owed`; a check sentence whose
+nodes have all merged under the folder is measured in the gate's own measurement, `passed` or
+`red`; and a claim sentence takes the root review's ruling of it, `passed` on `met` or
+`equivalent`, `red` on `under`, `over`, `deviates` or `spec_defect`, and `not run` while no root
+review stands or its ruling is `cant_tell`. The root review's brief lists the claim sentences and
+asks for each as a claim its id leads (`G2: …`), and that prefix is how code finds the ruling: a
+claim stated without it reads `not run`, never `passed`. A red line fails no gate and draws no task:
+only the folder's criterion checks fail it. The landing view shows the latest test, its claim
+sentences ruled by the root's latest review (`withClaims`), since that review runs after the root's
+gate recorded the test. A root approved before the rule
 reads "not computed: n of n sentences have no form" until the user gives its sentences their forms;
 that line neither refuses nor passes, and an entry's link to its sentence is never written back
 into a spec approved before.

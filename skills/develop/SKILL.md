@@ -338,8 +338,8 @@ stands: act on each once. Hold each line to `self-improve`'s signals: it decides
 - `<id> escalated <reason>` or `<id> parked <return>`: a stop of that node alone; the run goes on.
   Read its text on the node's card (step 0). Settle it at once where step 4b or 4c makes it yours.
   A park that is not yours is a question: overseen, ask the user at once. An escalation is a failure, never a
-  question: the run already retried it once if it could (4b). A re-spec's approval and compile clears a park; an escalation whose cause is
-  dealt with is cleared with `retry` (4b). The running program takes the node up at its next tick.
+  question: the run already retried it once if it could (4b). A re-spec's approval and compile releases a park; an escalation whose cause is
+  dealt with is released with `retry` (4b). The running program takes the node up at its next tick.
 - `host_stop <dispatch>: <cause> until <time>`: the host is unavailable, said once per stretch; the run
   waits it out and resumes the call itself. Nothing to do; what is open can be answered meanwhile.
 - `fault <channel>: <detail>`: a plugin fault; the run takes its node up once more, then holds it
@@ -411,12 +411,12 @@ dispatched; what it found is printed by
 | `parked` | `--plan-only`: the plan is on disk and nothing was dispatched | show the plan (`lib/status.mjs show`); relaunch without `--plan-only` |
 
 **b. Escalations** — `{id, reason, said}`: a failure of the run's own means, its text on the node's
-card (step 0), read from the return `said` names. A failure on built work the run has already
+card (step 0), read from the return `said` names. A failure on built work or a folder's design the run has already
 retried once by itself (`status.mjs items` says `tried`). A failure is never put to the user as a
 question. Where the table makes its cause yours, settle it, note what you ruled (below) and name
 it in your report; every other failure is reported in the list with its choices (retry, hand it to
-me, drop the task), and the user takes it up when they choose. Once a cause is dealt with, clear
-the stop; `retry` starts the stopped run again by itself:
+me, drop the task), and the user takes it up when they choose. Once a cause is dealt with, release
+the stop; `retry` prints what it runs again and what that cost last time (`runs_again`): tell the user, and it starts the stopped run again by itself:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" retry --repo . --effort <e> --node <id>
@@ -488,7 +488,7 @@ fault, its parent, a child or a consumer whose text it decides), have each ruled
 **Each spec you edited is ruled against the user's answers**, a parent before its child, by the
 `rule` program: read `respec.md` beside this skill and follow it.
 
-A park no re-spec cleared (a `contract_drift` ruled unaffected) is cleared with `retry` (b). Then relaunch (step 3).
+A park no re-spec released (a `contract_drift` ruled unaffected) is released with `retry` (b). Then relaunch (step 3).
 
 **d. Blocked** — `{blocked_by, leaves_n}`: tasks never dispatched because a node they depend on, or whose files
 they share, did not land. Name that node as the root cause; do not relaunch for them while it is still escalated.

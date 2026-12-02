@@ -133,6 +133,7 @@ The laws themselves are in `docs/DESIGN.md#laws`. A clause whose words are ahead
 | L4.5 — landing by the user's rule | not in force until step 8; until then `land` moves the branch only on the user's explicit go |
 | P1 — the level | not in force until step 8; until then the tier table and each task's rigor pick the checks |
 | P2 — code does what is deterministic; models only judge | `tools/rules/skill-handles.mjs` (a skill's command carries handles only); `tools/rules/prompt-origin.mjs` (a prompt is built only by `lib/brief.mjs`, `lib/briefs/` and `renderMessage`); `tools/rules/no-skill-agents.mjs` (only the runner starts an agent, but `self-improve`'s fix agent on the plugin itself); `resolveHandle` in `lib/store.mjs` |
+| P3 — a stored result stands while what it was made from is unchanged | `releaseRecord` in `lib/keys.mjs`, through which every `replanned` names the classes it voids (`VOIDS`, by the stop a retry answers); `voidedAt`, which each consumer of a stored result asks for its own class, and `releasedAt`, the stop's lifecycle; `stepVoids`, the window a unit's journal replays nothing inside (`step` in `lib/programs/common.mjs`); `equalKeys`, the cost block's line on calls asked again at an equal key |
 | P4 — everything earns its place | `test/fast/liveness.test.mjs`; `tools/rules/size-budget.mjs`; `tools/rules/static-counts.mjs`, which holds `lib/`'s dispatch sites and kinds of stop against `tools/counts.json` and asks a leaving one to name what next catches its defects |
 
 ## Build

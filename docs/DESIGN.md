@@ -2665,9 +2665,12 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
    message, and the same problems again escalate `spec_refused`.
 2. **Attack.** Before each round the folder's design spend is held to its allowance (below). The
    `probe` program, nested as `probe:<folder>:<n>` (`n` the planner round it follows), reviews the
-   spec, with one standing axis beside the four: `entries` (`PLAN_AXIS` in `lib/briefs/probe.mjs`),
-   whether each entry's work does what the decisions it realises say, because nobody else reads a
-   planner-written spec before it is built. `since` narrows the review to the spans changed since: the
+   spec, with two standing axes beside the four, because nobody else reads a planner-written spec
+   before it is built: `entries` (`PLAN_AXIS` in `lib/briefs/probe.mjs`), whether each entry's work
+   does what the decisions it realises say; and `quiet-choices` (`QUIET_AXIS`), each choice of
+   purpose, product, taste or priority the spec makes with no decision behind it. The planner settles
+   a quiet choice with a question, which is sorted like any other ([Items](#items)): a detail is
+   listed for veto, never held. `since` narrows the review to the spans changed since: the
    previous round's snapshot, and for a plan's first round the snapshot of the folder's latest
    complete `reviewed` line, whichever plan or run made it. Text a complete round judged is not
    judged again: its findings that still stand are carried, and only a revision's changed parts are

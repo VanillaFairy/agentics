@@ -63,8 +63,10 @@ returns its result and writes no result file itself.
   names (`review_rounds`, `execution`), read by `majorsUnder` (`execute/integrate.mjs`). A record
   not written by `leafReview`, or a changed `reviewPath`, hands the folder no majors, with no error.
 - `readUnit` (`execute/read.mjs`) counts what a read saw from the runner's `tool_used` Reads, which
-  the runner writes for a call only when it passes `recordReads`. A read dispatched without it keys
-  on what its brief showed alone, so a later landing on a file it opened leaves the read standing.
+  the runner writes for a call only when it passes `recordReads`. A read dispatched without it sees
+  only the new files its brief carried whole (`handedOf`), so it reads `not_read` on any other named
+  file, and keys on what its brief showed alone, so a later landing on a file it opened leaves the
+  read standing.
 - The read at open runs only on a new round (`leafOpen`'s `reopened`): a round reopened after a
   kill was read when it first opened, and its `premise_check` is already on its thread.
 

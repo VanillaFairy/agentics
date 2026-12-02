@@ -43,7 +43,7 @@ returns. No model carries another program's output, and no session starts an age
 |---|---|
 | `.agentics/<effort>/` | One effort: a `DESIGN.md` per folder, and its `.state/` — nodes, events, ledger, evidence, gotchas, executions and locks ([Storage](#storage)) |
 | `.agentics/.state/` | What every effort shares: the slot pool, the evidence pool and program runs outside an execution |
-| `.agentics/config.json` | The project's settings, edited by the user (`max_parallel`, `max_agents`, `claude_cli`, `guidance`, `design_spend_multiple`) |
+| `.agentics/config.json` | The project's settings, edited by the user (`max_parallel`, `max_agents`, `claude_cli`, `guidance`, `ceiling`) |
 | `.claude/worktrees/` | Integration and leaf worktrees, the throwaway worktrees of an inline review and of an execution's investigator while they run, and the trees an execution's searches are pinned to (`search-<effort>-<sha8>`) |
 | `refs/agentics/review/<run>` | An inline review's snapshot of the working tree, kept as the record its result names ([The simple task](#the-simple-task)) |
 
@@ -1109,6 +1109,41 @@ never gave, a session approving on its own say-so. It does not stop a session th
 own transcript or fakes a console; the host contract test pins the transcript's shape and the
 variable ([Self-checks](#self-checks)).
 
+### Items
+
+Everything put in front of the user is an **item**, and code composes the one list of them from the
+records: the same text in a dialog, in the status and in the report, whichever session reads it
+(`itemsOf` in `lib/items.mjs`; `lib/status.mjs items --repo . --effort <e>`). A stop is an item read
+by its kind, with no second record written for it: a `parked` node is a question, an `escalated` one
+a failure. Anything else is an `item` record — a hold on spend; later a veto row, a look owed, a
+permission asked. An item's id is the seq of the record that opened it. The list reads holds first,
+then questions and permissions, then failures, veto rows and looks, oldest first; each line says
+its kind, its node, its reason, when it was opened, what the run already tried, and its choices: a
+question is answered by a re-spec; a failure is retried, handed to the user, or its task dropped.
+
+**One owner of whether an item is open.** A stop is open while it stands in the node's derived
+status ([Nodes](#nodes)); an `item` while no `item_closed` names it. `item_closed {item, by, why}`
+releases either and is the one release that moves no clearing: unlike a `replanned`, nothing keyed
+on where the node was cleared is bought again, and what it held goes on where it stood
+(`closedItems` in `lib/tree.mjs`, which `deriveStatus` reads). A stop that is a decision of the
+user's is still released by its re-spec or `retry`, as before.
+
+**The ceiling** is the one number that may hold work on cost, and it is the user's: a sentence of
+theirs, never a number of the plugin's (L2). The session records it with `boundary.mjs ceiling`
+([Session calls](#session-calls)) as a `ceiling` record, the user's words in `text`: the effort at
+an amount in dollars or tokens, or one folder's design at an amount in dollars (any folder's, or the
+one `folder` names), or none. A line `ceiling {scope, unit, amount, folder, text}` in
+`.agentics/config.json` says the same for every effort of the project, and an effort's own record
+comes first (`ceilingOf`). It is checked between calls, never inside one: the effort's before each
+tick of an execution, against what every execution and every run started for the effort spent
+(`costOf`); one folder's design before each probe round of its planner. Past it, the run writes a
+`hold` item, "Held on spend: *what*, *spent* of your *amount*. … "Go on" starts it where it stands
+and buys nothing again.", and nothing new starts for what it holds; calls in flight finish, and
+nothing is voided, failed or dropped. A new ceiling releases every open hold (`item_closed`, `by:
+user`) and starts the effort's stopped runs again, so what was held is checked against the new
+number where it stands. With no ceiling on record nothing holds work for what it cost; the report
+shows the spend.
+
 ### Detached runs
 
 A program started with `--detach` runs in a child process that outlives the tool call that started
@@ -1281,7 +1316,7 @@ nothing outside compile calls `addNodes`.
 ```
 .agentics/                        in the main checkout
   .gitignore                      `*`, written by mkdirState
-  config.json                     {max_parallel, max_agents, claude_cli, guidance, design_spend_multiple},
+  config.json                     {max_parallel, max_agents, claude_cli, guidance, ceiling},
                                   edited by the user
   .state/
     store.json                    the store's version stamp, {version} ([Store stamp](#store-stamp))
@@ -1509,10 +1544,10 @@ journalling what it saw.
 ### The numbers table
 
 Every number code compares to decide a purchase or an exit — how many agents a load buys, when a
-design's spend asks the user, how long a wait or a lock lasts, the model's window — is a row of
+merge's load is split, how long a wait or a lock lasts, the model's window — is a row of
 `lib/numbers.json`: its `value`, its `kind`, the `count` it rests on (`none` until a measurement
 backs it) and a `note` saying what it decides. A row's kind is `user` when a key of the project's
-`.agentics/config.json` overrides it (`design_spend_multiple`, `max_parallel`, `max_agents`), `host`
+`.agentics/config.json` overrides it (`max_parallel`, `max_agents`), `host`
 when it is a property of the host or the machine (a timeout, a heartbeat, the model's window, bytes
 per token), and `measured` otherwise. Code reads a number only through `num(name)` in
 `lib/numbers.mjs`, which reads the table once at import and throws on a name it lacks; a user's
@@ -2424,15 +2459,15 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
    expectation claims nothing, and the scheduler keeps the two apart. A `spec_changed` park the
    compile raised on the folder itself is cleared at once (`replanned {reason: spec_rederived}`).
 
-**Proportionality.** Before each probe round, `planFolder` sums what this execution's dispatches for
-the folder's design cost — its planner, its surveys and its probe rounds (`designSpend`) — and parks
-the folder `design_spend` when that passes its allowance (`designAllowance`): `design_spend_multiple`
-(`.agentics/config.json`, 5 by default) × the plan's entries as first checked (the step
-`entries:<folder>`, so a plan that grows never raises its own allowance) × the effort's
-`leaf_mean_usd` ([Self-checks](#self-checks)), or a default while no merged leaf is measured — once
-more for every earlier `design_spend` park on the folder. The question names the numbers. The user
-goes on (`retry`), cuts the scope, or hands the work to a task. The count decides when to ask, never
-the answer (L2).
+**The ceiling on one folder's design.** Before each probe round, when the user's ceiling is on one
+folder's design ([Items](#items)), `planFolder` sums what this execution's dispatches for the
+folder's design cost — its planner, its surveys and its probe rounds (`designSpend`) — and once that
+passes the user's number holds the folder: a `hold` item naming both numbers, and the outcome
+`held`. Nothing more starts for it while the hold is open; the rest of the effort goes on. The step
+is keyed by the ceiling it read, so a new ceiling is checked again and every step that returned
+replays. The plugin sets no number of its own here: with no ceiling on record a design is never held
+for what it spent, and a loop that keeps finding is ended by its states (`review_not_converging`,
+the search's loop guard), never by a price (L2).
 
 A park or an escalation stops only that folder; develop keeps running whatever does not depend on
 it. A `spec_changed` park on a folder the planner wrote goes back to the planner, which re-derives
@@ -3353,7 +3388,7 @@ the planner writes it; one the user writes is parked `needs_design` by the tick 
 folder the planner wrote that its compile parked `spec_changed` (the park's `return`) is re-derived
 once per park: again only when this execution has no planner dispatch on that folder newer than
 that park. One the planner wrote whose spec is edited past its last `prepared` line while it is
-parked (but for `spec_changed` and `design_spend`), whose latest stop is cleared (a `replanned`
+parked (but for `spec_changed`), whose latest stop is cleared (a `replanned`
 newer than it: a retry, an answer), or which stands under no stop with no plan of it in flight (no
 planner dispatch on it newer than its latest `replanned {reason: compiled}`: the session's edit,
 such as the `runs` a leaf's `command_not_in_runs` asked for, which `rule` leaves to the run), is
@@ -3392,14 +3427,12 @@ says when one frees: leaf-open asks once and answers `no_slot` at once, and the 
 when another unit settles, or two seconds later when nothing runs; nothing stalls. The user
 controls the limit.
 
-When the user set a token target (`budget`), the program starts no new leaf once what is left of it
-— the target less the tokens the execution's calls returned, over all its runs — is spent, or is
-below the tokens the execution measured per merged leaf: a count deciding when, never what (L2).
-`pause` is a launch flag that does the same once the run's first merge unit settles; the session's
+When the user's ceiling is on the effort ([Items](#items)), the program starts nothing new once
+what the effort spent passes it, and holds the execution's root on a `hold` item. `pause` is a launch flag that does the same once the run's first merge unit settles; the session's
 `pause` call ([Session calls](#session-calls)) stops a live run at once, launching nothing, a merge
 included, until `resume`. Either way the
 units in flight finish, folders are still planned and merges still run, and the run ends `stopped:
-budget` or `stopped: pause`. While a merge runs, no leaf that consumes a contract starts: its drift
+ceiling` or `stopped: pause`. While a merge runs, no leaf that consumes a contract starts: its drift
 is known only once that merge is ruled on. A leaf that failed alone on an integration head is
 relaunched by the program and kept out of merges until it is approved again; merges, reviews and
 merge children a fault of this run holds are not launched again in the run.
@@ -4436,7 +4469,7 @@ question, said?}` (`said` is the dispatch whose stored return holds the agent's 
 `detail` or `question` is a line the lib composed, or empty, and `saidOf` in `lib/store.mjs` reads
 either)
 (`return` is a replanning return, `needs_design`, `needs_respec`, `integration_critical`,
-`spec_defect`, `cant_tell`, `contract_drift` or `design_spend`) ·
+`spec_defect`, `cant_tell` or `contract_drift`) ·
 `judged {trigger: contention | conflict, head_sha, heads{<leaf>: sha}, facts[{node, kind: overlap | folder, paths[]}], paths[],
 outcome: serialize | resolve | replan | cant_rule, after[], why, said}` (the judge's ruling on a unit
 at its approved head, [The judge](#the-judge); `contentionOf`, `waitsOn` and `conflictJudged` read it) ·
@@ -4457,7 +4490,11 @@ recorded, and no status is derived from it; a send-back carries `guard {kind, ke
 it belongs to, its state and the head it was sent at, which the loop guard compares the next by,
 [L2](#l2--states-end-work-counts-dont)) · `paused
 {by}` and `resumed {by}` (node `''`, the session's pause of the execution it names and its end,
-`pause` and `resume` under [Session calls](#session-calls); no status is derived from them). A boundary appends an event only while it is not
+`pause` and `resume` under [Session calls](#session-calls); no status is derived from them) ·
+`item {of, text, choices[], opened_by}` (something put in front of the user that is no stop of a
+node's: `of` is `hold`, `veto`, `look` or `permission`) · `item_closed {item, by, why}` (`item` the
+seq of the record it releases, an `item` or a stop; it moves no clearing) · `ceiling {scope, unit,
+amount, folder, text, by}` (node `''`, the user's sentence on spend; [Items](#items)). A boundary appends an event only while it is not
 already the node's word (`freshRecords` in `lib/boundaries/records.mjs`, [Boundaries](#boundaries)); a
 `judged` lands once per node, trigger and `said`, and is read only while it is newer than where its
 node was cleared, so the ruling a retried node is given again at the same head is recorded and read.
@@ -4919,7 +4956,7 @@ paths}`, and the ones it found no longer hold by id; leaf-close refuses a `comma
 - **Owner:** `lib/locks.mjs` (`acquireAsync`, `withBranchLockAsync`), `withLock` and `withLockAsync`
   in `lib/store.mjs`.
 
-`.agentics/config.json {max_parallel, max_agents, claude_cli, guidance, design_spend_multiple}`; `slots/<n>.lock {effort,
+`.agentics/config.json {max_parallel, max_agents, claude_cli, guidance, ceiling}`; `slots/<n>.lock {effort,
 execution, node}`;
 `.agentics/.state/locks/tests.lock`, the project's full-suite lock;
 `.agentics/.state/runs/.claims/<program>-<scope digest>.lock`, a run's claim; `runs/<run>/.lock`, a
@@ -4935,7 +4972,7 @@ or still being released, is refused, and the taker waits.
 
 ### Session calls
 
-- **Owner:** `land`, `landAct`, `adoptAct`, `acceptDrift`, `retry`, `note`, `pauseRun` and `resumeRun` in `lib/boundary.mjs`, which holds those
+- **Owner:** `land`, `landAct`, `adoptAct`, `acceptDrift`, `retry`, `note`, `pauseRun`, `resumeRun` and `setCeiling` in `lib/boundary.mjs`, which holds those
   and their CLI alone, and `adopt` in `lib/adopt.mjs`, which `adoptAct` and the CLI call: any other
   verb exits 1 with `{error: program_failed}`.
 - **Restated in:** `skills/develop/SKILL.md`, its landing reference and its `outside-work.md`.
@@ -5034,6 +5071,11 @@ the session's, called as CLIs:
 - **note** — `note --node <id> (--text <t> | --text-file <path>)`: `{noted, error}`, `noted` the
   node a `noted` event was appended for, empty when the node is not live or the text is empty; the
   event names the holding execution the same way.
+- **ceiling** — `ceiling --scope effort|folder (--usd <n> | --tokens <n> | --none) [--folder <id>]
+  (--text <t> | --text-file <path>)`, the user's sentence on spend ([Items](#items)): `{ok, ceiling,
+  released[], relaunched[]}`, `ceiling` the record's seq, `released` the holds it closed, `relaunched`
+  the effort's stopped runs it started again (`relaunchHolding`). Refused: `bad_scope`; `bad_unit`
+  (a folder's design is held in dollars); `bad_amount` (not above zero); `no_sentence`.
 
 Neither `retry` nor `note` takes `--execution`: any flag but its own, wherever it stands, refuses
 `bad_arg` naming that flag, and records nothing; any other argument that is not a handle, and a
@@ -5220,7 +5262,7 @@ directory; `sessions` every session the search's thread ran in; `rounds` each ro
 
 - **`execute`** — takes `effort` (required), `folder` (a folder with a spec, default the effort's
   root), `pace` (`frugal | balanced |
-  fast`, default `balanced`), `plan_only`, `pause`, `budget` (tokens; 0 none), `confirmed` (the
+  fast`, default `balanced`), `plan_only`, `pause`, `confirmed` (the
   `seq` of the checkpoint line the user confirmed past; 0 none), `base_ref` (the base branch's
   name, kept in the envelope so a later preflight sees the base move) and `commands_file` (the
   session's commands, `{setup, build, typecheck, lint, suite, suite_fast, test_one, absent, replace}`, read on a
@@ -5228,7 +5270,7 @@ directory; `sessions` every session the search's thread ran in; `rounds` each ro
   execution, checkpoint {reason, detail, seq}, nodes_n, implemented[{id, rigor, role, rounds,
   review_rounds, at_integration, salvaged, nets, undiscriminated, majors[{id, claim, failure_scenario}]}], escalations[{id, reason, said}], parked[{id, return,
   said}], faults[{id, channel}], blocked[{blocked_by, leaves_n}], integration{branch, head_sha,
-  reviews[{target, said}]}, drift[{node, contract}], cleanup_n, stopped: '' | budget | pause,
+  reviews[{target, said}]}, drift[{node, contract}], cleanup_n, stopped: '' | ceiling | pause,
   paused, notes, coverage}`: `root` is the folder it ran, `paused` the seq of the session's pause the
   run stopped for (0 when it did not, a `--pause` flag's stop included), `checkpoint` null when none stopped the run, and
   `implemented[].role` the node's role (`none` outside a cycle), `nets` the test files whose
@@ -5564,6 +5606,11 @@ default, applies with `--yes`, and a second run changes nothing.
 `tools/migrate-contract-parks.mjs` clears the `contract_changed` parks an earlier version raised on
 an edit that left the contract as it was, read with a frozen copy of the contract reader those parks
 were raised under, so its meaning stays what it was whatever the live reader becomes.
+
+`tools/migrate-spend-parks.mjs`, run once after upgrading to the release where only the user's
+ceiling holds work on cost ([Items](#items)), releases every `design_spend` park still standing with
+an `item_closed {by: migration}`, never a `replanned`: the folder goes on where it stood and buys
+nothing again. A dry run by default, `--yes` writes, and a second run finds nothing.
 
 `tools/migrate-dial-to-rows.mjs`, run once after upgrading to the release where every tier comes from
 the tier table ([Model tier](#model-tier)), keeps each execution opened at the `low` or `max` dial on

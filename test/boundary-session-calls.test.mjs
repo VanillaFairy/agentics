@@ -12,7 +12,8 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { acceptDrift, land, landAct, ruleNets } from '../lib/boundary.mjs'
+import { acceptDrift, land, landAct, ruleNets, setCeiling } from '../lib/boundary.mjs'
+import { itemsOf } from '../lib/items.mjs'
 import { append, readLog } from '../lib/ledger.mjs'
 import { configPath, dispatchKey, executionDir, executionRunId, returnPath, revParse, runJsonPath, writeJson } from '../lib/store.mjs'
 import { readTree, standingReview, unsettledClaims } from '../lib/tree.mjs'
@@ -61,6 +62,32 @@ function call(r, verb, ...args) {
 const eventsOf = (r, kind) => readTree(r, E).events.filter((e) => e.kind === kind)
 const executionOf = (r, kind, id) => eventsOf(r, kind).filter((e) => e.node === id).map((e) => e.execution)
 const escalate = (r, id, stamp) => append(r, E, 'events', { kind: 'escalated', node: id, execution: stamp, reason: 'blocked', detail: 'needs a key' })
+
+// ================================================================== the ceiling
+
+test("ceiling records the user's sentence, releases every open hold, and starts the effort's stopped run", async (t) => {
+  const r = seeded(t)
+  execution(r, OLDER, '.')
+  writeJson(runJsonPath(r, executionRunId(E, OLDER)), { run: executionRunId(E, OLDER), program: 'execute', pid: DEAD_PID, raw: { effort: E, budget: 9 } })
+  append(r, E, 'events', { kind: 'item', node: 'c', execution: OLDER, of: 'hold', text: 'Held on spend', choices: [], opened_by: 'ceiling' })
+  const started = []
+  const out = await setCeiling(r, E, { scope: 'effort', unit: 'usd', amount: 50, text: 'hold the effort at $50' }, { launchRun: async (o) => { started.push(o.argv); return { ok: true } } })
+  assert.equal(out.ok, true, JSON.stringify(out))
+  assert.deepEqual(itemsOf(readTree(r, E)).filter((i) => i.of === 'hold'), [], 'the hold is released')
+  assert.deepEqual(eventsOf(r, 'ceiling').map((e) => [e.scope, e.unit, e.amount, e.text]), [['effort', 'usd', 50, 'hold the effort at $50']])
+  assert.equal(started.length, 1, 'the stopped run starts again')
+  assert.ok(!started[0].includes('--budget'), 'a retired flag is not relaunched')
+})
+
+test("ceiling refuses a folder's design in tokens, a number below one, and a call with no sentence, recording nothing", async (t) => {
+  const r = seeded(t)
+  const refused = async (c) => (await setCeiling(r, E, { scope: 'folder', unit: 'usd', amount: 10, text: 'x', ...c })).error.kind
+  assert.equal(await refused({ unit: 'tokens' }), 'bad_unit')
+  assert.equal(await refused({ amount: 0 }), 'bad_amount')
+  assert.equal(await refused({ text: ' ' }), 'no_sentence')
+  assert.equal(eventsOf(r, 'ceiling').length, 0)
+  assert.deepEqual(call(r, 'ceiling', '--scope', 'folder', '--usd', '134', '--text', 'hold one folder at $134'), { ok: true, ceiling: eventsOf(r, 'ceiling')[0].seq, released: [], relaunched: [] })
+})
 
 // ================================================================== retry
 

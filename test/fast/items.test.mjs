@@ -1,0 +1,72 @@
+// test/fast/items.test.mjs — lib/items.mjs: the one list of what is in front of the user, composed
+// from the records; the release that voids nothing; the run's own next means, spent once.
+//
+// Design: docs/DESIGN.md#items.
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+
+import { NEXT_MEANS, itemsOf, modeOf, retriesDue } from '../../lib/items.mjs'
+import { clearedAt, deriveStatus, normalizeNode } from '../../lib/tree.mjs'
+
+const leaf = (id) => normalizeNode({ id, kind: 'leaf', title: id, rigor: 'trivial', expects: ['src/' + id + '.mjs'], decisions: ['D1'], seq: 1 })
+const root = () => normalizeNode({ id: '.', kind: 'composite', title: 'root', seq: 1 })
+const treeOf = (ids, events) => {
+  const nodes = new Map([root(), ...ids.map(leaf)].map((n) => [n.id, n]))
+  return { nodes, events, status: deriveStatus(nodes, events) }
+}
+const retriable = Object.keys(NEXT_MEANS).find((r) => NEXT_MEANS[r].includes('leaf'))
+
+test('a stop is an item by its kind, open while it stands; an item_closed releases it without clearing its node', () => {
+  const events = [
+    { kind: 'parked', node: 'a', return: 'needs_decision', question: 'which?', seq: 2 },
+    { kind: 'escalated', node: 'b', reason: retriable, detail: 'boom', seq: 3 },
+  ]
+  const open = itemsOf(treeOf(['a', 'b'], events))
+  assert.deepEqual(open.map((i) => [i.id, i.of, i.node]), [[2, 'question', 'a'], [3, 'failure', 'b']])
+  assert.ok(open.every((i) => i.choices.length > 0), 'every item offers its choices')
+
+  const closed = [...events, { kind: 'item_closed', item: 2, by: 'code', why: 'lifted', seq: 4 }]
+  const t = treeOf(['a', 'b'], closed)
+  assert.deepEqual(itemsOf(t).map((i) => i.id), [3])
+  assert.notEqual(t.status.get('a').status, 'parked', 'the node no longer stands on the stop')
+  assert.equal(clearedAt(t.nodes, t.events, 'a'), clearedAt(t.nodes, events, 'a'), 'the release moved no clearing')
+})
+
+test('an item record is open until an item_closed names it, and the list leads with what holds work', () => {
+  const events = [
+    { kind: 'escalated', node: 'b', reason: 'brief_too_large', seq: 2 },
+    { kind: 'item', node: '.', of: 'hold', text: 'Held on spend', choices: ['raise it'], opened_by: 'ceiling', seq: 3 },
+  ]
+  assert.deepEqual(itemsOf(treeOf(['b'], events)).map((i) => i.of), ['hold', 'failure'])
+  const done = [...events, { kind: 'item_closed', item: 3, by: 'user', seq: 4 }]
+  assert.deepEqual(itemsOf(treeOf(['b'], done)).map((i) => i.of), ['failure'])
+})
+
+test('a failure the run has a next means for is retried by the run once, and then reported', () => {
+  const failed = [{ kind: 'escalated', node: 'a', reason: retriable, seq: 2 }]
+  assert.deepEqual(retriesDue(treeOf(['a'], failed)), [{ node: 'a', item: 2, reason: retriable }])
+
+  const retried = [...failed, { kind: 'replanned', node: 'a', reason: 'run_retry', by: 'run', item: 2, seq: 3 },
+    { kind: 'escalated', node: 'a', reason: retriable, seq: 4 }]
+  assert.deepEqual(retriesDue(treeOf(['a'], retried)), [], 'the run spent its next means; the failure is reported')
+  assert.equal(itemsOf(treeOf(['a'], retried))[0].tried, 1, 'the item says what was tried')
+
+  const cleared = [...retried, { kind: 'replanned', node: 'a', reason: 'retry_escalated', by: 'session', seq: 5 },
+    { kind: 'escalated', node: 'a', reason: retriable, seq: 6 }]
+  assert.deepEqual(retriesDue(treeOf(['a'], cleared)).map((r) => r.item), [6], "a retry of the user's starts the count again")
+})
+
+test('a failure with no next means of the run is reported at once', () => {
+  const kinds = ['brief_too_large', 'not_a_reason_any_table_names']
+  for (const reason of kinds) {
+    assert.deepEqual(retriesDue(treeOf(['a'], [{ kind: 'escalated', node: 'a', reason, seq: 2 }])), [], reason)
+  }
+  assert.deepEqual(retriesDue(treeOf(['a'], [{ kind: 'parked', node: 'a', return: 'needs_decision', seq: 2 }])), [], 'a question is never the run\'s')
+})
+
+test('the mode is the latest the user said, overseen when none is on record', () => {
+  assert.deepEqual(modeOf([]), { mode: 'overseen', recorded: false })
+  const events = [{ kind: 'mode', mode: 'autonomous', by: 'session', seq: 1 }, { kind: 'mode', mode: 'overseen', by: 'session', seq: 2 }]
+  assert.deepEqual(modeOf(events), { mode: 'overseen', recorded: true })
+})

@@ -64,7 +64,7 @@ describe('the execute program', { concurrency: 4 }, () => {
 
   test('execute is a program lib/run.mjs starts, with its arguments, scope and home', T, () => {
     assert.ok(PROGRAM_NAMES.includes('execute'))
-    assert.deepEqual(Object.keys(ARGS), ['effort', 'folder', 'pace', 'plan_only', 'pause', 'budget', 'confirmed', 'base_ref', 'commands_file'])
+    assert.deepEqual(Object.keys(ARGS), ['effort', 'folder', 'pace', 'plan_only', 'pause', 'confirmed', 'base_ref', 'commands_file'])
     assert.equal(ARGS.effort.kind, 'effort')
     assert.equal(ARGS.effort.required, true)
     assert.equal(ARGS.folder.kind, 'folder')
@@ -74,7 +74,6 @@ describe('the execute program', { concurrency: 4 }, () => {
     assert.equal(ARGS.pace.default, 'balanced')
     assert.equal(ARGS.plan_only.kind, 'bool')
     assert.equal(ARGS.pause.kind, 'bool')
-    assert.equal(ARGS.budget.kind, 'int')
     assert.equal(ARGS.confirmed.kind, 'int')
     assert.equal(ARGS.base_ref.kind, 'token','the envelope keeps the branch name the session gave, not a resolved commit')
     assert.equal(ARGS.commands_file.kind, 'file')

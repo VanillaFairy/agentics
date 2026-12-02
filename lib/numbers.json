@@ -1,6 +1,4 @@
 {
-  "design_spend_multiple": { "value": 5, "kind": "user", "count": "none", "note": "the multiple of a folder's plan build cost its design may spend before the user is asked" },
-  "leaf_usd_default": { "value": 2, "kind": "measured", "count": "none", "note": "one plan entry's build cost while the effort has no merged leaf fully measured" },
   "marked_at_decisions": { "value": 3, "kind": "measured", "count": "none", "note": "the decisions from which a leaf's entry carries a marker" },
   "marked_at_expects": { "value": 4, "kind": "measured", "count": "none", "note": "the expects from which a leaf's entry carries a marker" },
   "review_with_work": { "value": 2, "kind": "measured", "count": "none", "note": "the children with work from which a folder buys its own review" },

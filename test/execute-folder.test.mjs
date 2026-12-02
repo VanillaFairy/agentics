@@ -912,21 +912,34 @@ test('a relaunch mid-review repeats no recorded round', async (t) => {
 
 // ================================================================== proportionality
 
-test("a folder whose design spent past its plan's build cost parks design_spend before the next probe round, naming the numbers", async (t) => {
+const ceiling = (rig, amount) => append(rig.repo, E, 'events', [{ kind: 'ceiling', node: '', execution: '', scope: 'folder', unit: 'usd', amount, folder: '', text: 'hold a folder at $' + amount, by: 'session' }])
+const holds = (rig) => events(rig, 'item', (e) => e.of === 'hold' && e.node === 'p')
+
+test("a folder whose design passed the user's ceiling is held before the next probe round, by an item naming both numbers", async (t) => {
   const w = world(t, { steps: planner({ ...written, cost_total: 50 }), writes: { 1: S1 } })
-  assert.equal((await w.run()).outcome, 'stopped')
-  const park = parks(w.rig).find((p) => p.return === 'design_spend')
-  assert.ok(park, 'the folder parks design_spend')
-  assert.match(park.question, /\$50\.00/, 'the park names what the design spent')
-  assert.equal(under(w.rig, 'probe:').length, 0, 'no probe round runs past the allowance')
+  ceiling(w.rig, 10)
+  assert.equal((await w.run()).outcome, 'held')
+  assert.equal(holds(w.rig).length, 1)
+  assert.match(holds(w.rig)[0].text, /\$50\.00 of your \$10\.00/)
+  assert.equal(parks(w.rig).length, 0, 'a hold is no park: nothing is cleared to lift it')
+  assert.equal(under(w.rig, 'probe:').length, 0, 'no probe round runs past the ceiling')
 })
 
-test('a go-on past an earlier design_spend park raises the allowance by one multiple', async (t) => {
-  const w = world(t, { steps: { ...planner({ ...written, cost_total: 15 }), ...probing(1, S1) }, writes: { 1: S1 } })
-  recordAll(w.rig.xc, [parked('p', 'design_spend', '')])
-  append(w.rig.repo, E, 'events', [{ kind: 'replanned', node: 'p', execution: w.rig.stamp, reason: 'retry_escalated', by: 'session' }])
-  assert.equal((await w.run()).outcome, 'prepared', 'one multiple past the first allowance, the second is not reached')
-  assert.equal(parks(w.rig).filter((p) => p.return === 'design_spend').length, 1)
+test('with no ceiling on record a design is never held for what it spent', async (t) => {
+  const w = world(t, { steps: { ...planner({ ...written, cost_total: 500 }), ...probing(1, S1) }, writes: { 1: S1 } })
+  assert.equal((await w.run()).outcome, 'prepared')
+  assert.equal(holds(w.rig).length, 0)
+})
+
+test('a new ceiling releases the hold and the design goes on where it stood, calling nothing that returned', async (t) => {
+  const w = world(t, { steps: { ...planner({ ...written, cost_total: 50 }), ...probing(1, S1) }, writes: { 1: S1 } })
+  ceiling(w.rig, 10)
+  assert.equal((await w.run()).outcome, 'held')
+  const held = holds(w.rig)[0]
+  ceiling(w.rig, 100)
+  append(w.rig.repo, E, 'events', [{ kind: 'item_closed', node: 'p', execution: '', item: held.seq, by: 'user', why: 'the ceiling changed' }])
+  assert.equal((await w.run()).outcome, 'prepared')
+  assert.equal(plannerCalls(w.rig).length, 1, 'the planner that returned is not called again')
 })
 
 const EDITED_SPEC = folderSpec({ design: DESIGN_A, plan: [

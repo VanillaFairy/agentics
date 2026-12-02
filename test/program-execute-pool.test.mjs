@@ -26,6 +26,7 @@ import { commandsOf } from '../lib/gotchas.mjs'
 import { append } from '../lib/ledger.mjs'
 import { acquireAsync, releaseSlots } from '../lib/locks.mjs'
 import { dispatchKey } from '../lib/store.mjs'
+import { readTree } from '../lib/tree.mjs'
 import {
   T, E, YIELD, leafEntry, specText, done, failed, claim, reviewed, rootReview, IMPL, work, world, entriesOf,
   statusOf, callsOf, dispatchedOf, producerKey, idsOf, assertComplete, chainSpec, commandsFile,
@@ -201,22 +202,25 @@ describe('the execute program', { concurrency: 4 }, () => {
     assert.equal(second.error && second.error.kind, 'run_live', 'the claim saw the first start: ' + JSON.stringify(second))
   })
 
-  test('budget: a leaf the target cannot cover at the measured tokens per merged leaf is not started', T, async (t) => {
+  test("ceiling: once the effort's spend passes the user's ceiling nothing new starts, and a new ceiling lets it go on", T, async (t) => {
     const w = world(t, { spec: chainSpec('a', 'b', 'c') })
     const { rig } = w
     const U = { input_tokens: 10, output_tokens: 5 }
     w.script({ [IMPL('a')]: [done('a', U, 0.1)], [IMPL('b')]: [done('b', U, 0.1)], [IMPL('c')]: [done('c', U, 0.1)] }, rootReview(1, claim('D1 holds')))
-    const res = await w.run({ budget: 40 })
+    const say = (amount) => append(rig.repo, E, 'events', [{ kind: 'ceiling', node: '', execution: '', scope: 'effort', unit: 'usd', amount, text: 'at most', by: 'session' }])
+    say(0.15)
+    const res = await w.run()
 
-    assert.equal(statusOf(rig, 'a'), 'merged')
-    assert.equal(statusOf(rig, 'b'), 'merged', '25 tokens left cover 15 per leaf')
-    assert.equal(statusOf(rig, 'c'), 'planned')
-    assert.equal(dispatchedOf(rig, 'c').length, 0, 'c planned and never called: 10 left do not')
-    assert.equal(res.stopped, 'budget')
-    assert.ok(res.coverage.unreached.includes('1 of 3 leaves not merged (stopped: budget)'), JSON.stringify(res.coverage.unreached))
+    assert.equal(statusOf(rig, 'b'), 'merged', 'a call in flight is never cut: b started under the ceiling')
+    assert.equal(dispatchedOf(rig, 'c').length, 0, 'c never called once the spend passed it')
+    assert.equal(res.stopped, 'ceiling')
+    assert.ok(res.coverage.unreached.some((u) => /Held on spend: the effort, \$0\.20 of your \$0\.15/.test(u)), JSON.stringify(res.coverage.unreached))
 
-    const more = await w.run({ budget: 0 })
-    assert.equal(more.stopped, '', 'with no budget the same execution goes on')
+    const hold = readTree(rig.repo, E).events.find((e) => e.kind === 'item' && e.of === 'hold')
+    say(null)
+    append(rig.repo, E, 'events', [{ kind: 'item_closed', node: hold.node, execution: '', item: hold.seq, by: 'user', why: 'the ceiling changed' }])
+    const more = await w.run()
+    assert.equal(more.stopped, '', 'with no ceiling the same execution goes on')
     assert.equal(statusOf(rig, 'c'), 'merged')
     assertComplete(more)
   })

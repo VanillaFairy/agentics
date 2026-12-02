@@ -133,9 +133,6 @@ test("a stale planner folder, under a park, a cleared stop or no stop, plans the
   const asked = { kind: 'parked', node: 'x', return: 'needs_decision' }
   const answered = { kind: 'replanned', node: 'x', reason: 'answered' }
   assert.deepEqual(launched(effort(nodes, [asked, answered], { stale: edited }), 'plan').map((l) => l.why), ['spec_edited'], 'an answered park too')
-  const spent = { kind: 'parked', node: 'x', return: 'design_spend' }
-  assert.deepEqual(launched(effort(nodes, [spent], { stale: edited }), 'plan'), [], 'a design_spend park waits for the user')
-  assert.deepEqual(launched(effort(nodes, [spent, retry], { stale: edited }), 'plan').map((l) => l.why), ['spec_edited'], 'and goes on once retried')
   assert.deepEqual(launched(effort(nodes, [stop, retry], { stale: edited }), 'plan').map((l) => l.why), ['spec_edited'], 'a retried one plans the edit')
   assert.deepEqual(launched(effort([folder('.'), folder('x'), leaf('x/a')], [park], { stale: edited }), 'plan'), [], "the user's folder is the user's")
 })

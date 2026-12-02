@@ -83,14 +83,12 @@ chose (a delay, a weight, a count) is written `default <value>`, and a default i
 
 ## Arguments
 
-`[--plan-only] [--pause] [--budget <tokens>]
+`[--plan-only] [--pause]
 [--pace frugal|balanced|fast] [--base <branch>] <a folder, or the request, in plain words>`
 
 - `--plan-only`: stop at a `parked` checkpoint before anything is dispatched: the compiled plan is
   on disk (`lib/status.mjs show`) and nothing is implemented.
 - `--pause`: start no new task after the next merge-batch.
-- `--budget`: in tokens; start no new task once what is left cannot cover the execution's measured
-  tokens per merged task. Default none.
 - `--pace`: `fast` buys parallelism over shared context for speed; default `balanced`.
 - `--base`: the branch the effort branch is cut from; default the current branch. A branch or tag
   name, never a sha.
@@ -292,11 +290,20 @@ round, leaving what git sees as it is. Where folders differ, `test_one` and `set
 `{".": "<command>", "<folder>": "<command>"}`, a file run by its deepest folder's. Leave out one you
 do not know: the run's investigator establishes it.
 
+**The ceiling, once per project.** Where `node "${CLAUDE_PLUGIN_ROOT}/lib/status.mjs" items --repo . --effort <e>`
+prints `ceiling: none on record`, ask in the approval's dialog, with `status.mjs cost` beside it:
+"No ceiling; show me the spend in the report" · "Hold the effort at $X" · "Hold one folder's design
+at $X". Record the answer in the user's words (`--none` for the first), then nothing is asked again:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" ceiling --repo . --effort <e> --scope effort|folder --usd <n>|--none --text "<their words>"
+```
+
 Read the effort's `seq` first, so the watch misses nothing raised meanwhile:
 `node "${CLAUDE_PLUGIN_ROOT}/lib/status.mjs" list --repo .` prints `seq <n>` on its line. Start the run:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" execute --repo . --detach --effort <e> --folder <id> --commands-file <file> [--pace <pace>] [--base-ref <branch>] [--plan-only] [--pause] [--budget <tokens>] [--confirmed <seq>]
+node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" execute --repo . --detach --effort <e> --folder <id> --commands-file <file> [--pace <pace>] [--base-ref <branch>] [--plan-only] [--pause] [--confirmed <seq>]
 ```
 
 - `--folder`: `.` for the root, else its path from the root; a task or group runs with its folder's.
@@ -461,14 +468,12 @@ fault, its parent, a child or a consumer whose text it decides), have each ruled
 | `cant_tell` | the folder's spec: make the claim decidable, a criterion with a check or a `HUMAN:` criterion the user judges at landing |
 | `spec_defect` | the spec the question names: the claim cannot be met as written; the user rules how it changes. On this or `integration_critical`, a folder develop's planner wrote is never ruled: after the edit, relaunch, and the run reviews, prepares and compiles it |
 | `contract_drift` | merged work touched a contract the node consumes, and the planner could not take it: no ruler could rule, work already stood on the node's plan when it was ruled affected, or its replan faulted. The consumer's entry: the user rules it unaffected (then clear it with `retry` (b) and edit nothing: the ruling stands until those files change again, and a later ruler is handed it with the answer), re-designs it, or re-slices it |
-| `design_spend` | none: a folder develop's planner writes has spent on its design past its allowance, the question naming the numbers. The user goes on (clear it with `retry` (b); the next park comes one allowance later), cuts the scope or hands the work to a task (a re-spec of the entry in the parent spec) |
 | `spec_changed` | a folder you wrote was re-approved while work under it was under way, and no ruling found that work untouched: the user rules whether the dispatched work still stands, and re-specs what does not. A folder develop's planner wrote never reaches you with this return: the run hands it back to the planner, which re-derives it |
 
 **Each spec you edited is ruled against the user's answers**, a parent before its child, by the
 `rule` program: read `respec.md` beside this skill and follow it.
 
-A park no re-spec cleared (a `contract_drift` ruled unaffected, a `design_spend` the user goes on
-past) is cleared with `retry` (b). Then relaunch (step 3).
+A park no re-spec cleared (a `contract_drift` ruled unaffected) is cleared with `retry` (b). Then relaunch (step 3).
 
 **d. Blocked** — `{blocked_by, leaves_n}`: how many tasks were never dispatched because a node they
 depend on, or whose files they share, did not land. Name that node as the root cause; do not

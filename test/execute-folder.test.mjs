@@ -42,7 +42,7 @@ const E = 'e1'
 /** The root spec: `p` a sub-effort the planner writes (`known`: its ground is `src`), `q` a task realising D1. */
 const rootSpec = ({ known = true } = {}) => [
   '# The change', '', '## Intent', '', 'Make the change.', '',
-  '## Decisions', '', '| id | decision | why |', '|---|---|---|', '| D1 | do it | asked for |', '',
+  '## Decisions', '', '| id | decision | why |', '|---|---|---|', '| D1 | do it | rule R1: asked for |', '',
   '## Design', '', 'A sub-effort the planner writes and a task.', '',
   '## Plan', '',
   '- **p** — sub-effort · author: planner' + (known ? ' · ground: src' : ''), '  Build p.', '  The planner writes its spec.',
@@ -54,7 +54,7 @@ const rootSpec = ({ known = true } = {}) => [
 /** p's spec: one task `x` realising D1; each option is one way a test changes it. */
 const folderSpec = ({ expects = 'src/x.mjs, test/x.test.mjs', extra = '', after = '', design = 'One function.', title = 'Add x.', rigor = 'tdd', decisions = [], plan } = {}) => [
   '# Build p', '', '## Intent', '', 'Build p, as the root plans it.', '',
-  '## Decisions', ...(decisions.length ? ['', '| id | decision | why |', '|---|---|---|', ...decisions.map(([id, text]) => '| ' + id + ' | ' + text + ' | faster |')] : []), '',
+  '## Decisions', ...(decisions.length ? ['', '| id | decision | why |', '|---|---|---|', ...decisions.map(([id, text]) => '| ' + id + ' | ' + text + ' | rule R1: faster |')] : []), '',
   '## Design', '', design, '', ...(extra ? [extra, ''] : []),
   '## Plan', '',
   ...(plan || ['- **x** — task · realises: D1 · rigor: ' + rigor + ' · expects: ' + expects + after, '  ' + title, '  Write x and its test.',

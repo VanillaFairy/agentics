@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { NEXT_MEANS, itemsOf, modeOf, retriesDue } from '../../lib/items.mjs'
+import { NEXT_MEANS, itemsOf, modeOf, retriesDue, vetoRows } from '../../lib/items.mjs'
 import { clearedAt, deriveStatus, normalizeNode } from '../../lib/tree.mjs'
 
 const leaf = (id) => normalizeNode({ id, kind: 'leaf', title: id, rigor: 'trivial', expects: ['src/' + id + '.mjs'], decisions: ['D1'], seq: 1 })
@@ -69,4 +69,19 @@ test('the mode is the latest the user said, overseen when none is on record', ()
   assert.deepEqual(modeOf([]), { mode: 'overseen', recorded: false })
   const events = [{ kind: 'mode', mode: 'autonomous', by: 'session', seq: 1 }, { kind: 'mode', mode: 'overseen', by: 'session', seq: 2 }]
   assert.deepEqual(modeOf(events), { mode: 'overseen', recorded: true })
+})
+
+test('vetoRows lists, once, the approved rows the user did not answer, an old row as recorded before its version', () => {
+  const ledger = [
+    { kind: 'approved', folder: '.', seq: 3, plugin: '7.9.0', decisions: [{ id: 'D1', text: 'old' }] },
+    { kind: 'approved', folder: '.', seq: 8, rules: ['decision_sources'], decisions: [
+      { id: 'D1', text: 'old' }, { id: 'D2', text: 'theirs', source: 'answered' }, { id: 'D3', text: 'ours', source: 'chosen by the run' }] },
+    { kind: 'approved', folder: '.', seq: 9, rules: ['decision_sources'], decisions: [{ id: 'D3', text: 'ours', source: 'chosen by the run' }] },
+  ]
+  const rows = vetoRows(ledger)
+  assert.deepEqual(rows.map((r) => r.seq), [3, 8])
+  assert.match(rows[0].text, /D1 \(recorded before 7\.9\.0\): old/)
+  assert.match(rows[1].text, /D3 \(chosen by the run\): ours$/)
+  const tree = { nodes: new Map(), status: new Map(), events: [{ kind: 'item_closed', item: 3, seq: 10 }] }
+  assert.deepEqual(itemsOf(tree, ledger).map((i) => [i.id, i.of]), [[8, 'veto']])
 })

@@ -221,13 +221,16 @@ hash, as it was given, and the migration compiles it ([Migrations](#migrations))
 edits only the files it was asked to edit; dispatched work happens on branches and worktrees the
 framework owns.
 
-*Not in force until later in step 2:* clause 1's source on every decision row and the run's choice
-of a detail; until then only the user's answer writes a decision, and nothing is chosen by the run.
+Clause 1's source on every decision row is in force ([The user's word](#the-users-word)). *Not in
+force until later in step 2:* a detail the run chooses mid-run on its asker's return; until then a
+row reads `chosen by the run` only where a design session wrote it into a spec the user approved.
 *Until step 5:* clause 4's rewrite of a task list; until then a change of tasks parks `needs_respec`.
 *Until step 8:* clause 5's landing rule; until then the branch moves only on the user's explicit go,
 with no open escalation.
 
-*Enforced by:* `verifyAnswer` in `lib/host.mjs`, which `approve`, `land --action merge`
+*Enforced by:* the decision rows' sources (`SOURCES` in `lib/spec.mjs`), whose check refuses a row
+reading `answered` with no answer of the user's behind it, and `vetoRows` in `lib/items.mjs`, which
+lists every row they did not answer once for veto; `verifyAnswer` in `lib/host.mjs`, which `approve`, `land --action merge`
 (`landAct`) and `adopt --action act` (`adoptAct`) call, and which refuses unless the user's answer
 chose that act for that folder or effort at that hash ([The user's word](#the-users-word));
 `answerTo` in `lib/host.mjs`, through which `lib/answers.mjs record` keeps an answer only as the
@@ -1189,6 +1192,27 @@ again replaces the earlier one, and a question never opened refuses `unknown_que
 approval ([A changed spec](#a-changed-spec)), so the session that asked never re-asks for approval:
 it carries the answer into every spec it reaches, and the rulings decide what, if anything, is
 still open.
+
+**A typed instruction is an answer with no question.** `lib/answers.mjs typed --effort <e>
+--text-file <file> [--node <id>…]` keeps a sentence the user typed, word for word, as `answered
+{asked: 0, typed: true, …}`, and `delegate` keeps one that hands a class of their questions to the run
+as `delegation {text, by, at}`. Neither is written on the session's say-so: `typedBy` in
+`lib/host.mjs` finds the sentence in a message of the user's in the session's transcript, or refuses
+`not_typed`. A typed answer is ruled against like any other (`answersSince` keeps each apart).
+
+**Whose word each decision row is.** Every Decisions row opens its why with its source (`SOURCES`
+in `lib/spec.mjs`): `answered #<seq>`, the `answered` line that holds the user's answer to the
+question; `on record: "<quote>"`, a sentence of theirs on record; `rule R<n>`, a rule of theirs;
+`delegated: "<sentence>"`, a delegation of theirs, which the check finds in a `delegation` line; or
+`chosen by the run`, a detail the run chose.
+The spec check refuses, in any folder, a row reading `answered #<seq>` where no answer of the
+user's is recorded at that seq, so a row never reads "answered" unless the user answered that
+question; and in a folder held to `decision_sources` (first approved under it), a row that names no
+source. An approval keeps each row's `source`. Every row the user did not answer is listed once
+for veto (`vetoRows` in `lib/items.mjs`): each approval lists the rows of its folder no earlier
+approval held as they stand, as one `veto` item whose id is the approval's seq, and a row approved
+before sources existed reads "recorded before (the version that recorded it)". Nothing rewrites a
+spec approved before.
 
 **What this guards against:** a misread answer, a stale hash, the wrong folder, an answer the user
 never gave, a session approving on its own say-so. It does not stop a session that forges its
@@ -4793,7 +4817,9 @@ the call.
   the entry-to-node mapping in `lib/compile.mjs`.
 
 A `# ` title, then `## Intent`, `## Decisions`, `## Design`, `## Plan`, `## Open questions`,
-`## Evidence`, in that order. Decisions rows: `| <id> | <decision> | <why> |`, ids `D<n>` at the
+`## Evidence`, in that order. Decisions rows: `| <id> | <decision> | <source>: <why> |`, the source
+`answered #<seq>`, `on record: "<quote>"`, `rule R<n>`, `delegated: "<sentence>"` or `chosen by the run`
+([The user's word](#the-users-word)), ids `D<n>` at the
 root and `<folder id with / as .>.D<n>` below it. Open questions: `- **blocking:** …`,
 `- **parked (reopens at <x>):** …`, `- **lookup:** …`, `- **compost:** …`. A plan entry:
 
@@ -4870,7 +4896,7 @@ problem `{file, line, problem}`.
   (`renameSubEffort` copies those lines).
 
 `ledger.jsonl` shares the effort's `seq` counter with the node and event logs:
-`approved {folder, hash, decisions[{id, text}], by: user | terminal | ruling | answer, rules[], ruled?,
+`approved {folder, hash, decisions[{id, text, source?}], by: user | terminal | ruling | answer, rules[], ruled?,
 answers?, renamed_from?}` (`rules` the spec rules in force when it was written, read on a folder's
 first approval alone, [Specs, approval and compile](#specs-approval-and-compile); `ruled` is the `seq` of the ruling it rests on, which compile reads;
 `answers`, on an approval `by: answer`, the seqs of the `answered` lines it rests on) · `ruled
@@ -4879,7 +4905,9 @@ fix, answers?}], standing[], clears[{node, status, why}], answers[], brief, by: 
 node id or a unit of the user's, `decision:`, `contract:` or `park:`; `answers` the seqs the brief
 held) · `asked {nodes[]}` (a question opened; its token
 is `answer <effort>#<seq>`) · `answered {asked, nodes[], answers[{question, answer}], by: user |
-terminal, at?}` (`at` the transcript line the batch was read from) · `prepared {folder, hash,
+terminal, at?, typed?}` (`at` the transcript line the batch was read from; `typed` with `asked: 0` for an
+instruction typed with no question) · `delegation {text, by, at}` (a sentence of the user's handing a class of
+their questions to the run) · `prepared {folder, hash,
 review, by: planner, rules[], renamed_from?}` · `compiled {folder, hash}` · `disposition {folder, finding,
 outcome: incorporated | discarded, by: user | planner | session}` (`session` never for an ambiguity) · `review_skipped {folder, hash, reason}` ·
 `reviewed {folder, hash, complete, remaining[], ambiguities[], clean[], sections{}}` (one per

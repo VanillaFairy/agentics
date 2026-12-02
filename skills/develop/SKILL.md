@@ -227,7 +227,7 @@ settled request is its own design, and the user approves the spec before anythin
 
 | id | decision | why |
 |---|---|---|
-| D1 | <item 1, verbatim> | the request |
+| D1 | <item 1, verbatim> | on record: "<the request's words>" |
 
 ## Design
 

@@ -170,8 +170,9 @@ and the plan entries, which `lib/spec.mjs check` parses:
 - `## Intent`: who it is for, the outcome, success criteria (at the root, a list under a "Success
   criteria" line, each item ending `` — check: `<command>` ``, `— claim` or `— look`), boundaries, what is out of scope; the
   ancestor specs named as settled context.
-- `## Decisions`: one row per decision, `| <id> | <the decision, in the user's words> | <their
-  why> |`. Ids are unique across the effort: `D<n>` in the root folder; below it, the folder id
+- `## Decisions`: one row per decision, `| <id> | <the decision, in the user's words> | <source>: <their
+  why> |`, the source whose word it is: `answered #<seq>` (the `answered` line of their answer),
+  `on record: "<quote>"`, `rule R<n>`, `delegated: "<sentence>"` or `chosen by the run`. Ids are unique across the effort: `D<n>` in the root folder; below it, the folder id
   with `/` written `.`, then `.D<n>` (`foundations.entities.D3`).
 - `## Design`: this layer's design at its level of detail, which is only what the layer below
   needs from it. A high layer talks in parts and how they interact; a low one in interfaces and

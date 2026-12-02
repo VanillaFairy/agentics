@@ -54,7 +54,7 @@ const STAMP = '20260101-000000'
 const RIG_SPEC = [
   '# Add a', '',
   '## Intent', '', 'A function `a` in src.', '',
-  '## Decisions', '', '| id | decision | why |', '|---|---|---|', '| D1 | `a` returns 1. | Callers need it. |', '',
+  '## Decisions', '', '| id | decision | why |', '|---|---|---|', '| D1 | `a` returns 1. | rule R1: Callers need it. |', '',
   '## Design', '', 'One function in src/a.mjs.', '',
   '## Plan', '',
   '- **a** — task · realises: D1 · rigor: tdd · expects: src/a.mjs, test/a.test.mjs',

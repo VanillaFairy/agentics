@@ -185,7 +185,7 @@ test('the slug command needs no repository and proposes an undated name', () => 
 const E = 'e1'
 const ROOT_SPEC = [
   '# Parse configs', '', '## Intent', '', 'Configs load from disk.', '',
-  '## Decisions', '', '| id | decision | why |', '|---|---|---|', '| D1 | Keys are case-insensitive. | Users type them by hand. |', '',
+  '## Decisions', '', '| id | decision | why |', '|---|---|---|', '| D1 | Keys are case-insensitive. | rule R1: Users type them by hand. |', '',
   '## Design', '', 'A loader and a parser.', '',
   '## Plan', '',
   '- **api** — sub-effort · realises: D1 · provides: config-api (src/api/)', '  Build the config api',
@@ -195,7 +195,7 @@ const ROOT_SPEC = [
 ].join('\n')
 const API_SPEC = [
   '# The config api', '', '## Intent', '', 'A loader and a parser in src/api.', '',
-  '## Decisions', '', '| id | decision | why |', '|---|---|---|', '| api.D1 | The loader returns a plain object. | Callers need no class. |', '',
+  '## Decisions', '', '| id | decision | why |', '|---|---|---|', '| api.D1 | The loader returns a plain object. | rule R1: Callers need no class. |', '',
   '## Design', '', 'See api.D1: `load(path)`, then `parse(text)`.', '',
   '## Plan', '',
   '- **parse** — sub-effort · realises: D1, api.D1', '  Parse keys',
@@ -205,7 +205,7 @@ const API_SPEC = [
 ].join('\n')
 const PARSE_SPEC = [
   '# Parse keys', '', '## Intent', '', 'One pass over the text.', '',
-  '## Decisions', '', '| id | decision | why |', '|---|---|---|', '| api.parse.D1 | Parsing is one pass. | Configs are small. |', '',
+  '## Decisions', '', '| id | decision | why |', '|---|---|---|', '| api.parse.D1 | Parsing is one pass. | rule R1: Configs are small. |', '',
   '## Design', '', 'A tokenizer.', '',
   '## Plan', '',
   '- **tokens** — task · realises: D1, api.D1, api.parse.D1 · rigor: tdd · expects: src/api/tokens.js',
@@ -320,7 +320,7 @@ test('a rename carries each approval by a new ledger line for the renamed text, 
 
   const loader = approvalState(repo, E, 'loader')
   assert.equal(loader.state, 'approved')
-  assert.deepEqual(loader.decisions, [{ id: 'loader.D1', text: 'The loader returns a plain object.' }])
+  assert.deepEqual(loader.decisions, [{ id: 'loader.D1', text: 'The loader returns a plain object.', source: 'rule' }])
   assert.equal(approvalState(repo, E, 'loader/parse').state, 'approved')
   assert.equal(approvalState(repo, E, '.').state, 'edited', 'its plan changed: the user approves the parent again')
 })

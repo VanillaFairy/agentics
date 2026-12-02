@@ -25,7 +25,7 @@ function repo() {
 
 const rootSpec = (intent) => [
   '# The change', '', '## Intent', '', ...intent, '',
-  '## Decisions', '', '| id | decision | why |', '|---|---|---|', '| D1 | do it | asked for |', '',
+  '## Decisions', '', '| id | decision | why |', '|---|---|---|', '| D1 | do it | rule R1: asked for |', '',
   '## Design', '', 'As planned.', '', '## Plan', '',
   '- **x** — task · realises: D1 · rigor: tdd · expects: src/x.mjs', '  Add x.', '  - [ ] x works — check: `node --test`', '',
   '## Open questions', '', '## Evidence', '', 'None gathered.', '',

@@ -52,7 +52,7 @@ export function specText(entries, { decisions = [['D1', 'The leaves run.']], tit
   return [
     '# ' + title, '', '## Intent', '', 'Leaves under test.', '',
     '## Decisions', '', '| id | decision | why |', '|---|---|---|',
-    ...decisions.map(([id, text]) => `| ${id} | ${text} | The program needs it. |`), '',
+    ...decisions.map(([id, text]) => `| ${id} | ${text} | rule R1: The program needs it. |`), '',
     '## Design', '', 'Files under src.', '',
     '## Plan', '', ...entries.flat(),
     '## Open questions', '', '## Evidence', '', 'None yet.', '',

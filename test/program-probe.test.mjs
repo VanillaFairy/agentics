@@ -249,7 +249,7 @@ test('a citation that resolves to nothing is named to every prober', async (t) =
 
 /** A spec whose Intent, Decisions and Design each carry `tag`. */
 const specText = (tag) => [
-  '# ' + tag, '', '## Intent', tag + '_INTENT', '', '## Decisions', '| D1 | ' + tag + '_DECISION | why |', '',
+  '# ' + tag, '', '## Intent', tag + '_INTENT', '', '## Decisions', '| D1 | ' + tag + '_DECISION | rule R1: why |', '',
   '## Design', tag + '_DESIGN', '', '## Plan', tag + '_PLAN', '',
 ].join('\n')
 

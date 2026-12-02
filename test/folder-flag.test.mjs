@@ -17,7 +17,7 @@ import { seededRepo } from './harness/seeded-repo.mjs'
 
 const E = 'console-commands'
 const SPEC = ['# Add a console', '', '## Intent', '', 'A console.', '', '## Decisions', '', '| id | decision | why |', '|---|---|---|',
-  '| D1 | It has a console. | Asked. |', '', '## Design', '', 'One module.', '', '## Plan', '', '## Open questions', '', '## Evidence', '', 'None yet.', ''].join('\n')
+  '| D1 | It has a console. | rule R1: Asked. |', '', '## Design', '', 'One module.', '', '## Plan', '', '## Open questions', '', '## Evidence', '', 'None yet.', ''].join('\n')
 
 /** A repository with the effort `console-commands` open and its root spec written. */
 function world(t) {

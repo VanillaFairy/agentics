@@ -29,7 +29,7 @@ function spec({ title = 'The change', decisions = [['D1', 'do it']], plan = [], 
   return [
     '# ' + title, '', '## Intent', '', 'Make ' + title + ' true.', '',
     '## Decisions', '',
-    ...(decisions.length ? ['| id | decision | why |', '|---|---|---|', ...decisions.map(([id, text]) => '| ' + id + ' | ' + text + ' | asked for |')] : []),
+    ...(decisions.length ? ['| id | decision | why |', '|---|---|---|', ...decisions.map(([id, text]) => '| ' + id + ' | ' + text + ' | rule R1: asked for |')] : []),
     '', '## Design', '', design, '',
     '## Plan', '', ...plan, '',
     '## Open questions', '', ...questions, '',

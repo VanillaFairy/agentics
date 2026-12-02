@@ -10,9 +10,9 @@ Nothing else changes.
 
 | id | decision | why |
 |---|---|---|
-| D1 | Keys are case-insensitive. | Users type them by hand. |
-| D2 | Unknown keys are an error. | A typo must not pass silently. |
-| D3 | Configs reload when the file changes. | Long-running tools need it. |
+| D1 | Keys are case-insensitive. | rule R1: Users type them by hand. |
+| D2 | Unknown keys are an error. | rule R1: A typo must not pass silently. |
+| D3 | Configs reload when the file changes. | rule R1: Long-running tools need it. |
 
 ## Design
 

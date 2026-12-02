@@ -41,7 +41,7 @@ export function specText(entries, { decisions = true } = {}) {
   return [
     '# Leaf unit', '', '## Intent', '', 'Leaves under test.', '',
     '## Decisions', '', '| id | decision | why |', '|---|---|---|',
-    ...(decisions ? ['| D1 | They run. | The unit needs them. |'] : []), '',
+    ...(decisions ? ['| D1 | They run. | rule R1: The unit needs them. |'] : []), '',
     '## Design', '', 'Files under src.', '',
     '## Plan', '', ...entries.flat(),
     '## Open questions', '', '## Evidence', '', 'None yet.', '',

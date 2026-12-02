@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { answersSince, answerToken, openQuestion, recordAnswer } from '../lib/answers.mjs'
+import { answersSince, answerToken, openQuestion, recordAnswer, recordTyped } from '../lib/answers.mjs'
 import { recordApproval } from '../lib/approval.mjs'
 import { compileEffort } from '../lib/compile.mjs'
 import { readLog } from '../lib/ledger.mjs'
@@ -101,4 +101,27 @@ test('answers since a seq are the answered lines after it, oldest first, each qu
   ]
   assert.deepEqual(answersSince(ledger, 5).map((l) => l.seq), [9, 11, 13])
   assert.deepEqual(answersSince(ledger, 12).map((l) => l.seq), [13])
+})
+
+/** A session whose transcript holds the user's own typed messages. */
+function typing(t, ...said) {
+  const config = mkdtempSync(join(tmpdir(), 'agentics-answers-typed-'))
+  t.after(() => rmSync(config, { recursive: true, force: true }))
+  const id = randomUUID()
+  mkdirSync(join(config, 'projects', 'p'), { recursive: true })
+  writeFileSync(join(config, 'projects', 'p', id + '.jsonl'), said.map((text) => JSON.stringify({ type: 'user', message: { role: 'user', content: text } })).join('\n') + '\n')
+  return { env: { CLAUDE_CODE_SESSION_ID: id, CLAUDE_CONFIG_DIR: config } }
+}
+
+test('a typed instruction is an answer with no question, kept word for word once the user is found to have typed it', (t) => {
+  const repo = effort(t)
+  const where = typing(t, 'Hello.', 'Just add them, use a reviewer,   without me.')
+  const out = recordTyped(repo, E, { text: 'Just add them, use a reviewer, without me.', ...where })
+  assert.equal(out.ok, true, JSON.stringify(out))
+  assert.deepEqual(lines(repo, 'answered').map((l) => [l.asked, l.typed, l.by, l.answers[0].answer]), [[0, true, 'user', 'Just add them, use a reviewer, without me.']])
+  assert.equal(recordTyped(repo, E, { text: 'Just add them, use a reviewer, without me.', ...where }).recorded, out.recorded, 'the same sentence again appends nothing')
+  assert.equal(recordTyped(repo, E, { text: 'Add a hundred words.', ...where }).error.kind, 'not_typed')
+  assert.equal(recordTyped(repo, E, { text: 'Hello.', as: 'delegation', ...where }).ok, true)
+  assert.deepEqual(lines(repo, 'delegation').map((l) => l.text), ['Hello.'])
+  assert.equal(answersSince([...lines(repo, 'answered'), { kind: 'answered', asked: 0, typed: true, seq: 99, answers: [] }], 0).length, 2, 'typed answers stand apart')
 })

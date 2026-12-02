@@ -93,7 +93,8 @@ test('Decisions rows parse into id, text and why; the header and separator are n
   assert.deepEqual(spec.decisions.map((d) => d.id), ['D1', 'D2', 'D3'])
   const d1 = spec.decisions[0]
   assert.equal(d1.text, 'Efforts live in `.agentics/<effort>/`.')
-  assert.equal(d1.why, 'Local, and writable by the pipeline.')
+  assert.equal(d1.why, 'rule R1: Local, and writable by the pipeline.')
+  assert.equal(d1.source, 'rule')
   assert.equal(d1.line, lineOf(ROOT, '| D1 |'))
 })
 
@@ -496,7 +497,7 @@ test('checkFolder checks consumed contracts against every provider in the effort
 
 test('checkFolder refuses a decision no entry of the spec realises, at its Decisions row', () => {
   const d3 = ROOT.split('\n')[lineOf(ROOT, '| D3 |') - 1]
-  const unrealised = swap(ROOT, '| D3 |', d3 + '\n| D4 | Specs export as docs. | Readers asked for it. |')
+  const unrealised = swap(ROOT, '| D3 |', d3 + '\n| D4 | Specs export as docs. | rule R1: Readers asked for it. |')
   const problemsAt = (text) => checkFolder(effortOnDisk({ '.': text }), 'e1', '.').problems
   const about = (problems) => problems.filter((p) => /D4/.test(p.problem))
 
@@ -564,7 +565,7 @@ test('checkFolder applies compile\'s contract rule effort-wide: a task may deliv
 })
 
 test('the CLI prints {folder, problems} under its digest, and exits 0 even with problems', () => {
-  const repo = effortOnDisk({ '.': ROOT, 'store-layout': swap(SUB, '| store-layout.D1 |', '| D4 | x | y |') })
+  const repo = effortOnDisk({ '.': ROOT, 'store-layout': swap(SUB, '| store-layout.D1 |', '| D4 | x | rule R1: y |') })
   const clean = cli('check', '--repo', repo, '--effort', 'e1', '--folder', '.')
   assert.equal(clean.payload.folder, '.')
   assert.deepEqual(clean.payload.problems, [])
@@ -759,4 +760,27 @@ test('a root first approved before the goal rules reads its sentences and is ref
   assert.ok(append(repo, 'e1', 'ledger', { kind: 'approved', folder: '.', hash: 'x' }).ok)
   const problems = checkFolder(repo, 'e1', '.').problems.map((p) => p.problem)
   assert.deepEqual(problems.filter((p) => /success sentence|root success/.test(p)), [], JSON.stringify(problems))
+})
+
+// ------------------------------------------------------------------ whose word a decision row is
+
+test('a folder held to decision_sources refuses a row that says not whose word it is, and any row naming an answer never given', () => {
+  const unsourced = ROOT.replace('| rule R1: Local, and writable by the pipeline. |', '| Local, and writable by the pipeline. |')
+  const problems = (text, repo = effortOnDisk({ '.': text })) => checkFolder(repo, 'e1', '.').problems.map((p) => p.problem)
+  assert.ok(problems(unsourced).some((p) => /decision D1 says not whose word it is/.test(p)))
+  const claimed = ROOT.replace('| rule R1: Local, and writable by the pipeline. |', '| answered #5: Local. |')
+  assert.ok(problems(claimed).some((p) => /decision D1 reads answered #5, and no recorded answer of the user is at 5/.test(p)))
+  const repo = effortOnDisk({ '.': claimed })
+  for (let i = 0; i < 4; i++) assert.ok(append(repo, 'e1', 'ledger', { kind: 'asked', nodes: [] }).ok)
+  assert.ok(append(repo, 'e1', 'ledger', { kind: 'answered', asked: 4, nodes: [], answers: [], by: 'user' }).ok)
+  assert.deepEqual(problems(claimed, repo).filter((p) => /decision D1/.test(p)), [])
+})
+
+test('a row delegated to the run quotes a delegation of the user\'s on record', () => {
+  const text = ROOT.replace('| rule R1: Local, and writable by the pipeline. |', '| delegated: "decide the paths yourself": Local. |')
+  const repo = effortOnDisk({ '.': text })
+  const refused = () => checkFolder(repo, 'e1', '.').problems.some((p) => /decision D1 quotes a sentence no delegation/.test(p.problem))
+  assert.ok(refused())
+  assert.ok(append(repo, 'e1', 'ledger', { kind: 'delegation', text: 'Please decide the paths yourself, without me.', by: 'user' }).ok)
+  assert.equal(refused(), false)
 })

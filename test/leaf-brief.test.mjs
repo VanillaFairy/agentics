@@ -122,7 +122,7 @@ test("the part of its spec's Design a task's cites declares is handed in the bri
     ...(cites ? ['  · cites: ' + cites] : []), '  Declare the ports', '  ' + context, '  - [ ] it typechecks — check: `tsc`'].join('\n')
   mkdirSync(join(repo, '.agentics/e1'), { recursive: true })
   writeFileSync(join(repo, '.agentics/e1/DESIGN.md'), ['# Ports', '', '## Intent', '', 'Ports.', '', '## Decisions', '',
-    '| id | decision | why |', '|---|---|---|', '| D1 | Ports are typed. | Callers check. |', '', '## Design', '',
+    '| id | decision | why |', '|---|---|---|', '| D1 | Ports are typed. | rule R1: Callers check. |', '', '## Design', '',
     '### Ports (`ports.ts`)', '', '```ts', 'interface Carries { payload(): Carried }', '### not a heading: inside the fence',
     'PORTS_TOKEN interface Proximity { tileOf(): Tile }', '```', '', '### Save', '', 'SAVE_TOKEN', '',
     '## Plan', '', task('named', '"Ports"', 'Bring `ports.ts` to its block.'), task('whole', 'Design', 'Declare them as stated.'),

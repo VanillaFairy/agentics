@@ -8,7 +8,7 @@ A loader and a parser in src/api.
 
 | id | decision | why |
 |---|---|---|
-| api.D1 | The loader returns a plain object. | Callers need no class. |
+| api.D1 | The loader returns a plain object. | rule R1: Callers need no class. |
 
 ## Design
 

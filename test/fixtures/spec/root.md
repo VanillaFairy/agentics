@@ -10,9 +10,9 @@ Success: starting design never needs an id or a flag.
 
 | id | decision | why |
 |---|---|---|
-| D1 | Efforts live in `.agentics/<effort>/`. | Local, and writable by the pipeline. |
-| D2 | Status never goes into a spec. | A written status outlives what it described. |
-| D3 | The parser refuses with the file and the line. | A person fixes what they can find. |
+| D1 | Efforts live in `.agentics/<effort>/`. | rule R1: Local, and writable by the pipeline. |
+| D2 | Status never goes into a spec. | rule R1: A written status outlives what it described. |
+| D3 | The parser refuses with the file and the line. | rule R1: A person fixes what they can find. |
 
 ## Design
 

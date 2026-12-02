@@ -8,7 +8,7 @@ Every path under `.agentics/` comes from one module.
 
 | id | decision | why |
 |---|---|---|
-| store-layout.D1 | Paths resolve from the main checkout. | A worktree's writes land where the next session looks. |
+| store-layout.D1 | Paths resolve from the main checkout. | rule R1: A worktree's writes land where the next session looks. |
 
 ## Design
 

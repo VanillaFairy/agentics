@@ -38,7 +38,7 @@ const FILLER = ['## Open questions', '', '## Evidence', '', 'None yet.', '']
 const specOf = (title, decisions, plan) => [
   '# ' + title, '', '## Intent', '', title + '.', '',
   '## Decisions', '', '| id | decision | why |', '|---|---|---|',
-  ...decisions.map(([id, text]) => `| ${id} | ${text} | Callers need it. |`), '',
+  ...decisions.map(([id, text]) => `| ${id} | ${text} | rule R1: Callers need it. |`), '',
   '## Design', '', 'As the plan says.', '', '## Plan', '', ...plan, '', ...FILLER,
 ].join('\n')
 const task = (name, realises, expects) => [

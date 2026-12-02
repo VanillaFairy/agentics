@@ -28,7 +28,7 @@ const task = (name, title, context = '') => ['- **' + name + '** — task · rea
   '  ' + title, ...(context ? ['  ' + context] : []), '  - [ ] it builds — check: `tsc`']
 const spec = (tasks, design = ['### Ports (`ports.ts`)', '', 'interface Den {}', '', '### Save', '', 'One file, one folder per area.']) => [
   '# Ports', '', '## Intent', '', 'Ports.', '', '## Decisions', '', '| id | decision | why |', '|---|---|---|',
-  '| D1 | Ports are typed. | Callers check. |', '', '## Design', '', ...design, '', '## Plan', '', ...tasks.flat(), '',
+  '| D1 | Ports are typed. | rule R1: Callers check. |', '', '## Design', '', ...design, '', '## Plan', '', ...tasks.flat(), '',
   '## Open questions', '', '## Evidence', '',
 ].join('\n')
 

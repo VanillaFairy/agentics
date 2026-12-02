@@ -29,7 +29,7 @@ const X = '20260926-120000'
 const WORDING = API.replace('`load(path)`, then `parse(text)`.', '`load(path)` returns a frozen object.')
 const DECISION_CHANGED = ROOT.replace('Unknown keys are an error.', 'Unknown keys are an error, named in the message.')
 const DECISION_REMOVED = API
-  .replace('| api.D1 | The loader returns a plain object. | Callers need no class. |\n', '')
+  .replace('| api.D1 | The loader returns a plain object. | rule R1: Callers need no class. |\n', '')
   .replace('realises: D2, api.D1', 'realises: D2')
 const CONTRACT_CHANGED = API.replace('provides: config-type (src/api/types.js)', 'provides: config-type (src/api/types.js, src/api/more.js)')
 

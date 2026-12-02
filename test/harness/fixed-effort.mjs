@@ -1,0 +1,242 @@
+// test/harness/fixed-effort.mjs — the fixed effort (docs/DESIGN.md#self-checks): the project in
+// test/fixtures/fixed-effort/repo at a commit that is the same on every machine, the effort's stored
+// store copied in as its `.agentics/`, and one pass of the execute program over a scripted host that
+// answers each call from what its brief asks. Returns every call's opening, in dispatch order.
+
+import { execFileSync } from 'node:child_process'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { writeSessionCommands } from '../../lib/boundaries/execution.mjs'
+import { executionContext } from '../../lib/boundaries/records.mjs'
+import { ensureIntegration } from '../../lib/integration.mjs'
+import { executionLog } from '../../lib/ledger.mjs'
+import { programContext } from '../../lib/programs/common.mjs'
+import { execute } from '../../lib/programs/execute.mjs'
+import { ROOT_ID, agenticsRoot, executionDir, mkdirState, posix, specPath } from '../../lib/store.mjs'
+import { closingRound, hitTurn, scoutStep } from '../fast/harness/scout.mjs'
+import { scriptedRunner } from '../fast/harness/scripted-runner.mjs'
+
+// leaf-close, merge-batch and the suite gate measure through `node --test` grandchildren, which
+// run nothing under the test runner's marker.
+delete process.env.NODE_TEST_CONTEXT
+
+export const FIXTURE = fileURLToPath(new URL('../fixtures/fixed-effort/', import.meta.url))
+export const STORE = join(FIXTURE, 'store')
+export const EFFORT = 'fx'
+export const NOW = '2026-01-01T00:00:00.000Z'
+const STAMP = '20260101-000000'
+const COMMANDS = {
+  suite: 'node --test --test-reporter=spec', test_one: 'node --test --test-reporter=spec {file}',
+  absent: { build: true, typecheck: true, lint: true },
+}
+/** A pass that asks for more calls than this is looping on a canned answer, not running the effort. */
+const MOST_CALLS = 200
+
+/** Every commit, ours and lib's, at one identity and one date, so a sha is the same on every machine. */
+const GIT_ENV = {
+  GIT_AUTHOR_NAME: 'fixture', GIT_AUTHOR_EMAIL: 'fixture@fixture', GIT_AUTHOR_DATE: NOW,
+  GIT_COMMITTER_NAME: 'fixture', GIT_COMMITTER_EMAIL: 'fixture@fixture', GIT_COMMITTER_DATE: NOW,
+}
+const git = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', windowsHide: true, env: { ...process.env, ...GIT_ENV } }).trim()
+
+/** The fixture's project committed on `main` in `dir`; its sha. */
+export function fixtureRepo(dir) {
+  cpSync(join(FIXTURE, 'repo'), dir, { recursive: true })
+  git(dir, 'init', '-q', '-b', 'main')
+  git(dir, 'config', 'user.email', GIT_ENV.GIT_AUTHOR_EMAIL)
+  git(dir, 'config', 'user.name', GIT_ENV.GIT_AUTHOR_NAME)
+  git(dir, 'config', 'core.autocrlf', 'false')
+  git(dir, 'add', '-A')
+  git(dir, 'commit', '-q', '-m', 'base')
+  return git(dir, 'rev-parse', 'HEAD')
+}
+
+// ------------------------------------------------------------------ what the host does on disk
+
+const COUNT_TEST = [
+  "import { test } from 'node:test'", "import assert from 'node:assert/strict'", '',
+  "import { count } from '../src/count.mjs'", '',
+  "test('count counts the words words finds', () => assert.equal(count(' a  b\\n'), 2))",
+  "test('count of an empty text is 0', () => assert.equal(count(''), 0))", '',
+].join('\n')
+const COUNT = "import { words } from './words.mjs'\n\nexport const count = (text) => words(text).length\n"
+const SUMMARY = "import { words } from './words.mjs'\n\nexport const summary = (text) => words(text).length + ' words'\n"
+const SUMMARY_TEST = [
+  "import { test } from 'node:test'", "import assert from 'node:assert/strict'", '',
+  "import { summary } from '../src/summary.mjs'", '',
+  "test('summary says the count in a sentence', () => assert.equal(summary('a b'), '2 words'))", '',
+].join('\n')
+const REPORT_SPEC = [
+  '# The report', '', '## Intent', '', 'Print the report of a text.', '', '## Decisions', '',
+  '## Design', '', 'One banner file the report prints first.', '', '## Plan', '',
+  '- **banner** — task · realises: D2 · rigor: trivial · expects: src/banner.txt',
+  '  Write the banner', '  - [ ] the banner says ok — check: `node check.mjs banner`', '',
+  '## Open questions', '', '## Evidence', '', "The root's.", '',
+].join('\n')
+
+/** What each producer's first round writes: an implementer's files are committed, a test author's only written. */
+const WRITES = {
+  'test-author|count-red': { 'test/count-test.mjs': COUNT_TEST },
+  'implementer|count-green': { 'src/count.mjs': COUNT },
+  'implementer|summary': { 'src/summary.mjs': SUMMARY, 'test/summary-test.mjs': SUMMARY_TEST },
+  'implementer|report/banner': { 'src/banner.txt': 'ok\n' },
+}
+
+function play(call, repo) {
+  if (call.role.name === 'planner') {
+    mkdirSync(dirname(specPath(repo, EFFORT, call.node)), { recursive: true })
+    writeFileSync(specPath(repo, EFFORT, call.node), REPORT_SPEC)
+    return
+  }
+  const files = call.round === 1 && /^producer:/.test(call.thread.key) && WRITES[call.role.name + '|' + call.node]
+  if (!files) return
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(call.cwd, path)), { recursive: true })
+    writeFileSync(join(call.cwd, path), text)
+  }
+  if (call.role.name === 'implementer') {
+    git(call.cwd, 'add', '-A')
+    git(call.cwd, 'commit', '-q', '-m', 'make ' + call.node)
+  }
+}
+
+// ------------------------------------------------------------------ what the host returns
+
+/** The bullets under a brief's `heading`, up to the next heading. */
+const listed = (brief, heading) => {
+  const after = String(brief).split(heading)[1]
+  return after === undefined ? [] : after.split('\n## ')[0].split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2).trim())
+}
+/** A prober's units: the `- <axis>@<section>` lines of its brief. */
+const proberUnits = (brief) => [...String(brief).matchAll(/^- (\S+@\S+)/gm)].map((m) => m[1])
+const clean = (units) => units.map((unit) => ({ unit, ruling: 'clean', why: 'read it' }))
+
+/** The step the scripted host plays for `call`: a return made from what its brief asks. */
+function answer(call, baseSha) {
+  const role = call.role.name
+  const thread = call.thread.key
+  const last = thread.split('/').pop()
+  if (role === 'scout' || role === 'historian' || role === 'doc-researcher') {
+    if (role === 'historian') return scoutStep({ hits: [{ commit: baseSha, note: 'the base holds words' }] })
+    if (role === 'doc-researcher') return scoutStep({ hits: [{ url: 'https://nodejs.org/api/test.html', note: 'node:test runs the tests' }] })
+    if (/locate$/.test(last)) return closingRound('nothing here bears on it')
+    return hitTurn([{ path: 'src/words.mjs', line: 1, note: 'words splits a text' }])
+  }
+  if (role === 'planner') return { output: { status: 'written', text: '' } }
+  if (role === 'implementer' || role === 'test-author') return { output: { status: 'done', text: 'did the work', concerns: [] } }
+  if (role === 'auditor') {
+    return { output: {
+      mutations: [{ file: 'src/count.mjs', find: 'words(text).length', replace: 'words(text).length + 1', expect_failing: ['test/count-test.mjs'] }],
+      units: listed(call.brief, '## The units you rule').map((unit) => ({ unit, ruling: 'examined', why: 'read it' })), retire: [], text: '',
+    } }
+  }
+  if (role === 'reviewer') {
+    return { output: { units: clean(listed(call.brief, '## The units you rule')), findings: [], fix_rulings: [], claims: [], notes: '' } }
+  }
+  if (role === 'analyst') {
+    if (last === 'plan') {
+      return { output: {
+        topics: [{ key: 'words', find: 'where a text is split into words', subtree: 'src' }], common_ground: [],
+        history_question: 'when did words last change', docs_question: 'how does node:test report a failing test',
+      } }
+    }
+    if (/^judge:/.test(last)) {
+      return { output: {
+        items: [{ topic: 'words', kind: 'behaviour', claim: 'words splits on any run of white space', spans: [{ path: 'src/words.mjs', start: 1, end: 1 }], queries: [], sources: [], rests_on: [] }],
+        risks: [], units: [{ unit: 'words', ruling: 'anchored', ids: [], why: 'anchored' }],
+      } }
+    }
+    if (last === 'relocate') return { output: { unlocated: [], notes: '' } }
+    if (last === 'axes') {
+      return { output: { axes: [{ key: 'purity', charge: 'every function in src is pure', source: 'CLAUDE.md' }], guidance_read: ['CLAUDE.md'], notes: '', stop_reason: 'completed' } }
+    }
+    if (/^prober:/.test(last)) {
+      return { output: { findings: [], units: proberUnits(call.brief).map((unit) => ({ unit, ruling: 'clean', ids: [], why: 'read it' })), notes: '', stop_reason: 'exhausted', not_reached: '' } }
+    }
+  }
+  throw new Error('the fixed effort has no canned return for ' + role + ' on ' + thread)
+}
+
+// ------------------------------------------------------------------ the pass
+
+/**
+ * Run the fixed effort once in a new temporary directory, removed in `t.after`. Returns each CLI
+ * start as `{role, seq, resume, opening}`, in dispatch order: `opening` is what the call opened
+ * with — a fresh call's system prompt file and brief, a resumed call's message — normalised so it
+ * does not move with the machine (`normalise`). `repo` is where it ran, for a test's own reads.
+ */
+export async function runFixedEffort(t) {
+  const repo = mkdtempSync(join(tmpdir(), 'agentics-fixed-effort-'))
+  t.after(() => rmSync(repo, { recursive: true, force: true }))
+  const base_sha = fixtureRepo(repo)
+  cpSync(STORE, agenticsRoot(repo), { recursive: true })
+
+  const dir = executionDir(repo, EFFORT, STAMP)
+  const envelope = { stamp: STAMP, root: ROOT_ID, base_branch: 'main', base_sha, pace: 'balanced', commands: COMMANDS }
+  mkdirState(dir)
+  writeFileSync(join(dir, 'execution.json'), JSON.stringify(envelope, null, 1) + '\n')
+  writeSessionCommands(executionContext({ repo, effort: EFFORT, execution: STAMP, log: null }), envelope)
+  const branch = ensureIntegration(repo, EFFORT, ROOT_ID, envelope)
+  if (!branch.ok) throw new Error('the fixed effort: the effort branch: ' + branch.error)
+
+  const log = executionLog(repo, EFFORT, STAMP)
+  const script = {}
+  const runner = scriptedRunner(script, { log, now: () => NOW })
+  let made = 0
+  const runAgent = (call) => {
+    if (++made > MOST_CALLS) throw new Error('the fixed effort asked for more than ' + MOST_CALLS + ' calls')
+    const key = call.role.name + '|' + call.node + '|' + call.thread.key
+    play(call, repo)
+    ;(script[key] ||= []).push(answer(call, base_sha))
+    return runner.runAgent(call)
+  }
+  const saved = Object.fromEntries(Object.keys(GIT_ENV).map((k) => [k, process.env[k]]))
+  Object.assign(process.env, GIT_ENV)
+  let result
+  try {
+    const ctx = programContext({
+      repo, run: EFFORT + '.' + STAMP, effort: EFFORT, log, now: () => NOW, dir, execution: STAMP, runAgent,
+      sleep: () => new Promise((r) => setTimeout(r, 10)), env: {}, maxAgents: 1,
+      resumable: { program: 'execute', scope: { effort: EFFORT, folder: ROOT_ID }, args: { effort: EFFORT, folder: ROOT_ID } },
+    })
+    result = await execute(ctx, {
+      effort: EFFORT, folder: ROOT_ID, pace: 'balanced', plan_only: false, pause: false, budget: 0, confirmed: 0, base_ref: '', commands_file: '',
+    })
+  } finally {
+    for (const [k, v] of Object.entries(saved)) if (v === undefined) delete process.env[k]; else process.env[k] = v
+  }
+  return { repo, result, calls: openingsOf(log.entries(), runner.starts, repo) }
+}
+
+/** The `dispatched` records joined, per session and in order, to the starts that wrote them. */
+function openingsOf(entries, starts, repo) {
+  const bySession = new Map()
+  for (const s of starts) (bySession.get(s.session) || bySession.set(s.session, []).get(s.session)).push(s)
+  const taken = new Map()
+  const shas = new Map()
+  return entries.filter((e) => e.kind === 'dispatched').map((d) => {
+    const i = taken.get(d.session) || 0
+    taken.set(d.session, i + 1)
+    const start = (bySession.get(d.session) || [])[i]
+    if (!start) throw new Error('the fixed effort: no start wrote dispatch ' + d.dispatch)
+    const promptFile = start.args[start.args.indexOf('--system-prompt-file') + 1]
+    const opened = start.resume ? start.stdin : readFileSync(promptFile, 'utf8') + start.stdin
+    return { role: d.role, seq: d.seq, resume: start.resume, opening: normalise(opened, repo, shas) }
+  })
+}
+
+/**
+ * Pure but for `shas`, the numbering it shares across a run. The repository's path in either
+ * spelling becomes `<repo>`, and each distinct 40-hex sha `<sha:n>` by first appearance.
+ */
+export function normalise(text, repo, shas) {
+  let out = String(text)
+  for (const p of [...new Set([repo, posix(repo), repo.split('\\').join('\\\\')])]) out = out.split(p).join('<repo>')
+  return out.replace(/\b[0-9a-f]{40}\b/g, (sha) => {
+    if (!shas.has(sha)) shas.set(sha, '<sha:' + (shas.size + 1) + '>')
+    return shas.get(sha)
+  })
+}

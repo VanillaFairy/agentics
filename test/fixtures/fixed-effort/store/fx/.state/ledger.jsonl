@@ -1,0 +1,2 @@
+{"kind":"approved","folder":".","hash":"64c2f2ce","decisions":[{"id":"D1","text":"`count(text)` in `src/count.mjs` returns how many words `words` finds.","source":"rule"},{"id":"D2","text":"`summary(text)` in `src/summary.mjs` returns `<n> words`.","source":"rule"}],"by":"user","rules":["goal_forms","decision_sources"],"seq":1,"written_at":"2026-12-02T22:16:33.306Z","plugin":"7.13.0"}
+{"kind":"compiled","folder":".","hash":"64c2f2ce","seq":14,"written_at":"2026-12-02T22:16:33.321Z","plugin":"7.13.0"}

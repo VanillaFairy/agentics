@@ -1,3 +1,49 @@
 {
-  "lines": {}
+  "lines": {
+    "analyst": {
+      "calls": 4,
+      "bytes_at_open": 38007,
+      "bytes_shared": 16539
+    },
+    "auditor": {
+      "calls": 1,
+      "bytes_at_open": 5282,
+      "bytes_shared": 0
+    },
+    "doc-researcher": {
+      "calls": 1,
+      "bytes_at_open": 2400,
+      "bytes_shared": 0
+    },
+    "historian": {
+      "calls": 1,
+      "bytes_at_open": 2352,
+      "bytes_shared": 0
+    },
+    "implementer": {
+      "calls": 3,
+      "bytes_at_open": 27887,
+      "bytes_shared": 12550
+    },
+    "planner": {
+      "calls": 1,
+      "bytes_at_open": 18599,
+      "bytes_shared": 0
+    },
+    "reviewer": {
+      "calls": 5,
+      "bytes_at_open": 62338,
+      "bytes_shared": 36201
+    },
+    "scout": {
+      "calls": 2,
+      "bytes_at_open": 5477,
+      "bytes_shared": 1748
+    },
+    "test-author": {
+      "calls": 2,
+      "bytes_at_open": 11311,
+      "bytes_shared": 0
+    }
+  }
 }

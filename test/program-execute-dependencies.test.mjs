@@ -68,7 +68,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     assert.equal(statusOf(rig, '.'), 'integrated')
     assert.deepEqual(stateOf(rig).filter((e) => e.kind === 'closed').map((e) => e.status), ['done'], 'one closed {status: done}')
     assert.deepEqual([res.effort, res.root, res.execution, res.checkpoint, res.nodes_n], [E, '.', rig.stamp, null, 3])
-    for (const list of ['escalations', 'parked', 'faults', 'blocked', 'drift']) assert.deepEqual(res[list], [], list)
+    for (const list of ['escalations', 'parked', 'faults', 'blocked', 'ground']) assert.deepEqual(res[list], [], list)
     assert.equal(res.stopped, '')
     const remaining = ['a', 'b'].filter((id) => git(rig.repo, 'branch', '--list', rig.branchOf(id)) !== '')
     assert.deepEqual(remaining, ['a', 'b'], 'the fixture: both merged branches remain')

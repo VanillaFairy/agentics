@@ -75,8 +75,8 @@ test('the observation is journalled by the process that observed it, through the
   assert.deepEqual(line.checks, [])
   assert.deepEqual(Object.keys(line).sort(), [
     'approved_failing', 'base_sha', 'baseline_failing', 'branch', 'build', 'checks', 'discriminator', 'failing_tests',
-    'head_sha', 'key', 'kind', 'lint', 'lint_base', 'lint_new', 'mutations', 'node', 'producer', 'seq', 'series_findings', 'setup', 'static_on_base', 'stop_reason', 'suite', 'suite_scope', 'tests_rewritten', 'typecheck',
-    'unmeasured', 'worktree',
+    'head_sha', 'key', 'kind', 'lint', 'lint_base', 'lint_new', 'mutations', 'node', 'plugin', 'producer', 'seq', 'series_findings', 'setup', 'static_on_base', 'stop_reason', 'suite', 'suite_scope', 'tests_rewritten', 'typecheck',
+    'unmeasured', 'worktree', 'written_at',
   ], 'a resume re-derives the verdict from this line alone, so it carries every field ' +
      'lib/verdict.mjs reads — `typecheck`, `mutations` and `checks` included')
 })

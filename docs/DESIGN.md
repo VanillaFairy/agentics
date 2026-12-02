@@ -1488,13 +1488,15 @@ read-then-write. Readers are tolerant: a torn line is counted, never thrown on. 
 line a killed writer tore gets a newline before the next record, so the next record stands whole on
 its own line, in every log `lib/ledger.mjs` appends to.
 
-Beside `seq` the writer mints two more fields on every line: `at`, the instant it was written, and
-`v`, the plugin's version (`PLUGIN_VERSION` in `lib/store.mjs`, read from the manifest). They are
+Beside `seq` the writer mints two more fields on every line: `written_at`, the instant it was
+written, and `plugin`, the plugin's version (`PLUGIN_VERSION` in `lib/store.mjs`, read from the
+manifest). They are
 what hours and a behaviour's version are read from, and they are the writer's alone: one that
 arrives on an entry is overwritten, as a `seq` is. `seq` stays the only order; nothing sorts or
-decides by `at`. The whole-file records an execution writes (its envelope, a run's result, a
-close, a review, a merge and a gate) carry the same two fields through `stamped`. A record written
-before these fields existed reads as unmeasured, never as zero.
+decides by `written_at`. An execution's envelope and a run's result, each written once, carry
+the same two fields through `stamped`; a record a re-run rewrites (a close, a review, a merge, a
+gate) carries neither, and is timed by the log line written beside it. A record written before
+these fields existed reads as unmeasured, never as zero.
 
 No record of an execution reaches the ledger through a model. The code that decides or observes
 a line appends it, in the process that ran the action: a boundary recording what it computed from

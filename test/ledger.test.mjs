@@ -30,10 +30,10 @@ test('a seq the caller supplies is ignored and overwritten', () => {
 test('a clock or a version the caller supplies is overwritten', () => {
   const r = repo()
   const before = Date.now()
-  append(r, 'e1', 'events', { kind: 'planned', node: '.', at: '1999-01-01T00:00:00.000Z', v: '0.0.0' })
+  append(r, 'e1', 'events', { kind: 'planned', node: '.', written_at: '1999-01-01T00:00:00.000Z', plugin: '0.0.0' })
   const [line] = readLog(r, 'e1', 'events').entries
-  assert.ok(Date.parse(line.at) >= before, line.at)
-  assert.equal(line.v, PLUGIN_VERSION)
+  assert.ok(Date.parse(line.written_at) >= before, line.written_at)
+  assert.equal(line.plugin, PLUGIN_VERSION)
 })
 
 test('efforts count separately', () => {

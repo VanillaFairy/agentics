@@ -2226,7 +2226,9 @@ the things named), the check that failed with no owner, the change, the entries 
 proof — and a `veto` item in the one list ([Items](#items)) in the approved words: "Tasks rewritten
 in <folder> (your spec): n added, m replaced, k dropped, because <check> failed with no owner. Every
 decision and criterion still has a task, and nothing built was thrown away. Veto restores your list
-and holds the folder on this question." Vetoing restores the user's list as theirs (`vetoRecomposition`,
+and holds the folder on this question." An asking task the rewrite left as it was, a verify task whose
+finding drew a fix task, is released (`replanned {reason: rewrite_answered}`, voiding its step) and
+measured again against the tasks as rewritten. Vetoing restores the user's list as theirs (`vetoRecomposition`,
 `replanned {reason: vetoed}`), retires what the rewrite added, and parks the folder `needs_respec` on
 the question it answered. A later compile of the user's unchanged spec keeps the run's tasks
 (`ownedOf`): a task the rewrite holds is left as written until the user writes or drops its entry,

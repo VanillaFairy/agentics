@@ -42,11 +42,11 @@ const SPLIT = [
   { op: 'add', name: 'a-wire', title: 'Wire a', decisions: ['D1'], acceptance: [{ text: 'a is exported', check: 'node --test test/wire.test.mjs' }], expects: ['src/index.mjs'], after: ['a-core'], rigor: 'tdd' },
 ]
 
-function world(t, { forms = true, entries = SPLIT, status = 'recomposed' } = {}) {
+function world(t, { forms = true, entries = SPLIT, status = 'recomposed', kind = 'decompose' } = {}) {
   const rig = executionRig(t, { spec: rootSpec({ forms }) })
   const seq = readTree(rig.repo, E).nodes.get('a').seq
-  rig.script({ ['planner|.|recompose:.:a:decompose:' + seq]: [{ output: { status, entries, proof: 'node --test test/a.test.mjs', text: 'a is two concerns' } }] })
-  const request = { node: 'a', status: 'decompose', text: 'a is two concerns: split it', paths: [] }
+  rig.script({ ['planner|.|recompose:.:a:' + kind + ':' + seq]: [{ output: { status, entries, proof: 'node --test test/a.test.mjs', text: 'a is two concerns' } }] })
+  const request = { node: 'a', status: kind, text: 'a is two concerns: split it', paths: [] }
   return { rig, run: () => planFolder(rig.ctx, rig.xc, { folder: ROOT_ID, request }) }
 }
 const tree = (rig) => readTree(rig.repo, E)
@@ -95,6 +95,13 @@ test('a later compile of the unchanged spec keeps the run\'s tasks, and a veto r
   assert.deepEqual(ofKind(w.rig, 'parked').map((p) => [p.node, p.return]), [[ROOT_ID, 'needs_respec']])
   assert.deepEqual(itemsOf(tree(w.rig), [], []).filter((i) => i.reason === 'recomposed'), [])
   assert.deepEqual(compileEffort(w.rig.repo, E).written, [], 'the user\'s list compiles as it stands')
+})
+
+test('an asking task the rewrite leaves as it was is released to be measured again, voiding only its step', async (t) => {
+  const w = world(t, { kind: 'verify_finding', entries: [{ ...SPLIT[2], after: [] }] })
+  assert.equal((await w.run()).outcome, 'prepared')
+  assert.deepEqual(ofKind(w.rig, 'replanned').filter((e) => e.node === 'a').map((e) => [e.reason, e.voids]), [['rewrite_answered', ['step']]])
+  assert.deepEqual(live(w.rig), ['a', 'a-wire'])
 })
 
 test('on a root with no sentence that states a form the request parks the task needs_respec, and no planner is asked', async (t) => {

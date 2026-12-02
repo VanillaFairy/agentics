@@ -51,6 +51,15 @@ test('a decision is ruled again once a file its realising merges touched moves, 
   assert.notEqual(units('blob-2')['decision:D1'], units('blob-1')['decision:D1'])
 })
 
+test('a pair merged on shared paths without a ruling is a unit ruled again once a shared path moves', () => {
+  const units = (blob) => anchorsOf(integrationUnits({
+    decisions: [], files: [], blobs: new Map(), specHash: 's1', head: 'h1', overlaps: [{ unit: 'overlap:x/a|y/b', rests: [['src/s.js', blob]] }],
+  }))
+  assert.ok(Object.hasOwn(units('blob-1'), 'overlap:x/a|y/b'))
+  assert.notEqual(units('blob-2')['overlap:x/a|y/b'], units('blob-1')['overlap:x/a|y/b'])
+  assert.equal(units('blob-1')['overlap:x/a|y/b'], units('blob-1')['overlap:x/a|y/b'])
+})
+
 test('a review that kept no anchors still carries its open blockers and its claims other than a pass, accepted among them', () => {
   const found = {
     head_sha: 'h1', open: [{ id: 'C1', claim: 'leaks', failure_scenario: 'x' }],

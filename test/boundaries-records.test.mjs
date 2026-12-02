@@ -140,12 +140,9 @@ test("a node's second fault in a run lands, its run having taken it up once; onc
 test('a ruling lands once per node and the dispatch that said it: the same ruler replayed lands nothing, any other lands', (t) => {
   const repo = store(t)
   const read = (said) => ({ kind: 'read', fields: { node: 'a', rev: 1, at: 'open', state: 'stands', said } })
-  const judged = (said, head = 'h1') => ({ kind: 'judged', fields: { node: 'a', trigger: 'contention', head_sha: head, outcome: 'resolve', said } })
   write(repo, read('d2'))
-  write(repo, judged('d3'))
-  assert.deepEqual(fresh(repo, [read('d2'), judged('d3')]), [], 'each replayed')
+  assert.deepEqual(fresh(repo, [read('d2')]), [], 'replayed')
   assert.equal(fresh(repo, [read('d5')]).length, 1, 'another read of the same leaf')
-  assert.equal(fresh(repo, [judged('d6')]).length, 1, 'another ruler at the same head, uncleared')
 })
 
 test('a mark lands once per node, source, range, files and contract: the same landing replayed marks nothing', (t) => {

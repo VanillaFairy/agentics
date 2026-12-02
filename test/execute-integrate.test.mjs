@@ -177,7 +177,7 @@ test('a merge marks the consumer it reached and asks nobody: no ruler, no park, 
   assert.deepEqual(out.marks, [{ node: 'b', contract: 'api', files_n: 1 }])
   assert.deepEqual(kinds(w.rig, 'marked').map((m) => [m.node, m.source, m.files, m.ranges]), [['b', 'merge', ['src/api.mjs'], [[pre, rootHead(w.rig)]]]])
   assert.equal(w.rig.calls.length, 0, 'no dispatch')
-  assert.deepEqual(out.replan, [])
+  assert.deepEqual(out.rebase, [])
   assert.equal(kinds(w.rig, 'parked').length, 0)
   assert.equal(statusOf(w.rig, 'b'), 'planned')
 })
@@ -314,6 +314,17 @@ test("the root's integration review is earned once work merged: claims recorded,
   assert.deepEqual(recorded[0].claims, claims.map(({ claim: c, ruling: r }) => ({ claim: c, ruling: r })))
   assert.equal(recorded[0].said, out.said)
   assert.equal(kinds(w.rig, 'parked').length, 0)
+})
+
+test('a pair that merged on shared paths without a ruling is a unit of the review of the folder where they meet', SLOW, async (t) => {
+  const w = abWorld(t)
+  w.rig.log.append('overlap', { node: 'a', with: 'b', paths: ['src/a.mjs'], head_sha: w.head })
+  w.rig.log.append('overlap', { node: 'b', with: 'a', paths: ['src/a.mjs'], head_sha: w.head })
+  w.rig.script({ [reviewerKey()]: [reviewed([claim('a is there'), claim('b is there')])] })
+  await review(w)
+
+  assert.ok(call(w.rig).brief.includes('- overlap:a|b: src/a.mjs'), 'handed once per pair, with the paths')
+  assert.ok(call(w.rig).brief.split('## The units you rule')[1].includes('- overlap:a|b\n'), 'a unit to rule')
 })
 
 test("the integration reviewer is a fresh read-only reviewer in the folder's worktree, handed the spec, the span and its units", SLOW, async (t) => {

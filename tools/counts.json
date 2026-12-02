@@ -7,7 +7,6 @@
     "lib/programs/execute/folder.mjs:planFolder:dynamic#4",
     "lib/programs/execute/folder.mjs:planFolder:dynamic#5",
     "lib/programs/execute/folder.mjs:planFolder:dynamic#6",
-    "lib/programs/execute/integrate.mjs:judgeUnits:ruler",
     "lib/programs/execute/integrate.mjs:reviewUnit:reviewer",
     "lib/programs/execute/leaf.mjs:investigate:investigator",
     "lib/programs/execute/leaf.mjs:review:reviewer",
@@ -41,7 +40,6 @@
     "escalated:fails_full_suite",
     "escalated:fails_on_integration",
     "escalated:git_hung",
-    "escalated:lib/boundaries/judge.mjs:judgeClose:dynamic",
     "escalated:lib/boundaries/leaf-close.mjs:leafClose:dynamic",
     "escalated:lib/boundaries/leaf-close.mjs:producerOutcome:dynamic",
     "escalated:lib/boundaries/leaf-open.mjs:leafOpen:dynamic",
@@ -91,10 +89,20 @@
       "what": "parked:lib/boundaries/integration.mjs:rulingOutcome:dynamic",
       "admitted_by": "step 3 of the order of change: an affected drift or stale ruling, or a consumer no ruling reached, parked; a mark is a record no fault loses, and the read's `gone` replans, parks needs_respec, or parks contract_drift on approved work",
       "next_catch": "lib/programs/execute/read.mjs:readUnit"
+    },
+    {
+      "what": "lib/programs/execute/integrate.mjs:judgeUnits:ruler",
+      "admitted_by": "step 3 of the order of change, a takeover by replay (L3): over the 21 recorded contention and conflict rulings of six efforts, 20 said resolve and one was a unit the ruler left out, ruled resolve after the user's retry; none said wait or replan, a miss the replay bounds at about 1 in 7. Code takes resolve: a conflict goes back to its producer as a rebase, a clean merge that breaks something is the red merged head, and the shared paths are an overlap unit of the folder review",
+      "next_catch": "lib/boundaries/integration.mjs:integrationUnits"
+    },
+    {
+      "what": "escalated:lib/boundaries/judge.mjs:judgeClose:dynamic",
+      "admitted_by": "step 3 of the order of change: contention_unruled and the judge's merge_conflict and review_incomplete were stops of the contention and conflict ruler, which leaves by replay; a conflict whose rebase already failed still escalates merge_conflict from merge-batch",
+      "next_catch": "lib/contention.mjs:rebaseDue"
     }
   ],
   "shown": {
-    "lib_lines": 26410,
+    "lib_lines": 26162,
     "record_kinds": 34,
     "migrations": 9
   }

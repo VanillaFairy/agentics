@@ -87,7 +87,7 @@ test('a cycle failing alone on the merged head escalates every member fails_on_i
   assert.deepEqual(out.merged, [])
 })
 
-test('a conflict of a leaf with a shell is handed back for the judge, naming the paths; what merged before it stays merged', SLOW, async (t) => {
+test('a conflict of a leaf with a shell goes back to it as a rebase round, naming the paths; what merged before it stays merged', SLOW, async (t) => {
   const w = world(inTest(t), [root(),
     leaf('m', { rigor: 'trivial', expects: ['README.md'] }),
     leaf('n', { rigor: 'trivial', expects: ['NOTES.md'], deps: ['m'] })])
@@ -97,8 +97,10 @@ test('a conflict of a leaf with a shell is handed back for the judge, naming the
   const out = await batch(w, handed(m, n))
 
   assert.deepEqual(ids(out.merged), ['m'])
-  assert.deepEqual(stopsOf(out), [], 'the user is not asked before the judge rules')
-  assert.deepEqual(out.conflict, { id: 'n', head: n.head_sha, paths: ['README.md'] })
+  assert.deepEqual(stopsOf(out), [], 'nobody is asked: code takes resolve')
+  assert.deepEqual(out.rebase, [{ id: 'n' }])
+  const [sent] = kindOf(eventsOf(w.r), 'message', 'n').filter((e) => e.msg === 'rebase')
+  assert.deepEqual([sent.thread, sent.payload.paths, sent.guard.at], ['producer:n', ['README.md'], n.head_sha])
   assert.equal(statusOf(w.r, 'm'), 'merged')
   assert.notEqual(statusOf(w.r, 'n'), 'escalated')
   assert.equal(out.head_sha, headOf(w.r, '.'))
@@ -122,7 +124,7 @@ test('a conflict the first merge met stands through the bisect of a red head, an
   assert.equal(kindOf(stateOf(w.r), 'batch').at(-1).conflict, 'n')
 })
 
-test('a cycle whose tip conflicts on a file its implementer writes is handed to the judge, not escalated', SLOW, async (t) => {
+test('a cycle whose tip conflicts on a file its implementer writes goes back to it as a rebase, not escalated', SLOW, async (t) => {
   const w = world(inTest(t), [root(),
     leaf('m', { rigor: 'trivial', expects: ['src/r.mjs'] }),
     leaf('r', { rigor: 'tdd-pair', role: 'red', expects: ['test/r.test.mjs'], deps: ['m'] }),
@@ -133,8 +135,8 @@ test('a cycle whose tip conflicts on a file its implementer writes is handed to 
   const out = await mergeBatch(w.xc, { target: '.', children: handed(m, r, g), cycles: [['r', 'g']] })
 
   assert.deepEqual(ids(out.merged), ['m'])
-  assert.deepEqual(stopsOf(out), [], 'the judge rules before anyone asks the user')
-  assert.deepEqual(out.conflict, { id: 'g', head: g.head_sha, paths: ['src/r.mjs'] })
+  assert.deepEqual(stopsOf(out), [], 'nobody is asked')
+  assert.deepEqual(out.rebase, [{ id: 'g' }])
   assert.notEqual(statusOf(w.r, 'g'), 'escalated')
 
   // Its rebase round takes the folder's head, though a cycle member otherwise takes it only at the cut.
@@ -171,7 +173,7 @@ test('a conflict holds back its own unit and what is built on it; an unrelated s
   const out = await batch(w, handed(m, n, o, later))
 
   assert.deepEqual(ids(out.merged), ['m', 'o'], 'o neither conflicts nor is built on n')
-  assert.deepEqual(out.conflict, { id: 'n', head: n.head_sha, paths: ['README.md'] })
+  assert.deepEqual(out.rebase, [{ id: 'n' }])
   assert.equal(statusOf(w.r, 'o'), 'merged')
   assert.notEqual(statusOf(w.r, 'p'), 'merged', 'p is built on n, so it waits with it')
 })
@@ -199,15 +201,12 @@ test('the same children at the same heads onto the same head are batched once; h
   const n = await ready(w, 'n', { 'README.md': 'from n\n' }, 'Say n')
   assert.deepEqual(ids((await batch(w, handed(m, n))).merged), ['m'])
   const first = await batch(w, handed(n))
-  assert.equal(first.conflict.id, 'n', 'the first try at the head m left')
+  assert.deepEqual(first.rebase, [{ id: 'n' }], 'the first try at the head m left')
   const started = kindOf(stateOf(w.r), 'batch-started').length
-  const replayed = await batch(w, handed(n))
-  assert.deepEqual(replayed.conflict, first.conflict, 'the outcome read back: its conflict still owes its ruling')
-  assert.equal(kindOf(stateOf(w.r), 'batch-started').length, started, 'nothing merged or measured again')
-  w.xc.log.append('judged', { node: 'n', trigger: 'conflict', head_sha: n.head_sha, heads: {}, facts: [], paths: first.conflict.paths, outcome: 'replan', after: [], why: 'w', said: 'r1' })
   const again = await batch(w, handed(n))
   assert.deepEqual(again.merged, [])
-  assert.equal(again.conflict, null, 'n was handed a conflict once already, at this very head')
+  assert.deepEqual(again.rebase, [], 'n was sent its rebase once already, at this very head')
+  assert.equal(kindOf(eventsOf(w.r), 'message', 'n').filter((e) => e.msg === 'rebase').length, 1)
   assert.equal(kindOf(stateOf(w.r), 'batch-started').length, started, 'nothing merged or measured again')
   assert.deepEqual(stopsOf(again), [['n', 'escalated', 'merge_no_progress']], 'the child stops, never the target')
   assert.deepEqual(kindOf(eventsOf(w.r), 'escalated', '.'), [], 'the target carries no stop of its own')

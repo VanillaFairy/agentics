@@ -359,6 +359,17 @@ test('an integration brief names the work agentics did not produce, with its sha
 test('an integration brief with no outside work has no such section', () => {
   const text = integrationBrief({ folder: { id: 'c', title: 'c' }, spec: '# c', delta: { rule: [], stand: [] }, span: { base: 'b0', head: 'h0' } })
   assert.equal(text.includes('Work agentics did not produce'), false)
+  assert.equal(text.includes('merged without a ruling'), false)
+})
+
+test('the pairs that merged on shared paths without a ruling are handed to the review where they meet, each a unit to rule', () => {
+  const unit = 'overlap:x/a|y/b'
+  const text = integrationBrief({
+    folder: { id: '.', title: 'root' }, spec: '# root', delta: { rule: [{ unit, anchor: 'a1', was: null }], stand: [] }, span: { base: 'b0', head: 'h0' },
+    overlaps: [{ unit, a: 'x/a', b: 'y/b', paths: ['src/shared.js'] }],
+  })
+  assert.ok(text.includes('- ' + unit + ': src/shared.js'))
+  assert.deepEqual(listed(text, '## The units you rule'), [unit])
 })
 
 test('an existing test a change rewrote outside what it expected is named to its reviewer as a unit to rule closely', () => {

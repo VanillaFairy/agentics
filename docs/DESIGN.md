@@ -3774,15 +3774,15 @@ money but never correctness.
 What picks a call's tier, first match wins:
 
 1. **Resumed** — a resumed call keeps its last call's model and effort.
-2. **Named** — a row the user named stands, above its row or below it. The user names rows in the
+2. **Raised** — a fix round whose round before cleared none of its blockers is a fresh session one
+   step above that round's tier, whatever picked that tier: haiku to sonnet, sonnet to opus at
+   medium, else one effort step deeper ([Conversations](#conversations)).
+3. **Named** — a row the user named stands, above its row or below it. The user names rows in the
    project config, `.agentics/config.json` `tiers: {"<row>": "<model>/<effort>"}`; `lib/run.mjs`
    refuses a config row the table does not hold, or a model or effort outside `MODELS` and
    `EFFORTS`, before the program starts (`config_unreadable`, `namedRows`). An execution's latest
    `tiers_named {rows, ground}` state record names rows too, for that execution alone; the config
    wins where both name one.
-3. **Raised** — a fix round whose round before cleared none of its blockers is a fresh session one
-   step above that round's tier: haiku to sonnet, sonnet to opus at medium, else one effort step
-   deeper ([Conversations](#conversations)).
 4. **Declared** — a node's author sets `dispatch` per stage. A producer's raises its row and never
    lowers it, so a planner's guess cannot undo the marker rule; a reviewer's is taken as given.
 5. **Row** — the call's class's row.

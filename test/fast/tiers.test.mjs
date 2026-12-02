@@ -100,9 +100,9 @@ test('a named row names one class only', () => {
   assert.deepEqual(tierOf({ role: 'implementer', leaf: leaf({ role: 'red' }), named: { implementer: low } }), row(MARKED))
 })
 
-test('a named row stands over a raise, and a resume over a named row', () => {
+test('a raise steps above a named row, and a resume stands over both', () => {
   const named = { implementer: { model: 'sonnet', effort: 'low' } }
-  assert.deepEqual(tierOf({ role: 'implementer', leaf: leaf(), named, raisedFrom: { model: 'sonnet', effort: 'low' } }), { ...named.implementer, by: 'named' })
+  assert.deepEqual(tierOf({ role: 'implementer', leaf: leaf(), named, raisedFrom: named.implementer }), { model: 'opus', effort: 'medium', by: 'raised' })
   const last = { model: 'opus', effort: 'xhigh' }
   assert.deepEqual(tierOf({ role: 'implementer', leaf: leaf(), named, resumed: last }), { ...last, by: 'resumed' })
 })

@@ -222,16 +222,17 @@ hash, as it was given, and the migration compiles it ([Migrations](#migrations))
 edits only the files it was asked to edit; dispatched work happens on branches and worktrees the
 framework owns.
 
-Clause 1's source on every decision row is in force ([The user's word](#the-users-word)). *Not in
-force until later in step 2:* a detail the run chooses mid-run on its asker's return; until then a
-row reads `chosen by the run` only where a design session wrote it into a spec the user approved.
-*Until step 5:* clause 4's rewrite of a task list; until then a change of tasks parks `needs_respec`.
+Clause 1's source on every decision row is in force ([The user's word](#the-users-word)), and a
+detail the run chooses mid-run on its asker's return is a `veto` item listing it, under the user's
+`details` permission ([Items](#items)). *Not in force until step 5:* clause 4's rewrite of a task list; until then a change of tasks parks `needs_respec`.
 *Until step 8:* clause 5's landing rule; until then the branch moves only on the user's explicit go,
 with no open escalation.
 
 *Enforced by:* the decision rows' sources (`SOURCES` in `lib/spec.mjs`), whose check refuses a row
 reading `answered` with no answer of the user's behind it, and `vetoRows` in `lib/items.mjs`, which
-lists every row they did not answer once for veto; `verifyAnswer` in `lib/host.mjs`, which `approve`, `land --action merge`
+lists every row they did not answer once for veto; `sortQuestions` in `lib/questions.mjs`, which lets
+the run decide only a detail that passes the countable B test under the user's `details` permission
+(`permissionOf`), and asks everything else; `verifyAnswer` in `lib/host.mjs`, which `approve`, `land --action merge`
 (`landAct`) and `adopt --action act` (`adoptAct`) call, and which refuses unless the user's answer
 chose that act for that folder or effort at that hash ([The user's word](#the-users-word));
 `answerTo` in `lib/host.mjs`, through which `lib/answers.mjs record` keeps an answer only as the
@@ -1076,6 +1077,7 @@ sent where is the routing table (`ROUTES`):
 | `notes` | code, on a new round of a thread this execution never dispatched | the thread's session | the round goes on, told the text of every note left on the leaf since the latest dispatch of any execution on it, the notes no session of it has seen |
 | `findings` of a probe | the autonomous review | the planner session that wrote the spec | dispositions |
 | `problems` | the spec check (code) | the planner session that wrote the spec | a corrected spec |
+| `chosen` | the spec check (code), on the details it sorted the run's | the planner session that asked | the spec realising each as chosen |
 | `refusals` | the evidence recorder, settling a probe's findings, or settling a changed spec (code) | the thread whose return was refused: the judge's session for items, the planner's for dispositions, the ruler's for rulings | corrected items, dispositions or rulings |
 | `cut_off` | code, for a call started and never returned | the thread's session | the turn finished and its whole structured output returned, from the start |
 | `left_out` | code, leading a fresh session's replay that left its oldest messages out to fit ([The agent runner](#the-agent-runner)) | the thread's session | the round goes on from the latest messages |
@@ -1229,11 +1231,38 @@ Everything put in front of the user is an **item**, and code composes the one li
 records: the same text in a dialog, in the status and in the report, whichever session reads it
 (`itemsOf` in `lib/items.mjs`; `lib/status.mjs items --repo . --effort <e>`). A stop is an item read
 by its kind, with no second record written for it: a `parked` node is a question, an `escalated` one
-a failure. Anything else is an `item` record — a hold on spend; later a veto row, a look owed, a
-permission asked. An item's id is the seq of the record that opened it. The list reads holds first,
+a failure. Anything else is an `item` record — a hold on spend, a batch of details the run chose,
+a permission asked; later a look owed. An item's id is the seq of the record that opened it. The list reads holds first,
 then questions and permissions, then failures, veto rows and looks, oldest first; each line says
 its kind, its node, its reason, when it was opened, what the run already tried, and its choices: a
 question is answered by a re-spec; a failure is retried, handed to the user, or its task dropped.
+A veto or a permission is answered like a question, one of its choices, and `lib/answers.mjs close
+--effort <e> --item <id> --answered <seq>` closes it on that recorded answer (`closeItem`), refusing
+an answer that picks none of its choices (`not_a_choice`) or an item not open (`unknown_item`).
+
+**A question is sorted by what escapes if the run answers it** (L4). A planner returns each
+question whole (`questions` on `planner_write` and `planner_settle`): the question, each option with
+a concrete scenario, its recommendation, its `kind` — A, purpose, product, taste or priority that a
+contract, a second task or an undoable format rests on; B, a detail one task realises and a code
+change undoes — the plan entries resting on it (`rests_on`) and the recorded word that came nearest,
+with why it does not settle it. Code checks the countable half of B against the spec as the planner
+wrote it (`sortQuestions` in `lib/questions.mjs`): the shape whole, exactly one entry resting on it,
+a task that provides and consumes no contract, at a rigor below the top. A question in doubt is A.
+The run decides a B only under the user's `details` permission; a B that meets none on record is
+asked as A, and the permission is asked once beside it. The details the run decides in one return
+are one `veto` item listing each with the recommendation chosen (`chosen[]`), sent to the planner's
+next round as a `chosen` message to realise, never as a Decisions row: a planner states no
+decision, so the item is the record of whose word it is. Every A question in the return parks the
+folder `needs_decision`, put in the asker's shape (`questionText`). A return of details alone goes
+back to the planner and stops nothing.
+
+**A permission has a lifetime.** It is a sentence of the user's on record, asked as a `permission`
+item with the choices for this effort, for this project, or no. For the effort it is a `permission
+{name, granted, answered, by: user}` record; for the project, a line `- <name>: yes (<date>)
+"<what was asked>" — for this project` of `.agentics/permissions.md`, which the user may read and
+edit. `permissionOf` in `lib/items.mjs` reads the effort's latest record, else the file's latest line
+for the name; with neither, the permission is not on record. The run never writes a `no` the user
+did not answer, so a class it decides goes back to being asked only by their word.
 
 **One owner of whether an item is open.** A stop is open while it stands in the node's derived
 status ([Nodes](#nodes)); an `item` while no `item_closed` names it. `item_closed {item, by, why}`
@@ -4711,9 +4740,12 @@ it belongs to, its state and the head it was sent at, which the loop guard compa
 [L2](#l2--states-write-verdicts-numbers-dont)) · `paused
 {by}` and `resumed {by}` (node `''`, the session's pause of the execution it names and its end,
 `pause` and `resume` under [Session calls](#session-calls); no status is derived from them) ·
-`item {of, text, choices[], opened_by}` (something put in front of the user that is no stop of a
-node's: `of` is `hold`, `veto`, `look` or `permission`) · `item_closed {item, by, why}` (`item` the
-seq of the record it releases, an `item` or a stop; it moves no clearing) · `ceiling {scope, unit,
+`item {of, text, choices[], opened_by, chosen?, name?}` (something put in front of the user that is no stop of a
+node's: `of` is `hold`, `veto`, `look` or `permission`; a veto of details the run chose carries
+`chosen[{question, choice, rests_on}]`, a permission its `name`) · `permission {name, granted,
+answered, by: user}` (node `''`, a permission of the user's for this effort; [Items](#items)) · `item_closed {item, by, why, record?}` (`item` the
+seq of the record it releases, an `item` or a stop; it moves no clearing; `record` the answer that
+closed it) · `ceiling {scope, unit,
 amount, folder, text, by: user, answered}` (node `''`, the user's sentence on spend, `answered` the typed answer that keeps it; [Items](#items)) · `mode {mode, text, by}`
 (node `''`, whether the run may count on the user being there; [Items](#items)) · `goal {head_sha,
 lines[{id, form, state, text}]}` (the goal test at a folder's suite gate, [The goal](#the-goal)). A boundary appends an event only while it is not
@@ -4945,7 +4977,8 @@ the `problems` that stop a spec never approved or edited from being approved and
 (`askState`), and `approve` verifies the user's answer to it ([The user's word](#the-users-word)).
 `node lib/answers.mjs ask --repo <r> --effort <e> [--node <id>…]` prints `{ok, asked, token}`, and
 `record --repo <r> --effort <e> --asked <seq>` prints `{ok, answered, answers[], nodes[]}` or a
-typed refusal. `skip-review` takes its
+typed refusal; `close --repo <r> --effort <e> --item <id> --answered <seq>` prints `{ok, closed,
+choice}`. `skip-review` takes its
 `reason` as `--reason <line>` or `--reason-file <path>`. A folder a planner wrote is
 prepared in-process, by the spec boundary (`recordPreparation`). `reviewed
 --from-run <run>` records a probe run's round from its result, so no list passes through a model:
@@ -5641,8 +5674,11 @@ record without `rulings` leaves the next review whole.
 - **Restated in:** `roles/planner.md`.
 
 Writing a spec: `{status: written | needs_decision | contract_changed | premise_mismatch |
-unsplittable | blocked, text}`. Settling a review, in the same session: `{status: settled |
-needs_decision | blocked, dispositions[{finding, outcome: incorporated | discarded}], text}`.
+unsplittable | blocked, text, questions?}`. Settling a review, in the same session: `{status: settled |
+needs_decision | blocked, dispositions[{finding, outcome: incorporated | discarded}], text, questions?}`.
+`questions[{question, options[{option, scenario}], recommendation, kind: A | B, rests_on[],
+nearest{quote, why_not}, from_answer}]` is a `needs_decision` return's questions, sorted by
+`sortQuestions` ([Items](#items)).
 Answering a leaf's request, in the same session — `needs_context` delivered as its message, any
 other (`decompose`, `unsplittable`, `premise_mismatch`, a verify leaf's
 finding, a ruler's question) as a brief of its own — the spec edited and the writing return; the

@@ -11,11 +11,12 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { answersSince, answerToken, openQuestion, recordAnswer, recordTyped } from '../lib/answers.mjs'
+import { answersSince, answerToken, closeItem, openQuestion, recordAnswer, recordTyped } from '../lib/answers.mjs'
 import { recordApproval } from '../lib/approval.mjs'
 import { compileEffort } from '../lib/compile.mjs'
-import { readLog } from '../lib/ledger.mjs'
-import { specPath } from '../lib/store.mjs'
+import { permissionOf } from '../lib/items.mjs'
+import { append, readLog } from '../lib/ledger.mjs'
+import { readPermissions, specPath } from '../lib/store.mjs'
 
 const FIXTURES = fileURLToPath(new URL('./fixtures/compile/', import.meta.url))
 const ROOT = readFileSync(join(FIXTURES, 'root.md'), 'utf8')
@@ -124,4 +125,40 @@ test('a typed instruction is an answer with no question, kept word for word once
   assert.equal(recordTyped(repo, E, { text: 'Hello.', as: 'delegation', ...where }).ok, true)
   assert.deepEqual(lines(repo, 'delegation').map((l) => l.text), ['Hello.'])
   assert.equal(answersSince([...lines(repo, 'answered'), { kind: 'answered', asked: 0, typed: true, seq: 99, answers: [] }], 0).length, 2, 'typed answers stand apart')
+})
+
+// ------------------------------------------------------------------ an item closed by the user's answer
+
+/** An open item of `of` on the root, and the user's recorded answer `words` to the question that put it. */
+async function itemAnswered(t, repo, of, words, extra = {}) {
+  const [opened] = append(repo, E, 'events', [{ kind: 'item', node: '.', execution: '', of, text: 'May the run choose details?', choices: [], opened_by: 'run', ...extra }]).seqs
+  const { asked, token } = openQuestion(repo, E, { nodes: [] })
+  const out = await recordAnswer(repo, E, asked, session(t, { [token + ' May the run choose details?']: words }))
+  return { item: opened, answered: out.answered }
+}
+
+const events = (repo, kind) => readLog(repo, E, 'events').entries.filter((e) => e.kind === kind)
+
+test("a permission is kept with the lifetime the user's answer picked, and its item closes", async (t) => {
+  const repo = effort(t)
+  const once = await itemAnswered(t, repo, 'permission', 'for this effort', { name: 'details' })
+  assert.equal(closeItem(repo, E, once).ok, true)
+  assert.equal(permissionOf('details', readLog(repo, E, 'events').entries, readPermissions(repo)).scope, 'effort')
+  assert.deepEqual(events(repo, 'item_closed').map((c) => [c.item, c.why, c.record]), [[once.item, 'for this effort', once.answered]])
+
+  const wide = await itemAnswered(t, repo, 'permission', 'for this project', { name: 'assets' })
+  assert.equal(closeItem(repo, E, wide).ok, true)
+  assert.equal(permissionOf('assets', [], readPermissions(repo)).granted, true, 'the project line is read with no effort record')
+  assert.ok(readPermissions(repo).includes('"May the run choose details?"'), 'the line keeps what was asked')
+})
+
+test('an item closes only on an answer that picks one of its choices, and only while it is open', async (t) => {
+  const repo = effort(t)
+  const veto = await itemAnswered(t, repo, 'veto', 'maybe later')
+  assert.equal(closeItem(repo, E, veto).error.kind, 'not_a_choice')
+  assert.equal(closeItem(repo, E, { item: 99999, answered: veto.answered }).error.kind, 'unknown_item')
+  const stands = await itemAnswered(t, repo, 'veto', 'let it stand')
+  assert.equal(closeItem(repo, E, stands).ok, true)
+  assert.equal(closeItem(repo, E, stands).error.kind, 'unknown_item', 'a closed item is not closed twice')
+  assert.equal(events(repo, 'permission').length, 0)
 })

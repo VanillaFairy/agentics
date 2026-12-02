@@ -389,6 +389,8 @@ never sees, does not count, nor does a re-ask that refers to one ("given those u
 open item in reading order, each with its `#id`, node, what was tried and its choices: walk b and c over it.
 **Overseen**: put each question to the user as it comes. **Autonomous**: open no dialog; questions stay on the list
 with what they hold, and your report carries them, most held work first, then failures, then vetoes.
+A veto or permission is asked as its choices; record the answer, then `answers.mjs close --effort <e> --item <id>
+--answered <seq>` keeps it. "veto it" then puts the detail to the user as a question on its folder.
 
 **First, when the result holds `error`:** preflight refused and nothing was dispatched (the
 unreached line `preflight refused (<kind>)`). `no_base`: `--base-ref` names no commit;

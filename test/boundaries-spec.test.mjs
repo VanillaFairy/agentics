@@ -20,7 +20,7 @@ import {
 } from '../lib/approval.mjs'
 import { compileEffort } from '../lib/compile.mjs'
 import { renderMessage } from '../lib/conversation.mjs'
-import { executionLog, readLog } from '../lib/ledger.mjs'
+import { append, executionLog, readLog } from '../lib/ledger.mjs'
 import { checkFolder, hashSpec } from '../lib/spec.mjs'
 import { ROOT_ID, branchOf, dispatchKey, posix, returnPath, specPath } from '../lib/store.mjs'
 import { schedule } from '../lib/schedule.mjs'
@@ -280,6 +280,36 @@ for (const status of ['blocked', 'unsplittable']) {
     assert.deepEqual(messages(xc), [])
   })
 }
+
+// ------------------------------------------------------------------ the planner's questions, sorted
+
+const detail = (over = {}) => ({
+  question: 'Sort by name or by date?', options: [{ option: 'name', scenario: 'A to Z' }, { option: 'date', scenario: 'newest first' }],
+  recommendation: 'name', kind: 'B', rests_on: ['x'], nearest: { quote: '', why_not: '' }, from_answer: 0, ...over,
+})
+
+test('spec-check: a detail meeting no permission parks as a question and asks the permission once', async (t) => {
+  const xc = rig(t)
+  const out = await specCheck(xc, { folder: 'p', dispatch: planner(xc, 1, { status: 'needs_decision', questions: [detail()] }) })
+  assertStop(out, 'p', 'parked', 'needs_decision')
+  assert.ok(statusOf(xc).last.question.includes('name (recommended): A to Z'))
+  assert.deepEqual(events(xc, 'item').map((i) => [i.of, i.name]), [['permission', 'details']])
+  await specCheck(xc, { folder: 'p', dispatch: planner(xc, 2, { status: 'needs_decision', questions: [detail()] }) })
+  assert.equal(events(xc, 'item').length, 1, 'a permission already asked is not asked again')
+})
+
+test('spec-check: under the permission a detail is chosen, listed once for veto and sent to the next round; nothing stops', async (t) => {
+  const xc = rig(t)
+  append(xc.repo, E, 'events', [{ kind: 'permission', node: '', execution: '', name: 'details', granted: true, answered: 1, by: 'user' }])
+  const out = await specCheck(xc, { folder: 'p', dispatch: planner(xc, 1, { status: 'needs_decision', questions: [detail()] }) })
+  assert.equal(out.status, 'chosen')
+  assert.deepEqual(out.stops, [])
+  assert.deepEqual(events(xc, 'item').map((i) => [i.of, i.chosen]), [['veto', [{ question: 'Sort by name or by date?', choice: 'name', rests_on: 'x' }]]])
+  assert.deepEqual(messages(xc, 'chosen').map((m) => m.round), [2])
+  const both = await specCheck(xc, { folder: 'p', dispatch: planner(xc, 2, { status: 'needs_decision', questions: [detail(), detail({ kind: 'A', question: 'Ship it?' })] }) })
+  assertStop(both, 'p', 'parked', 'needs_decision')
+  assert.ok(statusOf(xc).last.question.startsWith('Ship it?'), 'only the A question is put')
+})
 
 test('spec-check: any other status escalates plan_<status> on the planner\'s dispatch', async (t) => {
   const xc = rig(t, { spec: null })

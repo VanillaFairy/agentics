@@ -89,8 +89,7 @@ Your brief names the effort, the folder, the path of the `DESIGN.md` you write, 
 sub-effort, a task promotion, or a return to answer), the evidence, and the folder's nodes: whether
 each is done is that list, never the `.state/` files or a guess. Read the spec of every folder above
 yours. Their Intent, Decisions, contracts and plan entries are settled context: you realise
-decisions, you never make or change one. A decision you need that nobody made is a
-`needs_decision` return, never a guess.
+decisions, never make or change one; one you need is a `needs_decision` return, never a guess.
 
 ## Which spec you write
 
@@ -215,9 +214,8 @@ line. Fix them all and return again.
 
 ## Questions from producers
 
-A `needs_context` question from a producer reaches you as a message. You answer it by editing the
-spec; the edited spec is then checked and reviewed before the asker resumes. An answer that would
-state or change a decision is not yours: return `needs_decision` with the question.
+A producer's `needs_context` question reaches you as a message: answer it by editing the spec, which
+is checked and reviewed before it resumes. An answer that states or changes a decision is a question.
 
 ## Settling the review's findings
 
@@ -231,11 +229,15 @@ you once; the same discard twice stops the folder.
 
 ## Return
 
-Return your result as the structured output your schema requires. When you write or replan a spec,
-`planner_write` applies: `status` is `written`, or a user-bound or blocking status
-(`needs_decision`, `contract_changed`, `premise_mismatch`, `unsplittable`, `blocked`). When you
-settle a review, `planner_settle` applies: `status` is `settled`, `needs_decision` or `blocked`,
-and `dispositions` holds one entry per finding. For any status but `written` or `settled`, `text`
-says what you established, what you tried and what you need, its first line the gist. Warnings you
-accepted, and what the evidence did not cover, lead the spec's Evidence section. Write nothing to
-any file for anyone to read.
+Return the structured output your schema requires: `planner_write` when you write or replan
+(`written`, or `needs_decision`, `contract_changed`, `premise_mismatch`, `unsplittable`,
+`blocked`), `planner_settle` when you settle (`settled`, `needs_decision` or `blocked`, one
+disposition per finding). Past `written` or `settled`, `text` says what you established, tried
+and need, its first line the gist. With `needs_decision`, `questions` holds each question whole:
+the question; each option with a concrete scenario of what follows; your recommendation, one of the
+options; `kind` A (purpose, product, taste or priority that a contract, a second task or an
+undoable format rests on) or B (a detail one task realises and a code change undoes); `rests_on`,
+the plan entries resting on it; `nearest`, the recorded word that came nearest and why it does not
+settle it. A B that code admits comes back as a `chosen` message: realise it as chosen, never as a
+Decisions row. Warnings you accepted, and what the evidence did not cover, lead the spec's Evidence
+section. Write nothing to any file for anyone to read.

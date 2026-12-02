@@ -226,7 +226,7 @@ test('an approval the branch has since moved past is not adopted', (t) => {
   assert.equal(rowOf(resumeLeaves(dir, EFFORT, EXECUTION, [leaf('a')]), 'a').next_action, 'continue-series')
 })
 
-test('an approval followed by a fresh dispatch or a replan no longer stands', (t) => {
+test('an approval followed by a fresh dispatch or a release voiding approvals no longer stands', (t) => {
   const dir = repository(t)
   const wa = open(dir, 'a')
   const ha = commit(wa, 'src/a.mjs', 'feat(a): done')
@@ -235,7 +235,7 @@ test('an approval followed by a fresh dispatch or a replan no longer stands', (t
   const wb = open(dir, 'b')
   const hb = commit(wb, 'src/b.mjs', 'feat(b): done')
   event(dir, { kind: 'approved', node: 'b', head_sha: hb })
-  event(dir, { kind: 'replanned', node: 'b', reason: 'retry_escalated', by: 'session' })
+  event(dir, { kind: 'replanned', node: 'b', reason: 'retry_escalated', by: 'session', stop: 1, voids: ['batch', 'approval'] })
 
   const rows = resumeLeaves(dir, EFFORT, EXECUTION, [leaf('a'), leaf('b')])
   assert.equal(rowOf(rows, 'a').next_action, 'continue-series')

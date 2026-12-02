@@ -31,8 +31,9 @@ import { TIERS } from '../lib/tiers.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import { checkFolder, hashSpec } from '../lib/spec.mjs'
 import { GitHung, dispatchKey, mainCheckout, posix, readConfig, readJson, sessionOf, specPath } from '../lib/store.mjs'
-import { clearedAt, readTree } from '../lib/tree.mjs'
+import { readTree } from '../lib/tree.mjs'
 import { closedSearch, closingRound, hitTurn } from './fast/harness/scout.mjs'
+import { retryOf } from '../lib/keys.mjs'
 import { executionRig } from './harness/program-rig.mjs'
 
 const E = 'e1'
@@ -321,10 +322,10 @@ test('the same problems again escalate spec_refused before any probe', async (t)
   assert.equal(ledger(w.rig, 'reviewed').length, 0)
 })
 
-test('a folder the user retried after its stop is planned again, not replayed to the same stop', async (t) => {
+test('a folder the user retried after its loop stopped starts its rounds again, not replayed to the same stop', async (t) => {
   const w = world(t, { steps: { ...planner(written, written, written), ...probing(3, S1) }, writes: { 1: BAD, 3: S1 } })
   assert.equal((await w.run()).outcome, 'stopped', 'the fixture: the same problems twice escalate spec_refused')
-  append(w.rig.repo, E, 'events', [{ kind: 'replanned', node: 'p', execution: w.rig.stamp, reason: 'retry_escalated', by: 'session' }])
+  append(w.rig.repo, E, 'events', [{ kind: 'replanned', execution: w.rig.stamp, ...retryOf(readTree(w.rig.repo, E), 'p', 'session') }])
   const out = await w.run()
   assert.equal(out.outcome, 'prepared')
   assert.deepEqual(plannerCalls(w.rig).map((c) => c.round), [1, 2, 3], 'the retry runs on from the thread\'s latest round')
@@ -366,6 +367,20 @@ test('a folder whose ground is unknown is surveyed first, nested under survey:<f
   const first = w.rig.calls.findIndex((c) => c.role.name === 'planner')
   const lastSurvey = w.rig.calls.map((c) => c.thread.key.startsWith(prefix)).lastIndexOf(true)
   assert.ok(first > lastSurvey, 'the planner\'s first call follows the survey')
+})
+
+test('a folder retried after its loop stopped buys no survey again: the survey is keyed by its question alone', async (t) => {
+  const w = world(t, {
+    known: false, writes: { 1: BAD, 3: S1 },
+    steps: (rig) => ({ ...surveying('survey:p:' + basisOf(rig) + '/'), ...planner(written, written, written), ...probing(3, S1) }),
+  })
+  assert.equal((await w.run()).outcome, 'stopped', 'the fixture: the same problems twice escalate spec_refused')
+  const surveyed = under(w.rig, 'survey:').length
+  assert.ok(surveyed > 0, 'the fixture: the ground was surveyed')
+  append(w.rig.repo, E, 'events', [{ kind: 'replanned', execution: w.rig.stamp, ...retryOf(readTree(w.rig.repo, E), 'p', 'session') }])
+  assert.equal((await w.run()).outcome, 'prepared')
+  assert.equal(under(w.rig, 'survey:').length, surveyed)
+  assert.deepEqual(plannerCalls(w.rig).map((c) => c.round), [1, 2, 3], 'the planner is asked again; the survey is not')
 })
 
 test("a folder's survey starts from what its nearest citing ancestor rests on", async (t) => {
@@ -442,17 +457,18 @@ test('a relaunch after the branch moved still searches the journaled sha', async
   assert.ok(!existsSync(pinOf(again, moved)), 'nothing was pinned at the moved head')
 })
 
-test('a retried folder pins the head it is planned on now', async (t) => {
+test('a folder retried after its loop stopped pins the head it is planned on now', async (t) => {
   const w = world(t, { steps: { ...planner(written, written, written), ...probing(3, S1) }, writes: { 1: BAD, 3: S1 } })
   assert.equal((await w.run()).outcome, 'stopped')
   const before = stepValue(w.rig, 'tree:p:' + basisOf(w.rig))
   w.rig.git('-C', w.rig.worktreeOf('.'), 'commit', '--allow-empty', '-qm', 'a leaf merged meanwhile')
-  append(w.rig.repo, E, 'events', [{ kind: 'replanned', node: 'p', execution: w.rig.stamp, reason: 'retry_escalated', by: 'session' }])
+  append(w.rig.repo, E, 'events', [{ kind: 'replanned', execution: w.rig.stamp, ...retryOf(readTree(w.rig.repo, E), 'p', 'session') }])
   assert.equal((await w.run()).outcome, 'prepared')
-  const retried = w.rig.log.entries().filter((e) => e.kind === 'step' && e.key.startsWith('tree:p:') && e.key.includes(':cleared:'))
-  assert.equal(retried.length, 1)
-  assert.equal(retried[0].value, w.rig.git('rev-parse', w.rig.branchOf('.')))
-  assert.notEqual(retried[0].value, before)
+  const pins = w.rig.log.entries().filter((e) => e.kind === 'step' && e.key.startsWith('tree:p:'))
+  assert.equal(pins.length, 2, 'the retry voided the loop, so its rounds start again')
+  assert.equal(pins[0].key, pins[1].key, 'under the same key: a retry is in no key')
+  assert.equal(pins[1].value, w.rig.git('rev-parse', w.rig.branchOf('.')))
+  assert.notEqual(pins[1].value, before)
 })
 
 // ================================================================== settling the review
@@ -992,7 +1008,7 @@ test('an edited planner spec whose gate is open is prepared and compiled once it
   recordAll(w.rig.xc, [escalated('p', 'review_not_converging', 'open I1')])
   const plans = () => schedule(w.rig.xc, {}).launch.filter((l) => l.unit === 'plan' && l.id === 'p')
   assert.deepEqual(plans(), [], 'the stop waits for the session')
-  append(w.rig.repo, E, 'events', [{ kind: 'replanned', node: 'p', execution: w.rig.stamp, reason: 'retry_escalated', by: 'session' }])
+  append(w.rig.repo, E, 'events', [{ kind: 'replanned', execution: w.rig.stamp, ...retryOf(readTree(w.rig.repo, E), 'p', 'session') }])
   assert.deepEqual(plans().map((l) => l.why), ['spec_edited'], 'the retry plans the edit again')
 
   const probesBefore = under(w.rig, 'probe:').length
@@ -1009,7 +1025,7 @@ test('a relaunch resumes the plan of an edit that the plan itself has since edit
   assert.equal((await w.run()).outcome, 'prepared', 'the fixture: p is planned and compiled')
   recordAll(w.rig.xc, [parked('p', 'integration_critical', 'the landed work lacks y')])
   const tree = readTree(w.rig.repo, E)
-  const key = editedPlanKey('p', stoppedAt(tree.events, 'p'), clearedAt(tree.nodes, tree.events, 'p'))
+  const key = editedPlanKey('p', stoppedAt(tree.events, 'p'))
   w.rig.xc.log.append('step', { key, value: 2 })
   putSpec(w.rig, EDITED_SPEC)
   assert.deepEqual(schedule(w.rig.xc, {}).launch.filter((l) => l.unit === 'plan').map((l) => l.why), ['spec_edited'],
@@ -1050,7 +1066,7 @@ test("a plan journaled on a round an earlier plan already used replays none of t
   const w = await editedOnce(t)
   const tree = readTree(w.rig.repo, E)
   const first = planStarts(w.rig).at(-1)
-  w.rig.xc.log.append('step', { key: editedPlanKey('p', stoppedAt(tree.events, 'p'), clearedAt(tree.nodes, tree.events, 'p')), value: first.value })
+  w.rig.xc.log.append('step', { key: editedPlanKey('p', stoppedAt(tree.events, 'p')), value: first.value })
   assert.equal((await w.run({ why: 'spec_edited' })).outcome, 'prepared')
   assert.equal(approvalState(w.rig.repo, E, 'p').state, 'prepared', 'the edit as it stands is prepared')
   assert.equal(ledger(w.rig, 'prepared').at(-1).hash, hashSpec(EDITED_TWICE))

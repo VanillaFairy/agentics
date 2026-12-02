@@ -17,6 +17,8 @@ import { recordApproval } from '../lib/approval.mjs'
 import { compileEffort } from '../lib/compile.mjs'
 import { append } from '../lib/ledger.mjs'
 import { ROOT_ID, specPath } from '../lib/store.mjs'
+import { retryOf } from '../lib/keys.mjs'
+import { readTree } from '../lib/tree.mjs'
 import {
   T, E, bLeaf, specText, work, world, ofKind, startsOf, headOf, approvals, faultsOf, IMPL, done, said,
 } from './harness/execute-leaf-world.mjs'
@@ -27,7 +29,7 @@ delete process.env.NODE_TEST_CONTEXT
 
 /** What the session's `retry` writes. */
 function retry(w) {
-  const wrote = append(w.rig.repo, E, 'events', [{ kind: 'replanned', node: 'b', execution: w.rig.stamp, reason: 'retry_escalated', by: 'session' }])
+  const wrote = append(w.rig.repo, E, 'events', [{ kind: 'replanned', execution: w.rig.stamp, ...retryOf(readTree(w.rig.repo, E), 'b', 'session') }])
   assert.equal(wrote.ok, true, JSON.stringify(wrote))
 }
 

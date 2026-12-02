@@ -264,7 +264,7 @@ test('a stop raised after since prints once, as the watch follows the execution'
   assert.equal(out, 'a parked needs_decision\nended done: complete=true result=/r/result.json\n')
 })
 
-test('a stop cleared before the watch prints it is not printed; one still open is', (t) => {
+test('a stop released before the watch prints it is not printed; one still open is', (t) => {
   const r = execution(t)
   const since = seqMax(r, EFFORT)
   event(r, 'escalated', 'a', { reason: 'no_commit', detail: '' })
@@ -274,7 +274,7 @@ test('a stop cleared before the watch prints it is not printed; one still open i
   assert.equal(watchFrom(r, since), 'b escalated blocked\nended done: complete=true result=/r/result.json\n')
 })
 
-test('a parked stop that a replan cleared, and an escalation a later stop of its node replaced, are not printed', (t) => {
+test('a parked stop that a replan released, and an escalation a later stop of its node replaced, are not printed', (t) => {
   const r = execution(t)
   const since = seqMax(r, EFFORT)
   event(r, 'parked', 'a', { return: 'needs_decision', question: 'keep the cache?' })

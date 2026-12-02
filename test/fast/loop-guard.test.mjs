@@ -1,12 +1,12 @@
 // test/fast/loop-guard.test.mjs — pins how a loop that sends a producer back ends: on the state its
-// send-backs left since the node was cleared, never on a count.
+// send-backs left since its loop was last voided, never on a count.
 //
 //   unmoved    a send-back at a head the node was sent back at already stops, whatever kind sent it
 //   repeated   the same failures as the kind's last send-back, at a moved head, stop
 //   recurred   an exact state any earlier send-back of the kind held stops
 //   failuresKey  a line that only moved is no progress; one diagnostic of three gone is
 //   ask        lossy failures seen before, not last, stop nothing: the send-back asks the ruler
-//   producerLoop / rulingDue  every round sent back since cleared, by any kind; the ruler every third
+//   producerLoop / rulingDue  every round sent back since the loop was voided, by any kind; the ruler every third
 //
 // Design: docs/DESIGN.md#l2--states-write-verdicts-numbers-dont.
 
@@ -14,7 +14,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { failuresKey, producerLoop, sendBack, sendBacks, sentBackFiles } from '../../lib/boundaries/loop-guard.mjs'
-import { clearedAt } from '../../lib/tree.mjs'
+import { voidedAt } from '../../lib/keys.mjs'
 import { rulingDue } from '../../lib/programs/converge.mjs'
 
 let seq = 0
@@ -57,18 +57,18 @@ test('an exact state any earlier send-back of the kind held stops', () => {
   assert.equal(ask(history, { kind: 'adhoc', key: 'adhoc', at: 'h3' }).stop.reason, 'blocked')
 })
 
-test('history is the node\'s send-backs since it was cleared and before the round asked, so a replayed close is no repeat', () => {
+test('history is the node\'s send-backs since its loop was voided and before the round asked, so a replayed close is no repeat', () => {
   const events = [
     was(2, { kind: 'adhoc', key: 'adhoc', at: 'h0' }),
-    { kind: 'replanned', seq: ++seq, node: 'a', reason: 'retry_escalated' },
+    { kind: 'replanned', seq: ++seq, node: 'a', reason: 'retry_escalated', voids: ['loop'] },
     was(3, { kind: 'verification', key: 'k', at: 'h1' }),
     was(4, { kind: 'verification', key: 'k', at: 'h2' }),
     was(3, { kind: 'verification', key: 'k', at: 'h1' }, 'b'),
     { kind: 'message', seq: ++seq, node: 'a', msg: 'tests_ready', round: 3 },
   ]
-  const since = clearedAt(new Map([['a', { id: 'a', seq: 1 }]]), events, 'a')
+  const since = voidedAt(new Map([['a', { id: 'a', seq: 1 }]]), events, 'a', 'loop')
   assert.deepEqual(sendBacks(events, 'a', since, 4).map((e) => e.round), [3])
-  assert.equal(clearedAt(new Map([['a', { id: 'a', seq: 99 }]]), events, 'a'), 99, 'a revision of the node clears it too')
+  assert.equal(voidedAt(new Map([['a', { id: 'a', seq: 99 }]]), events, 'a', 'loop'), 99, 'a revision of the node voids it too')
 })
 
 test('every file a discriminator send-back named counts as told, whichever round named it', () => {
@@ -94,7 +94,7 @@ test('lossy failures seen before, but not last, stop nothing: the send-back asks
     'a kind with no lossy key never asks')
 })
 
-test('a leaf\'s loop is every round sent back since it was cleared, by a guarded send-back or a review\'s findings', () => {
+test('a leaf\'s loop is every round sent back since it was voided, by a guarded send-back or a review\'s findings', () => {
   const findings = (round, s, node = 'a') => ({ kind: 'message', seq: s, node, thread: 'producer:' + node, msg: 'findings', round, payload: { findings: [] } })
   const events = [
     { ...was(2, { kind: 'verification', key: 'A', at: 'h1' }), seq: 10 },
@@ -104,7 +104,7 @@ test('a leaf\'s loop is every round sent back since it was cleared, by a guarded
     { ...was(5, { kind: 'rebase', key: 'p', at: 'h2' }), seq: 30 },
   ]
   assert.deepEqual(producerLoop(events, 'a', 0).map((s) => [s.round, s.messages.length]), [[2, 1], [3, 2], [5, 1]])
-  assert.deepEqual(producerLoop(events, 'a', 20).map((s) => s.round), [3, 5], 'only what came after it was cleared')
+  assert.deepEqual(producerLoop(events, 'a', 20).map((s) => s.round), [3, 5], 'only what came after it was voided')
 })
 
 test('the ruler is due after every third round sent back, and at once on a send-back that asks', () => {

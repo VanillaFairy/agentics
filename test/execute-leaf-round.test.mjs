@@ -27,6 +27,7 @@ import { resumeLeaves } from '../lib/resume.mjs'
 import { closePath, readJson, returnPath, sessionOf, worktreeOf } from '../lib/store.mjs'
 import { MARKED } from '../lib/tiers.mjs'
 import { readTree } from '../lib/tree.mjs'
+import { retryOf } from '../lib/keys.mjs'
 import {
   T, E, leafEntry, YARD, bLeaf, work, world, ofKind, messages, faultsOf, callsOf, startsOf, headOf, approvals,
   stepsOf, keyOf, IMPL, REV, done, said, verdict,
@@ -208,7 +209,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     // What the session's `note` and `retry` write.
     const wrote = append(w.rig.repo, E, 'events', [
       { kind: 'noted', node: 'b', execution: w.rig.stamp, by: 'session', text: NOTE },
-      { kind: 'replanned', node: 'b', execution: w.rig.stamp, reason: 'retry_escalated', by: 'session' },
+      { kind: 'replanned', execution: w.rig.stamp, ...retryOf(readTree(w.rig.repo, E), 'b', 'session') },
     ])
     assert.equal(wrote.ok, true, JSON.stringify(wrote))
     const second = await w.run('b')
@@ -235,7 +236,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     const hand = work(worktreeOf(w.rig.repo, E, 'b'), files, 'finish b by hand')
     const wrote = append(w.rig.repo, E, 'events', [
       { kind: 'noted', node: 'b', execution: w.rig.stamp, by: 'session', text: 'committed the rest by hand' },
-      { kind: 'replanned', node: 'b', execution: w.rig.stamp, reason: 'retry_escalated', by: 'session' },
+      { kind: 'replanned', execution: w.rig.stamp, ...retryOf(readTree(w.rig.repo, E), 'b', 'session') },
     ])
     assert.equal(wrote.ok, true, JSON.stringify(wrote))
     return { w, hand }
@@ -273,13 +274,13 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     const OTHER = '20260102-000000'
     const theirs = keyOf('b', 'implementer', 'producer:b', 2)
     assert.equal(append(w.rig.repo, E, 'events', [
-      { kind: 'replanned', node: 'b', execution: OTHER, reason: 'retry_escalated', by: 'session' },
+      { kind: 'replanned', execution: OTHER, ...retryOf(readTree(w.rig.repo, E), 'b', 'session') },
       { kind: 'dispatched', dispatch: theirs, node: 'b', round: 2, thread: 'producer:b', role: 'implementer', model: 'sonnet', effort: 'medium', carries: [], execution: OTHER },
     ]).ok, true)
     work(worktreeOf(w.rig.repo, E, 'b'), { 'src/b.txt': 'ok\n' }, "the other execution's producer")
     assert.equal(append(w.rig.repo, E, 'events', [
       { kind: 'escalated', node: 'b', reason: 'blocked', detail: '', said: theirs, execution: OTHER },
-      { kind: 'replanned', node: 'b', execution: w.rig.stamp, reason: 'retry_escalated', by: 'session' },
+      { kind: 'replanned', execution: w.rig.stamp, ...retryOf(readTree(w.rig.repo, E), 'b', 'session') },
     ]).ok, true)
     const row = resumeLeaves(w.rig.repo, E, w.rig.stamp, readTree(w.rig.repo, E).nodes).find((l) => l.id === 'b')
     assert.notEqual(row.next_action, 'verify', row.note)

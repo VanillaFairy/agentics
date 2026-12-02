@@ -24,6 +24,8 @@ import { schemaOf } from '../lib/schemas.mjs'
 import { append } from '../lib/ledger.mjs'
 import { readJson, reviewPath } from '../lib/store.mjs'
 import { MARKED, TIERS, leafFacts } from '../lib/tiers.mjs'
+import { retryOf } from '../lib/keys.mjs'
+import { readTree } from '../lib/tree.mjs'
 import {
   T, YARD, bLeaf, work, world, ofKind, messages, stateOf, faultsOf, startsOf, headOf, approvals, stopsOn,
   keyOf, sessionFor, nodeOf, roleOf, IMPL, REV, done, failed, ALL_UNITS, verdict, finding, fixed,
@@ -259,7 +261,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     assert.equal(stops[0].said, keyOf('b', 'reviewer', 'reviewer:b:2', 1))
     assert.equal(startsOf(w.rig, 'reviewer', 'b').length, 2)
 
-    append(w.rig.repo, w.rig.effort, 'events', [{ kind: 'replanned', node: 'b', execution: w.rig.stamp, reason: 'retry_escalated', by: 'session' }])
+    append(w.rig.repo, w.rig.effort, 'events', [{ kind: 'replanned', execution: w.rig.stamp, ...retryOf(readTree(w.rig.repo, w.rig.effort), 'b', 'session') }])
     const second = await w.run('b')
     assert.equal(second.outcome, 'approved')
     assert.deepEqual(startsOf(w.rig, 'reviewer', 'b').map((c) => [c.thread.key, c.round, c.resume]),

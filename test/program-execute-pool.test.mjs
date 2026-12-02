@@ -27,6 +27,7 @@ import { append } from '../lib/ledger.mjs'
 import { acquireAsync, releaseSlots } from '../lib/locks.mjs'
 import { dispatchKey } from '../lib/store.mjs'
 import { readTree } from '../lib/tree.mjs'
+import { retryOf } from '../lib/keys.mjs'
 import {
   T, E, YIELD, leafEntry, specText, done, failed, claim, reviewed, rootReview, IMPL, work, world, entriesOf,
   statusOf, callsOf, dispatchedOf, producerKey, idsOf, assertComplete, chainSpec, commandsFile,
@@ -246,7 +247,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     rig.log.append('escalated', { node: 'a', reason: 'blocked', detail: 'from an earlier run' })
     // The session answered and another writer recorded the retry, while b is running.
     w.jobs['implementer|b#1'] = (cwd) => {
-      append(rig.repo, E, 'events', { kind: 'replanned', node: 'a', execution: rig.stamp, reason: 'retry_escalated', by: 'session' })
+      append(rig.repo, E, 'events', { kind: 'replanned', execution: rig.stamp, ...retryOf(readTree(rig.repo, E), 'a', 'session') })
       return work(cwd, { 'src/b.txt': 'ok\n' }, 'make b')
     }
     w.script({ [IMPL('a')]: [done()], [IMPL('b')]: [done()] }, rootReview(1, claim('D1 holds')))

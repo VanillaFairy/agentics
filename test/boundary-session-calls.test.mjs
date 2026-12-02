@@ -124,14 +124,17 @@ test("own records the session's commit against the stop it clears, and refuses o
 
 // ================================================================== retry
 
-test('retry clears the stop of each live node it names and of no other', (t) => {
+test('retry releases the stop of each live node it names and of no other, naming the stop, what it voids and what runs again', (t) => {
   const r = seeded(t)
   execution(r, OLDER, '.')
   escalate(r, 'c/a', OLDER)
-  assert.equal(readTree(r, E).status.get('c/a').status, 'escalated')
-  assert.deepEqual(call(r, 'retry', '--node', 'c/a', '--node', 'nope'), { retried: ['c/a'], error: null, relaunched: [] })
+  const stop = readTree(r, E).status.get('c/a').last
+  assert.equal(stop.kind, 'escalated')
+  assert.deepEqual(call(r, 'retry', '--node', 'c/a', '--node', 'nope'),
+    { retried: ['c/a'], runs_again: ['c/a: runs again the step that failed'], error: null, relaunched: [] })
   assert.notEqual(readTree(r, E).status.get('c/a').status, 'escalated')
-  assert.deepEqual(eventsOf(r, 'replanned').map((e) => [e.node, e.reason, e.by]), [['c/a', 'retry_escalated', 'session']])
+  assert.deepEqual(eventsOf(r, 'replanned').map((e) => [e.node, e.reason, e.by, e.stop, e.voids, e.cost_usd]),
+    [['c/a', 'retry_escalated', 'session', stop.seq, ['step'], null]])
 })
 
 test('retry names the open execution whose root holds the node, not a later one beside it', (t) => {

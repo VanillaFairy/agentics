@@ -14,10 +14,12 @@ import { deliveryPlan, renderMessage } from '../lib/conversation.mjs'
 import { append, executionLog, readLog } from '../lib/ledger.mjs'
 import { TIERS } from '../lib/tiers.mjs'
 import { STAMP, leaf } from './harness/boundary-fixture.mjs'
+import { retryOf } from '../lib/keys.mjs'
+import { readTree } from '../lib/tree.mjs'
 import { E, setup, ran, closed, reviewed, cycle } from './harness/leaf-open-world.mjs'
 
 /** What the session's `retry` and `note` append for `node`: a `replanned {reason: 'retry_escalated'}` or a `noted` event under this execution. */
-const retry = (r, node) => assert.equal(append(r, E, 'events', [{ kind: 'replanned', node, execution: STAMP, reason: 'retry_escalated', by: 'session' }]).ok, true)
+const retry = (r, node) => assert.equal(append(r, E, 'events', [{ kind: 'replanned', execution: STAMP, ...retryOf(readTree(r, E), node, 'session') }]).ok, true)
 const note = (r, node, text) => assert.equal(append(r, E, 'events', [{ kind: 'noted', node, execution: STAMP, by: 'session', text }]).ok, true)
 
 /** Every `retried` message on disk, oldest first. */

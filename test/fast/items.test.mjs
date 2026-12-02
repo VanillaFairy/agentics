@@ -7,7 +7,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { NEXT_MEANS, heldTasks, itemsOf, modeOf, retriesDue, vetoRows } from '../../lib/items.mjs'
-import { clearedAt, deriveStatus, normalizeNode } from '../../lib/tree.mjs'
+import { releasedAt } from '../../lib/keys.mjs'
+import { deriveStatus, normalizeNode } from '../../lib/tree.mjs'
 
 const leaf = (id) => normalizeNode({ id, kind: 'leaf', title: id, rigor: 'trivial', expects: ['src/' + id + '.mjs'], decisions: ['D1'], seq: 1 })
 const root = () => normalizeNode({ id: '.', kind: 'composite', title: 'root', seq: 1 })
@@ -17,7 +18,7 @@ const treeOf = (ids, events) => {
 }
 const retriable = Object.keys(NEXT_MEANS).find((r) => NEXT_MEANS[r].includes('leaf'))
 
-test('a stop is an item by its kind, open while it stands; an item_closed releases it without clearing its node', () => {
+test('a stop is an item by its kind, open while it stands; an item_closed closes it and releases nothing on its node', () => {
   const events = [
     { kind: 'parked', node: 'a', return: 'needs_decision', question: 'which?', seq: 2 },
     { kind: 'escalated', node: 'b', reason: retriable, detail: 'boom', seq: 3 },
@@ -30,7 +31,7 @@ test('a stop is an item by its kind, open while it stands; an item_closed releas
   const t = treeOf(['a', 'b'], closed)
   assert.deepEqual(itemsOf(t).map((i) => i.id), [3])
   assert.notEqual(t.status.get('a').status, 'parked', 'the node no longer stands on the stop')
-  assert.equal(clearedAt(t.nodes, t.events, 'a'), clearedAt(t.nodes, events, 'a'), 'the release moved no clearing')
+  assert.equal(releasedAt(t.nodes, t.events, 'a'), releasedAt(t.nodes, events, 'a'), 'closing the item is no release')
 })
 
 test('an item record is open until an item_closed names it, and the list leads with what holds work', () => {
@@ -45,16 +46,16 @@ test('an item record is open until an item_closed names it, and the list leads w
 
 test('a failure the run has a next means for is retried by the run once, and then reported', () => {
   const failed = [{ kind: 'escalated', node: 'a', reason: retriable, seq: 2 }]
-  assert.deepEqual(retriesDue(treeOf(['a'], failed)), [{ node: 'a', item: 2, reason: retriable }])
+  assert.deepEqual(retriesDue(treeOf(['a'], failed)).map(({ node, item, reason }) => ({ node, item, reason })), [{ node: 'a', item: 2, reason: retriable }])
 
-  const retried = [...failed, { kind: 'replanned', node: 'a', reason: 'retry_escalated', by: 'run', item: 2, seq: 3 },
+  const retried = [...failed, { kind: 'replanned', node: 'a', reason: 'retry_escalated', by: 'run', stop: 2, voids: ['step'], seq: 3 },
     { kind: 'escalated', node: 'a', reason: retriable, seq: 4 }]
   assert.deepEqual(retriesDue(treeOf(['a'], retried)), [], 'the run spent its next means; the failure is reported')
   assert.equal(itemsOf(treeOf(['a'], retried))[0].tried, 1, 'the item says what was tried')
 
-  const cleared = [...retried, { kind: 'replanned', node: 'a', reason: 'retry_escalated', by: 'session', seq: 5 },
+  const again = [...retried, { kind: 'replanned', node: 'a', reason: 'retry_escalated', by: 'session', stop: 4, voids: ['step'], seq: 5 },
     { kind: 'escalated', node: 'a', reason: retriable, seq: 6 }]
-  assert.deepEqual(retriesDue(treeOf(['a'], cleared)).map((r) => r.item), [6], "a retry of the user's starts the count again")
+  assert.deepEqual(retriesDue(treeOf(['a'], again)).map((r) => r.item), [6], "a retry of the user's starts the count again")
 })
 
 test('a failure with no next means of the run is reported at once', () => {
@@ -63,6 +64,12 @@ test('a failure with no next means of the run is reported at once', () => {
     assert.deepEqual(retriesDue(treeOf(['a'], [{ kind: 'escalated', node: 'a', reason, seq: 2 }])), [], reason)
   }
   assert.deepEqual(retriesDue(treeOf(['a'], [{ kind: 'parked', node: 'a', return: 'needs_decision', seq: 2 }])), [], 'a question is never the run\'s')
+})
+
+test("a folder's own design failure is the run's to retry once too: its retry buys no survey again", () => {
+  const due = retriesDue(treeOf([], [{ kind: 'escalated', node: '.', reason: 'review_not_converging', seq: 2 }]))
+  assert.deepEqual(due.map((r) => [r.node, r.reason]), [['.', 'review_not_converging']])
+  assert.deepEqual(retriesDue(treeOf([], [{ kind: 'escalated', node: '.', reason: 'brief_too_large', seq: 2 }])), [], 'only the user makes a brief smaller')
 })
 
 test('the mode is the latest the user said, overseen when none is on record', () => {

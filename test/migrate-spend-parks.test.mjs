@@ -11,7 +11,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { append } from '../lib/ledger.mjs'
-import { clearedAt, readTree } from '../lib/tree.mjs'
+import { releasedAt } from '../lib/keys.mjs'
+import { readTree } from '../lib/tree.mjs'
 import { migrate } from '../tools/migrate-spend-parks.mjs'
 import { seedTree } from './harness/seed-tree.mjs'
 
@@ -37,6 +38,6 @@ test('a standing design_spend park is released without clearing its folder, once
   const after = readTree(repo, E)
   assert.notEqual(after.status.get('p').status, 'parked')
   assert.equal(after.status.get('q').status, 'parked', 'another park stands')
-  assert.equal(clearedAt(after.nodes, after.events, 'p'), clearedAt(before.nodes, before.events, 'p'), 'nothing was cleared')
+  assert.equal(releasedAt(after.nodes, after.events, 'p'), releasedAt(before.nodes, before.events, 'p'), 'nothing was released by a replan')
   assert.deepEqual(migrate(repo).efforts, [], 'a second run finds nothing')
 })

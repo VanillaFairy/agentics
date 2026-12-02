@@ -20,6 +20,8 @@ import { ruleNets } from '../lib/boundary.mjs'
 import { commandsOf, gotchaId, writeGotcha } from '../lib/gotchas.mjs'
 import { append } from '../lib/ledger.mjs'
 import { A_TEST, COMMANDS, git, root } from './harness/boundary-fixture.mjs'
+import { retryOf } from '../lib/keys.mjs'
+import { readTree } from '../lib/tree.mjs'
 import {
   E, SLOW, PASS, world, open, commit, write, stored, close, run, recs, msgs, observed, rec, head, stopOf,
   shapeOf, claimsOf, DONE, A_SRC, A_FILES, MORE_TEST, crit, lf, tdd, R_BITES, R_TEST, cycle, gotcha, command,
@@ -177,7 +179,7 @@ describe('leaf-close and the measurement', { concurrency: 4 }, () => {
     assert.equal(ruleNets(w.r, E, 'a', { nets: [{ file: 'test/more.test.mjs', why: '' }] }).error.kind, 'no_reason')
     const ruled = ruleNets(w.r, E, 'a', { nets: [{ file: 'test/more.test.mjs', why: WHY }] })
     assert.deepEqual([ruled.ok, ruled.all, ruled.head_sha], [true, true, head(o.worktree)])
-    const retry = () => assert.equal(append(w.r, E, 'events', [{ kind: 'replanned', node: 'a', execution: w.stamp, reason: 'retry_escalated', by: 'session' }]).ok, true)
+    const retry = () => assert.equal(append(w.r, E, 'events', [{ kind: 'replanned', execution: w.stamp, ...retryOf(readTree(w.r, E), 'a', 'session') }]).ok, true)
     retry()
     const again = await close(w, { node: 'a', round: 2, dispatch: '', base_sha: o.base_sha, head_before: before })
     assert.ok(['approve', 'review'].includes(again.decision.next), JSON.stringify(again.decision))
@@ -204,7 +206,7 @@ describe('leaf-close and the measurement', { concurrency: 4 }, () => {
     // A later head where only the red's own test moved, measured with no round's return: a relaunch.
     const before = head(o.worktree)
     commit(o.worktree, { 'test/r.test.mjs': R_TEST + '// renamed a case\n' }, 'Tidy r')
-    assert.equal(append(w.r, E, 'events', [{ kind: 'replanned', node: 'r', execution: w.stamp, reason: 'retry_escalated', by: 'session' }]).ok, true)
+    assert.equal(append(w.r, E, 'events', [{ kind: 'replanned', execution: w.stamp, ...retryOf(readTree(w.r, E), 'r', 'session') }]).ok, true)
     const again = await close(w, { node: 'r', round: 1, dispatch: '', base_sha: o.base_sha, head_before: before })
     assert.equal(again.decision.next, 'review', JSON.stringify(again.decision))
     assert.equal(observed(w, 'r').at(-1).discriminator.find((d) => d.test_id === 'test/add.test.mjs').adds_test, false)
@@ -220,7 +222,7 @@ describe('leaf-close and the measurement', { concurrency: 4 }, () => {
     assert.deepEqual([first.out.decision.next, first.out.decision.reason], ['stop', 'discriminator_undecidable'], JSON.stringify(first.out.decision))
     const ruled = ruleNets(w.r, E, 'r', { nets: [{ file: 'test/more.test.mjs', why: 'pins add over negatives, which held at base' }] })
     assert.deepEqual([ruled.ok, ruled.all], [true, false])
-    assert.equal(append(w.r, E, 'events', [{ kind: 'replanned', node: 'r', execution: w.stamp, reason: 'retry_escalated', by: 'session' }]).ok, true)
+    assert.equal(append(w.r, E, 'events', [{ kind: 'replanned', execution: w.stamp, ...retryOf(readTree(w.r, E), 'r', 'session') }]).ok, true)
     const again = await close(w, { node: 'r', round: 1, dispatch: '', base_sha: o.base_sha, head_before: o.base_sha })
     assert.equal(again.decision.next, 'review', JSON.stringify(again.decision))
     assert.deepEqual(msgs(w, 'failures', 'r'), [], 'no producer round was sent')

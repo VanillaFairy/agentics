@@ -203,7 +203,7 @@ test('a green approved before its red was approved again at another head runs ag
   assert.deepEqual(launched(same, 'merge')[0].cycles, [['r', 'g']], 'approved again at the same head, the green stands')
 })
 
-test('a folder whose children merged is reviewed, merges up once its review stands, and is reviewed again after a later merge or an answered park', () => {
+test('a folder whose children merged is reviewed, merges up once its review stands, and is reviewed again after a later merge or a release voiding its ruling', () => {
   const nodes = [folder('.'), folder('x'), leaf('x/a'), leaf('x/b')]
   const where = { branch: 'agentics/e--x', worktree: '/wt/x', head: 'h2', base: 'h0' }
   const merged = [{ kind: 'merged', node: 'x/a' }, { kind: 'merged', node: 'x/b' }]
@@ -219,9 +219,11 @@ test('a folder whose children merged is reviewed, merges up once its review stan
   assert.equal(launched(effort(nodes, mergedSince, extra), 'review').length, 1)
   assert.deepEqual(launched(effort(nodes, mergedSince, extra), 'merge'), [])
 
-  const answered = [...done, { kind: 'parked', node: 'x', return: 'integration_critical' }, { kind: 'replanned', node: 'x' }]
-  assert.equal(launched(effort(nodes, answered, extra), 'review').length, 1)
-  assert.deepEqual(launched(effort(nodes, answered, extra), 'merge'), [])
+  const answered = [...done, { kind: 'parked', node: 'x', return: 'integration_critical' }, { kind: 'replanned', node: 'x', voids: [] }]
+  assert.equal(launched(effort(nodes, answered, extra), 'review').length, 0, 'a retry of a park buys no second review of an unchanged head')
+  const voided = [...done, { kind: 'escalated', node: 'x', reason: 'review_incomplete' }, { kind: 'replanned', node: 'x', voids: ['ruling'] }]
+  assert.equal(launched(effort(nodes, voided, extra), 'review').length, 1)
+  assert.deepEqual(launched(effort(nodes, voided, extra), 'merge'), [])
 })
 
 test('an integration review is not earned by one child with its own review loop', () => {

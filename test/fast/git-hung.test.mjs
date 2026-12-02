@@ -1,6 +1,6 @@
 // test/fast/git-hung.test.mjs — lib/boundaries/records.mjs `hungRecords`: a git killed at its ceiling
 // is the environment's stop, held for the run and relaunched past; the same hang on the same node
-// at the same head, with nothing cleared since, is no progress and goes to the user.
+// at the same head, with no retry voiding its loop since, is no progress and goes to the user.
 //
 // Design: docs/DESIGN.md#faults.
 
@@ -19,12 +19,13 @@ test('a first hang is a git_hung stop held for the run, never a fault of the plu
   assert.deepEqual([first.kind, first.fields.node, first.fields.channel], ['fault', 'a', 'git_hung'])
 })
 
-test('the same hang at the same head escalates; another head, another git or a clearing since is a stop again', () => {
+test('the same hang at the same head escalates; another head, another git or a retry voiding its loop since is a stop again', () => {
   const before = [asFault(at([])[0], 10)]
   assert.deepEqual(at(before).map((r) => [r.kind, r.fields.reason]), [['escalated', 'git_hung']])
   const moved = hungRecords('a', { label: 'git merge', head: 'h2' }, { nodes, events: [], state: before })
   assert.equal(moved[0].kind, 'fault', 'at a moved head the relaunch made progress')
   const other = hungRecords('a', { label: 'git log', head: 'h1' }, { nodes, events: [], state: before })
   assert.equal(other[0].kind, 'fault', 'another git is another hang')
-  assert.equal(at(before, [{ kind: 'replanned', node: 'a', seq: 11 }])[0].kind, 'fault', "the user's retry asks again")
+  assert.equal(at(before, [{ kind: 'replanned', node: 'a', voids: ['loop'], seq: 11 }])[0].kind, 'fault', "the user's retry of the hang asks again")
+  assert.equal(at(before, [{ kind: 'replanned', node: 'a', voids: [], seq: 11 }])[0].kind, 'escalated', 'a release that voids no loop leaves the hang counted')
 })

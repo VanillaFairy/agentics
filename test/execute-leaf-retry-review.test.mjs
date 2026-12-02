@@ -11,6 +11,8 @@ import assert from 'node:assert/strict'
 import { renderMessage } from '../lib/conversation.mjs'
 import { attach } from '../lib/integration.mjs'
 import { append } from '../lib/ledger.mjs'
+import { retryOf } from '../lib/keys.mjs'
+import { readTree } from '../lib/tree.mjs'
 import {
   T, E, leafEntry, YARD, bLeaf, write, work, world, ofKind, messages, faultsOf, startsOf, approvals,
   IMPL, REV, done, verdict, finding, fixed,
@@ -41,7 +43,7 @@ function loopWorld(t, rounds) {
 function retry(w, node = 'b') {
   const wrote = append(w.rig.repo, E, 'events', [
     { kind: 'noted', node, execution: w.rig.stamp, by: 'session', text: NOTE },
-    { kind: 'replanned', node, execution: w.rig.stamp, reason: 'retry_escalated', by: 'session' },
+    { kind: 'replanned', execution: w.rig.stamp, ...retryOf(readTree(w.rig.repo, E), node, 'session') },
   ])
   assert.equal(wrote.ok, true, JSON.stringify(wrote))
 }

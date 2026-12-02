@@ -14,7 +14,8 @@ import { join } from 'node:path'
 import { append, readLog } from '../lib/ledger.mjs'
 import { marksOwed } from '../lib/reach.mjs'
 import { executionDir, writeJson } from '../lib/store.mjs'
-import { clearedAt, readTree } from '../lib/tree.mjs'
+import { releasedAt } from '../lib/keys.mjs'
+import { readTree } from '../lib/tree.mjs'
 import { migrate } from '../tools/migrate-drift-parks.mjs'
 import { leaf, root } from './harness/boundary-fixture.mjs'
 import { seedTree } from './harness/seed-tree.mjs'
@@ -46,7 +47,7 @@ test('a standing contract_drift park is released with a mark the read takes up, 
   const after = readTree(repo, E)
   assert.notEqual(after.status.get('c').status, 'parked')
   assert.equal(after.status.get('q').status, 'parked', 'another park stands')
-  assert.equal(clearedAt(after.nodes, after.events, 'c'), clearedAt(before.nodes, before.events, 'c'), 'nothing was cleared')
+  assert.equal(releasedAt(after.nodes, after.events, 'c'), releasedAt(before.nodes, before.events, 'c'), 'nothing was released by a replan')
   const owed = marksOwed(after, 'c').marks
   assert.deepEqual(owed.map((m) => [m.source, m.files, m.ranges, m.question]), [['migration', ['src/api.mjs'], [['p0', 'h1']], 'Does c still read the api?']])
   assert.deepEqual(migrate(repo, { write: true }).efforts, [], 'a second run finds nothing standing')

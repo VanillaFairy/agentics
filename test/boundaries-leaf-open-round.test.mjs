@@ -20,6 +20,7 @@ import {
 import { MARKED, TIERS } from '../lib/tiers.mjs'
 import { addNodes, readTree } from '../lib/tree.mjs'
 import { STAMP, git, leaf } from './harness/boundary-fixture.mjs'
+import { retryOf } from '../lib/keys.mjs'
 import { E, setup, ran, cycle } from './harness/leaf-open-world.mjs'
 
 // ------------------------------------------------------------------ the round, its role and thread
@@ -125,7 +126,7 @@ test('a leaf that expects a file under .claude/ stops for the session before any
   writeFileSync(join(wt, '.claude/skills/add/SKILL.md'), '# Add\n')
   git(wt, 'add', '-f', '.claude/skills/add/SKILL.md')
   git(wt, 'commit', '-q', '-m', 'the session writes the recipe')
-  append(r, E, 'events', [{ kind: 'replanned', node: 's', execution: STAMP, reason: 'retry_escalated', by: 'session' }])
+  append(r, E, 'events', [{ kind: 'replanned', execution: STAMP, ...retryOf(readTree(r, E), 's', 'session') }])
   const again = await leafOpen(xc, { node: 's' })
   assert.deepEqual([again.status, again.role, again.permissions], ['opened', '', null], 'no producer: its work is measured as it stands')
 })

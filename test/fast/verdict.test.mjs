@@ -551,7 +551,7 @@ test('a finding that asks a test to go never blocks, whatever severity it was gi
   assert.equal(integrationPark([retire], [], 'spec.md'), null)
 })
 
-test("a cycle's last member owes one consolidation round, owed again on the replay of the review that asked or after a replan", () => {
+test("a cycle's last member owes one consolidation round, owed again on the replay of the review that asked or once its loop is voided", () => {
   const g = LEAVES.green
   const r = leaf({ id: 'a/r', rigor: 'tdd-pair', role: 'red' })
   const cycle = [r.id, g.id]
@@ -561,7 +561,8 @@ test("a cycle's last member owes one consolidation round, owed again on the repl
   assert.equal(consolidationDue(g, [], [], 2), false, 'a leaf in no cycle owes none')
   assert.equal(consolidationDue(g, cycle, [asked], 2), true, 'the review that asked, replayed, asks again')
   assert.equal(consolidationDue(g, cycle, [asked], 3), false)
-  assert.equal(consolidationDue(g, cycle, [asked, { kind: 'replanned', node: g.id, seq: 6 }], 3), true)
+  assert.equal(consolidationDue(g, cycle, [asked, { kind: 'replanned', node: g.id, voids: ['loop'], seq: 6 }], 3), true)
+  assert.equal(consolidationDue(g, cycle, [asked, { kind: 'replanned', node: g.id, voids: ['step'], seq: 6 }], 3), false, "a retry of the task's own step leaves it")
 })
 
 test('a consolidation round is held to the breaks it declares and the audit held, and to a run of its tests', () => {

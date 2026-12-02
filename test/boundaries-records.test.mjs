@@ -114,15 +114,17 @@ test('a stopped or merged node is not approved under its stop', (t) => {
   assert.deepEqual(fresh(repo, [approved('a', 'h1', 1, false), approved('b', 'h1', 1, false)]), [])
 })
 
-test('claims stand at the same head while nothing cleared them', (t) => {
+test('claims stand at the same head while no release voided their ruling', (t) => {
   const repo = store(t)
   const claims = (head) => ({ kind: 'claims', fields: { node: '.', head_sha: head, review: 'done', claims: [{ claim: 'c1', ruling: 'met' }], said: 'd1' } })
   write(repo, claims('h1'))
   assert.deepEqual(fresh(repo, [claims('h1')]), [], 'the same head')
   assert.equal(fresh(repo, [claims('h2')]).length, 1, 'another head')
   assert.equal(fresh(repo, [{ ...claims('h1'), fields: { ...claims('h1').fields, review: 'partial' } }]).length, 1, 'another review')
-  write(repo, { kind: 'replanned', fields: { node: '.', reason: 'spec_rederived' } })
-  assert.equal(fresh(repo, [claims('h1')]).length, 1, 'cleared by a replan')
+  write(repo, { kind: 'replanned', fields: { node: '.', reason: 'spec_rederived', voids: [] } })
+  assert.deepEqual(fresh(repo, [claims('h1')]), [], 'a release that voids no ruling leaves them standing')
+  write(repo, { kind: 'replanned', fields: { node: '.', reason: 'retry_escalated', stop: 1, voids: ['ruling'] } })
+  assert.equal(fresh(repo, [claims('h1')]).length, 1, 'voided by a retry of a ruling that did not stand')
 })
 
 test("a node's second fault in a run lands, its run having taken it up once; once held, none lands until a new run", (t) => {

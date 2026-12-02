@@ -51,6 +51,8 @@ function compiled(repo, opts) {
   return out
 }
 /** Counts of every effort log, to prove a call appended nothing. */
+/** A dispatch on `id`: the work a recompile park asks for. */
+const worked = (repo, id) => append(repo, E, 'events', { kind: 'dispatched', node: id, execution: '20260926-120000', role: 'implementer', round: 1 })
 const sizes = (repo) => ['nodes', 'events', 'ledger'].map((f) => readLog(repo, E, f).entries.length)
 const nodes = (repo) => readTree(repo, E).nodes
 const entryOf = (text, name) => parseSpec(text, { file: 'DESIGN.md' }).entries.find((e) => e.name === name)
@@ -379,11 +381,21 @@ test('re-approving a provider\'s spec after a plan-only edit parks none of its c
   assert.notEqual(readTree(repo, E).status.get('cli').status, 'parked')
 })
 
-test('re-approving a folder that provides a contract parks its consumers outside that spec', () => {
+test('re-approving a folder that provides a contract parks its consumers with work outside that spec, and no consumer without', () => {
+  const idle = effort()
+  approve(idle, '.')
+  approve(idle, 'api')
+  compiled(idle)
+  reapproveApi(idle)
+  const none = compiled(idle)
+  assert.deepEqual(none.parked, [], 'a consumer with no work is briefed on the contract as it stands when it opens')
+  assert.deepEqual(none.consumers.map((c) => c.node), ['cli'], 'it is still listed as reached')
+
   const repo = effort()
   approve(repo, '.')
   approve(repo, 'api')
   compiled(repo)
+  worked(repo, 'cli')
   write(repo, 'api', API.replace('`load(path)`, then `parse(text)`.', '`load(path)` returns a frozen object.'))
   approve(repo, 'api')
   const out = compiled(repo)
@@ -407,6 +419,7 @@ test('a declared part moves its consumers only when that part or the declaration
     approve(repo, '.')
     approve(repo, 'api')
     compiled(repo)
+    worked(repo, 'reload')
     write(repo, 'api', to)
     approve(repo, 'api')
     return compiled(repo).parked.some((p) => p.node === 'reload' && p.reason === 'contract_changed')
@@ -438,16 +451,20 @@ test('a changed decision gives every node that realises it a decision_changed re
   assert.equal(tree.nodes.get('.').defines.find((d) => d.id === 'D1').text, 'Keys are case-insensitive, and so are values.')
 })
 
-test('a re-approved folder with dispatched work below it is parked for the planner', () => {
+test('a re-approved folder is parked for the planner only where a task with work beneath it is asked something new', () => {
   const repo = effort()
   approve(repo, '.')
   approve(repo, 'api')
   compiled(repo)
-  append(repo, E, 'events', { kind: 'dispatched', node: 'api/parse', execution: '20260926-120000', role: 'implementer', round: 1 })
+  worked(repo, 'api/parse')
   write(repo, 'api', API.replace('`load(path)`, then `parse(text)`.', '`load(path)`, then `parse(text)`, then `validate()`.'))
   approve(repo, 'api')
+  assert.deepEqual(compiled(repo).parked, [], 'a Design edit no task with work cites')
+  write(repo, 'api', API.replace('Use the existing tokenizer.', 'Use the new tokenizer.'))
+  approve(repo, 'api')
   const out = compiled(repo)
-  assert.ok(out.parked.some((p) => p.node === 'api' && p.reason === 'spec_changed'))
+  assert.deepEqual(out.parked.map((p) => [p.node, p.reason]), [['api', 'spec_changed']])
+  assert.match(parksOf(repo, 'api')[0].question, /api\/parse/, 'the park names the task')
 })
 
 test('the first compile parks and flags nothing', () => {
@@ -459,7 +476,7 @@ test('the first compile parks and flags nothing', () => {
   assert.deepEqual(out.flagged, [])
 })
 
-test('re-approving the spec that owns a parked node answers the park with a new revision', () => {
+test('re-approving the spec that owns a parked node answers the park with a release, never a rewrite', () => {
   const repo = effort()
   approve(repo, '.')
   approve(repo, 'api')
@@ -471,7 +488,9 @@ test('re-approving the spec that owns a parked node answers the park with a new 
   approve(repo, '.')
   const out = compiled(repo)
   assert.deepEqual(out.answered, ['cli'])
-  assert.ok(nodes(repo).get('cli').seq > rev, 'a new revision, so develop adopts it')
+  assert.deepEqual([out.released, out.written.includes('cli')], [['cli'], false])
+  assert.equal(nodes(repo).get('cli').seq, rev, 'its text as it was: a rewrite would make its work new')
+  assert.deepEqual(readTree(repo, E).events.filter((e) => e.kind === 'replanned' && e.node === 'cli').map((e) => [e.reason, e.voids]), [['answered', []]])
   assert.notEqual(readTree(repo, E).status.get('cli').status, 'parked')
   assert.deepEqual(compiled(repo).answered, [], 'answered once')
 })
@@ -720,6 +739,7 @@ test('parks that failed to land are appended by the next compile, once', () => {
   approve(repo, '.')
   approve(repo, 'api')
   compiled(repo)
+  worked(repo, 'cli')
   reapproveApi(repo)
   const failed = readOnly(repo, 'events', () => compileEffort(repo, E))
   assert.equal(failed.ok, false)
@@ -740,6 +760,7 @@ test('renaming a contract parks its consumer in a folder edited since approval',
   approve(repo, '.')
   approve(repo, 'api')
   compiled(repo)
+  worked(repo, 'api/parse')
   write(repo, 'api', HOOKED_API.replace('Use the existing tokenizer.', 'Use the new tokenizer.'))
   write(repo, '.', HOOKED_ROOT.replace('provides: reload-hook (src/reload.js)', 'provides: hook (src/reload.js)'))
   approve(repo, '.')
@@ -753,6 +774,7 @@ test('removing a contract parks its consumer in a folder edited since approval',
   approve(repo, '.')
   approve(repo, 'api')
   compiled(repo)
+  worked(repo, 'api/parse')
   write(repo, 'api', HOOKED_API.replace('Use the existing tokenizer.', 'Use the new tokenizer.'))
   write(repo, '.', HOOKED_ROOT.replace(' · provides: reload-hook (src/reload.js)', ''))
   approve(repo, '.')
@@ -766,6 +788,7 @@ test('renaming a contract under --folder parks its consumer outside that folder'
   approve(repo, '.')
   approve(repo, 'api')
   compiled(repo)
+  worked(repo, 'reload')
   write(repo, 'api', API.replace('provides: config-type (src/api/types.js)', 'provides: cfg-type (src/api/types.js)').replace('consumes: config-type', 'consumes: cfg-type'))
   approve(repo, 'api')
   const out = compiled(repo, { folder: 'api' })
@@ -777,6 +800,7 @@ test('parks that landed are not appended again when the compiled line failed', (
   approve(repo, '.')
   approve(repo, 'api')
   compiled(repo)
+  worked(repo, 'cli')
   reapproveApi(repo)
   const failed = readOnly(repo, 'ledger', () => compileEffort(repo, E))
   assert.equal(failed.ok, false)

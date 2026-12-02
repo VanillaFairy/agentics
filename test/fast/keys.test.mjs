@@ -1,0 +1,97 @@
+// test/fast/keys.test.mjs — what a release voids, where each class of stored result is new from, and
+// the calls asked again at an equal key (lib/keys.mjs).
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+
+import { RESULTS, askedMoved, equalKeys, madeAt, releaseRecord, releasedAt, runsAgainOf, stepVoids, voidedAt, voidsOf } from '../../lib/keys.mjs'
+
+const nodes = (seq = 1) => new Map([['a', { id: 'a', seq }]])
+const stop = (kind, why, seq) => (kind === 'parked' ? { kind, node: 'a', return: why, seq } : { kind, node: 'a', reason: why, seq })
+
+test('a retry of a park voids nothing, a listed escalation its row, and any other escalation the failed step alone', () => {
+  assert.deepEqual(voidsOf(stop('parked', 'contract_changed', 5)), [])
+  assert.deepEqual(voidsOf(stop('escalated', 'merge_conflict', 5)), ['batch', 'loop', 'approval'])
+  assert.deepEqual(voidsOf(stop('escalated', 'blocked', 5)), ['step'])
+  for (const none of [null, undefined, {}, { kind: 'noted' }]) assert.deepEqual(voidsOf(none), [], 'no stop behind a retry voids nothing')
+})
+
+test('a release names its voids when written: a retry from the stop it answers, any other from its reason', () => {
+  const retry = releaseRecord({ node: 'a', reason: 'retry_escalated', by: 'session', stop: stop('escalated', 'fails_full_suite', 9) })
+  assert.deepEqual([retry.stop, retry.voids], [9, ['batch', 'measure']])
+  const bare = releaseRecord({ node: 'a', reason: 'retry_escalated', by: 'session', stop: null })
+  assert.deepEqual([bare.stop, bare.voids], [0, []], 'a retry with no stop behind it voids nothing')
+  assert.deepEqual(releaseRecord({ node: 'a', reason: 'spec_answered', by: 'planner' }).voids, ['step'])
+  assert.deepEqual(releaseRecord({ node: 'a', reason: 'decision_changed', by: 'compile' }).voids, Object.keys(RESULTS), 'a revision makes all its work new')
+  for (const reason of ['answered', 'spec_edited', 'spec_rederived', 'no_such_reason']) {
+    const r = releaseRecord({ node: 'a', reason, by: 'compile' })
+    assert.deepEqual(r.voids, [], reason)
+    assert.equal('stop' in r, false, reason + ' answers no stop')
+  }
+})
+
+test('a class is new from the later of the node\'s revision and the latest release naming it; others leave it standing', () => {
+  const events = [
+    { kind: 'replanned', node: 'a', voids: ['loop'], seq: 10 },
+    { kind: 'replanned', node: 'a', voids: [], seq: 20 },
+    { kind: 'replanned', node: 'b', voids: ['batch'], seq: 30 },
+    { kind: 'parked', node: 'a', voids: ['batch'], seq: 40 },
+  ]
+  assert.equal(voidedAt(nodes(), events, 'a', 'loop'), 10)
+  assert.equal(voidedAt(nodes(), events, 'a', 'batch'), 1, 'another node\'s release and a record that is no release void nothing here')
+  assert.equal(voidedAt(nodes(50), events, 'a', 'loop'), 50, 'a revision makes every class new')
+  assert.equal(voidedAt(new Map(), [], 'gone', 'step'), 0)
+  assert.equal(releasedAt(nodes(), events, 'a'), 20, 'a release that voids nothing still releases the stop')
+})
+
+test('malformed records void nothing, and an unknown class is refused', () => {
+  const events = [null, 7, { kind: 'replanned', node: 'a' }, { kind: 'replanned', node: 'a', voids: 'loop', seq: 9 }, { kind: 'replanned', node: 'a', voids: ['loop'], seq: 'x' }]
+  assert.equal(voidedAt(nodes(), events, 'a', 'loop'), 1)
+  assert.throws(() => voidedAt(nodes(), [], 'a', 'cleared'), /no class of stored result/)
+})
+
+test('a journal replays nothing between the stop a retry answers and the retry, a park\'s retry included', () => {
+  const events = [
+    { kind: 'replanned', node: 'a', voids: ['step'], stop: 5, seq: 8 },
+    { kind: 'replanned', node: 'a', voids: [], stop: 11, seq: 12 },
+    { kind: 'replanned', node: 'a', voids: ['step'], stop: 0, seq: 14 },
+    { kind: 'replanned', node: 'a', voids: ['step'], seq: 15 },
+    { kind: 'replanned', node: 'b', voids: ['step'], stop: 15, seq: 16 },
+  ]
+  assert.deepEqual(stepVoids(events, 'a'), [[5, 8], [11, 12]])
+})
+
+test('what a retry runs again reads from the classes it voids', () => {
+  assert.equal(runsAgainOf(['step', 'loop']), "runs again the step that failed, its loop's count of rounds")
+  assert.equal(runsAgainOf([]), 'runs nothing again; the stopped step goes on')
+})
+
+test('a task is new as planned only when a field its brief is composed from moved', () => {
+  const was = { intent: 'x', expects: ['a.mjs'], acceptance: [{ text: 't', check: 'c' }] }
+  assert.equal(askedMoved(was, { ...was, expects: ['b.mjs'] }), false, 'a declared file is no asked part')
+  assert.equal(askedMoved(was, { ...was, acceptance: [{ text: 't', check: 'd' }] }), true)
+})
+
+test('a fresh call asked again at an equal key is counted; a resumed one, a different brief and one after an unreturned call are not', () => {
+  const d = (dispatch, session, digest, node = 'a', role = 'analyst') => ({ kind: 'dispatched', dispatch, session, node, role, brief_digest: digest })
+  const r = (dispatch, status = 'returned') => ({ kind: 'returned', dispatch, status })
+  const entries = [
+    d('d1', 's1', 'h1'), r('d1'),
+    d('d2', 's1', 'h1'), r('d2'),
+    d('d3', 's2', 'h2'), r('d3'),
+    d('d4', 's3', 'h1'), r('d4'),
+    d('d5', 's4', 'h9'), r('d5', 'failed'),
+    d('d6', 's5', 'h9'),
+  ]
+  assert.deepEqual(equalKeys(entries), [{ node: 'a', role: 'analyst', first: 'd1', again: 'd4' }])
+  assert.deepEqual(equalKeys([null, { kind: 'dispatched' }, d('x', 's', '')]), [])
+})
+
+test('a survey is keyed by the revision its question has stood since: a rewrite keeping the question keeps the key', () => {
+  const rev = (seq, title, intent, rest = {}) => ({ kind: 'node', node: { id: 'f', title, intent, ...rest }, seq })
+  const log = [rev(3, 'T', 'I'), rev(7, 'T', 'I', { decisions: ['D1'] }), rev(9, 'T', 'I2'), rev(12, 'T', 'I2', { decisions: ['D2'] }), { kind: 'node', node: { id: 'g', title: 'T', intent: 'I2' }, seq: 13 }]
+  assert.equal(madeAt(log.slice(0, 2), 'f', ['title', 'intent']), 3)
+  assert.equal(madeAt(log, 'f', ['title', 'intent']), 9, 'a changed intent is a new question')
+  assert.equal(madeAt(log, 'gone', ['title']), 0)
+  assert.equal(madeAt([null, { kind: 'node' }, { node: { id: 'f' } }], 'f', ['title']), 0, 'malformed revisions name nothing')
+})

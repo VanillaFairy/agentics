@@ -285,6 +285,7 @@ node "${CLAUDE_PLUGIN_ROOT}/lib/compile.mjs" --repo . --effort <e> --folder <id>
 ```
 
 `ok: false` lists refusals by file and line and wrote nothing: show them, stop; re-spec (step 4c).
+Its `relaunched` names the stopped runs it started again: arm the watch on each instead of starting it.
 
 A new execution is told the project's commands. Write those you know (from the user, `CLAUDE.md`,
 build files) with Write as JSON `{setup, build, typecheck, lint, suite, suite_fast, test_one}` to a
@@ -314,8 +315,7 @@ node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" execute --repo . --detach --effort <e> 
 - `--folder`: `.` for the root, else its path from the root; a task or group runs with its folder's.
 - `--pace` and `--base-ref` shape a new execution only. A start on a folder an open execution holds
   resumes it, with the pace and base it began with. A resume's `--commands-file` adds what nothing
-  established; to correct an established one, also list its name in the file's `"replace"`.
-- `--confirmed` only as step 4a directs.
+  established; to correct an established one, also list its name in the file's `"replace"`. `--confirmed` only as step 4a directs.
 
 It prints `{run, pid, log, result_file}` at once: keep `run` (`<e>.<stamp>`, the execution's
 stamp after the dot) and `result_file`. A `run_live` refusal names a run already going on this

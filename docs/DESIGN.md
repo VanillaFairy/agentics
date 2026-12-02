@@ -1248,9 +1248,9 @@ run, item}`, `item` the escalation it spends its means on. The count lives on th
 records, so the run's retry never resets it: the same failure back is reported, and the line says
 what was tried. A failure on a folder's design, or with no row, is reported at once with its
 choices. A failure no longer stops the run that met it for longer than its one retry, and an answer
-starts the run again: `retry` and `ceiling` start every stopped execution of the effort with the
-arguments it was given (`relaunchHolding`), so nobody types a command for what their word
-released.
+starts the run again: `retry`, `ceiling` and a compile from the CLI that wrote nodes (a re-spec's)
+start every stopped execution of the effort with the arguments it was given (`relaunchHolding`), so
+nobody types a command for what their word released.
 
 **The mode** is the user's word on whether the run may count on them being there (L4): `overseen`, a
 question of theirs is shown at once and only what rests on it waits; `autonomous`, it is queued with
@@ -4949,8 +4949,8 @@ beside `--complete`, `--remaining` or `--ambiguities` (`bad_args`).
 `{ok, problems[{file, line, problem}], written[], retired[], parked[{node, reason}],
 spared[{node, reason}], consumers[{node, contract}], flagged[{node, decision}], skipped[{folder,
 why}], answered[]}`, printed by
-`node lib/compile.mjs --repo <r> --effort <e> [--folder <id>]`. `ok: false` means
-nothing was written. `compileEffort`'s `preview` option returns the same shape for an edited spec
+`node lib/compile.mjs --repo <r> --effort <e> [--folder <id>]` with `relaunched[]` beside it, the runs
+it started again. `ok: false` means nothing was written. `compileEffort`'s `preview` option returns the same shape for an edited spec
 read as approved, and writes nothing.
 
 ### Changed-spec results

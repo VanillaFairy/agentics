@@ -8,6 +8,7 @@
 
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { releaseRecord } from '../lib/keys.mjs'
 import { append } from '../lib/ledger.mjs'
 import { T, E, YARD, bLeaf, work, world, messages, startsOf, approvals, nodeOf, IMPL, REV, done, verdict } from './harness/execute-leaf-world.mjs'
 
@@ -16,7 +17,7 @@ delete process.env.NODE_TEST_CONTEXT
 /** What a compile that rewrote leaf `b` writes: its new revision (`change`, none for a replan alone), then its `replanned`. */
 function recompile(w, change) {
   if (change) assert.equal(append(w.rig.repo, E, 'nodes', [{ kind: 'node', node: { ...nodeOf(w.rig), ...change } }]).ok, true)
-  assert.equal(append(w.rig.repo, E, 'events', [{ kind: 'replanned', node: 'b', execution: '', reason: 'compiled', by: 'compile' }]).ok, true)
+  assert.equal(append(w.rig.repo, E, 'events', [{ kind: 'replanned', execution: '', ...releaseRecord({ node: 'b', reason: 'compiled', by: 'compile' }) }]).ok, true)
 }
 
 function approvedWorld(t) {

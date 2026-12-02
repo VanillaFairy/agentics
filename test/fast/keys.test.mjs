@@ -9,10 +9,10 @@ import { RESULTS, askedMoved, equalKeys, madeAt, releaseRecord, releasedAt, runs
 const nodes = (seq = 1) => new Map([['a', { id: 'a', seq }]])
 const stop = (kind, why, seq) => (kind === 'parked' ? { kind, node: 'a', return: why, seq } : { kind, node: 'a', reason: why, seq })
 
-test('a retry of a park voids nothing, a listed escalation its row, and any other escalation the failed step alone', () => {
+test('a retry of a park voids nothing, a listed escalation its row, and any other escalation its failed step and measurement', () => {
   assert.deepEqual(voidsOf(stop('parked', 'contract_changed', 5)), [])
   assert.deepEqual(voidsOf(stop('escalated', 'merge_conflict', 5)), ['batch', 'loop', 'approval'])
-  assert.deepEqual(voidsOf(stop('escalated', 'blocked', 5)), ['step'])
+  assert.deepEqual(voidsOf(stop('escalated', 'blocked', 5)), ['step', 'measure'])
   for (const none of [null, undefined, {}, { kind: 'noted' }]) assert.deepEqual(voidsOf(none), [], 'no stop behind a retry voids nothing')
 })
 

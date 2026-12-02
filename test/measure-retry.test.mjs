@@ -16,7 +16,7 @@ import { suiteGate } from '../lib/boundaries/merge.mjs'
 import { commitIn, root } from './harness/boundary-fixture.mjs'
 import { BRANCH, EFFORT, EXECUTION, NODE, options, order } from './harness/verify-fixture.mjs'
 import { E as LE, SLOW, world as leafWorld, open, close, observed, lf, crit } from './harness/leaf-close-world.mjs'
-import { retryOf } from '../lib/keys.mjs'
+import { releaseRecord, retryOf } from '../lib/keys.mjs'
 import { readTree } from '../lib/tree.mjs'
 import {
   world as mergeWorld, inTest, integrationOf, journalOf, kindOf, SPLIT, BREAK_BIG, addBigTest, addOne,
@@ -31,9 +31,13 @@ function fix(t, name) {
   t.after(() => { delete process.env[name] })
 }
 
-/** What `lib/boundary.mjs retry --node <node>` appends. */
+/** What `lib/boundary.mjs retry --node <node>` appends, over the node's stop: an escalation of its own when it has none standing. */
 function retry(repo, effort, node, execution = '') {
-  const r = append(repo, effort, 'events', [{ kind: 'replanned', execution, ...retryOf(readTree(repo, effort), node, 'session') }])
+  const s = readTree(repo, effort).status.get(node)
+  if (!s || !['escalated', 'parked'].includes(s.status)) append(repo, effort, 'events', [{ kind: 'escalated', node, execution, reason: 'blocked', detail: '' }])
+  const stop = readTree(repo, effort).events.findLast((e) => e.kind === 'escalated' && e.node === node)
+  const record = s ? retryOf(readTree(repo, effort), node, 'session') : releaseRecord({ node, reason: 'retry_escalated', by: 'session', stop })
+  const r = append(repo, effort, 'events', [{ kind: 'replanned', execution, ...record }])
   assert.equal(r.ok, true, JSON.stringify(r.error))
 }
 

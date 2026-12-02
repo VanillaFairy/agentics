@@ -40,7 +40,7 @@ test('a retry names the stop it answered and what that voids; any other release 
   const of = (seq) => got.find((e) => e.seq === seq)
   assert.deepEqual([of(3).stop, of(3).voids], [2, ['batch', 'measure']])
   assert.deepEqual([of(5).stop, of(5).voids], [4, []], 'a park voids nothing')
-  assert.deepEqual([of(7).stop, of(7).voids, 'item' in of(7)], [6, ['step'], false], "the run's item becomes the stop")
+  assert.deepEqual([of(7).stop, of(7).voids, 'item' in of(7)], [6, ['step', 'measure'], false], "the run's item becomes the stop")
   assert.deepEqual([of(8).stop, of(8).voids], [0, []], 'the stop was released already: nothing behind it')
   assert.equal(of(9).voids.length, 6, 'a revision voids every class')
   assert.deepEqual([of(10).voids, 'stop' in of(10)], [[], false])

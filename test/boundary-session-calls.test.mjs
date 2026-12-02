@@ -131,10 +131,10 @@ test('retry releases the stop of each live node it names and of no other, naming
   const stop = readTree(r, E).status.get('c/a').last
   assert.equal(stop.kind, 'escalated')
   assert.deepEqual(call(r, 'retry', '--node', 'c/a', '--node', 'nope'),
-    { retried: ['c/a'], runs_again: ['c/a: runs again the step that failed'], error: null, relaunched: [] })
+    { retried: ['c/a'], runs_again: ['c/a: runs again the step that failed, its measurement at that head'], error: null, relaunched: [] })
   assert.notEqual(readTree(r, E).status.get('c/a').status, 'escalated')
   assert.deepEqual(eventsOf(r, 'replanned').map((e) => [e.node, e.reason, e.by, e.stop, e.voids, e.cost_usd]),
-    [['c/a', 'retry_escalated', 'session', stop.seq, ['step'], null]])
+    [['c/a', 'retry_escalated', 'session', stop.seq, ['step', 'measure'], null]])
 })
 
 test('retry names the open execution whose root holds the node, not a later one beside it', (t) => {

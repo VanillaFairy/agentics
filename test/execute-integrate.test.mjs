@@ -30,6 +30,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
 import { ensureIntegration, ensureLeaf } from '../lib/integration.mjs'
+import { releaseRecord } from '../lib/keys.mjs'
 import { append } from '../lib/ledger.mjs'
 import { readOnlyPermissions } from '../lib/permissions.mjs'
 import { loadRole } from '../lib/roles.mjs'
@@ -398,7 +399,7 @@ async function respecced(t, { first, findings = [], edit = true, moved = false }
   if (moved) commitIn(w.wt, { 'src/c.mjs': 'export const c = () => 3\n' }, 'More work')
   const file = specPath(w.rig.repo, w.rig.effort, '.')
   if (edit) writeFileSync(file, readFileSync(file, 'utf8').replace('As the plan says.', 'As the plan says, and the names are free.'))
-  w.rig.log.append('replanned', { node: '.', reason: 'answered' })
+  w.rig.log.append('replanned', releaseRecord({ node: '.', reason: 'respecced', by: 'compile' }))
   return w
 }
 const clean = (unit) => ({ unit, ruling: 'clean', why: 'ruled' })

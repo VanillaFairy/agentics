@@ -460,6 +460,8 @@ test('a re-approved folder is parked for the planner only where a task with work
   write(repo, 'api', API.replace('`load(path)`, then `parse(text)`.', '`load(path)`, then `parse(text)`, then `validate()`.'))
   approve(repo, 'api')
   assert.deepEqual(compiled(repo).parked, [], 'a Design edit no task with work cites')
+  assert.deepEqual(readTree(repo, E).events.filter((e) => e.kind === 'replanned' && e.node === 'api').map((e) => [e.reason, e.voids]),
+    [['respecced', ['ruling']]], 'the spec its review ruled moved: that ruling is voided, nothing else')
   write(repo, 'api', API.replace('Use the existing tokenizer.', 'Use the new tokenizer.'))
   approve(repo, 'api')
   const out = compiled(repo)

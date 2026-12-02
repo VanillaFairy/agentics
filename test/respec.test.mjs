@@ -66,6 +66,8 @@ function answer(repo, nodes, words = 'Yes, as the spec now states it.') {
   return out.seqs[0]
 }
 const ROOT_D2 = ROOT.replace('Unknown keys are an error.', 'Unknown keys are an error, named in the message.')
+/** Work on `id`: what a recompile park asks for. */
+const worked = (id) => (r) => event(r, { kind: 'dispatched', node: id, role: 'implementer', round: 1 })
 const sizes = (repo) => ['nodes', 'events', 'ledger'].map((f) => readLog(repo, E, f).entries.length)
 
 test('compile keeps the text it built each folder from, by hash', () => {
@@ -77,7 +79,7 @@ test('compile keeps the text it built each folder from, by hash', () => {
 })
 
 test('a compile preview says what approving the edited spec would do, and writes nothing', () => {
-  const repo = changed()
+  const repo = changed(API_CHANGED, worked('cli'))
   const before = sizes(repo)
   const preview = compileEffort(repo, E, { folder: 'api', preview: 'api' })
   assert.equal(preview.ok, true, JSON.stringify(preview.problems))
@@ -155,7 +157,7 @@ test('work dispatched under the changed spec stands when the spec is ruled unaff
   const repo = changed(API_CHANGED, (r) => event(r, { kind: 'dispatched', node: 'api/parse', role: 'implementer', round: 1 }))
   const { brief, out } = ruled(repo, 'api')
   assert.match(readFileSync(brief.brief, 'utf8'), /^- api\/parse — active — its entry is unchanged — .*DESIGN\.md:\d+$/m)
-  assert.deepEqual(out.spared.map((p) => [p.node, p.reason]).sort(), [['api', 'spec_changed'], ['cli', 'contract_changed']])
+  assert.deepEqual(out.spared, [], 'no park was due: its entry is unchanged, and the consumer has no work')
   assert.equal(statusOf(repo, 'api/parse'), 'active')
   assert.ok(!eventsOf(repo, 'api').includes('parked'))
 })
@@ -321,7 +323,7 @@ test('rulings are taken only whole', () => {
 
 test('an approval recorded on a ruling and not yet compiled is compiled by the next settle, and by any compile', () => {
   for (const finish of [(r) => respecSettle(r, E, 'api'), (r) => compileEffort(r, E, { folder: 'api' })]) {
-    const repo = changed()
+    const repo = changed(API_CHANGED, worked('cli'))
     const brief = respecBrief(repo, E, 'api')
     const line = append(repo, E, 'ledger', {
       kind: 'ruled', folder: 'api', hash: brief.hash, from: brief.from, basis: brief.basis, standing: [], clears: [], brief: brief.brief, by: 'ruler',

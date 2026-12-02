@@ -341,8 +341,8 @@ answer, a relaunch, a new execution or a new plan basis. Every `replanned` recor
 node's stop, which ends the stop as an item, and **voids** exactly the classes of stored result its
 `voids` names, written when it is recorded (`releaseRecord` in `lib/keys.mjs`): a retry from the
 stop it answers (`stop`), by the `VOIDS` table — a park nothing, so the stopped step goes on; a
-listed escalation its row; any other the failed step of the stopped unit — and a revision of the
-node every class, since it is what the node's work was made from; an answer voids nothing. The
+listed escalation its row; any other the failed step of the stopped unit and the measurement it stopped on, since the user retries once they fixed what failed it and no key holds the environment — and a revision of the
+node every class, since it is what the node's work was made from; a folder's re-approved text its review's ruling (`respecced`), since the spec that review ruled moved; an answer voids nothing. The
 classes are `RESULTS`: a merge batch's outcome, a journalled measurement, a loop's history, a
 judge's standing ruling, the failed step, a leaf's approval. Each consumer asks `voidedAt` for its
 own class, the later of the node's revision and the latest release naming it; the stop's lifecycle
@@ -1676,7 +1676,8 @@ holding only dropped entries passes the spec check (it keeps their ids) and is r
 an `after` that names a dropped entry is refused, saying so. A parked node
 whose spec was approved or prepared after the park is released (`replanned {reason: answered}`,
 listed in `released`): its node is rewritten only when its text changed, since a rewrite is a
-revision and voids all its work. Nothing is written when anything is refused. Compile keeps the text it built each folder
+revision and voids all its work. A folder whose spec text changed while its node did not is released
+`respecced`, which voids its integration review's ruling and nothing else: the spec it ruled moved. Nothing is written when anything is refused. Compile keeps the text it built each folder
 from, by hash, under `.state/specs/`: the next change to that spec is shown against it, and the
 copies are the record of every text that was ever built.
 

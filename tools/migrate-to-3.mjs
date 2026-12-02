@@ -29,7 +29,7 @@ import { mainCheckout, withLock } from '../lib/store.mjs'
 
 const VERSION = 3
 
-/** What a retry of each escalation voids, as version 3 has it; a park voids nothing, any other escalation the failed step. */
+/** What a retry of each escalation voids, as version 3 has it; a park voids nothing, any other escalation the failed step and its measurement. */
 const VOIDS = {
   merge_conflict: ['batch', 'loop', 'approval'],
   combination_failure: ['batch', 'approval'],
@@ -53,7 +53,7 @@ const VOIDS = {
 }
 const ALL = ['batch', 'measure', 'loop', 'ruling', 'step', 'approval']
 /** What a release that is no retry voids, by its reason, as version 3 has it. */
-const BY_REASON = { compiled: ALL, revised: ALL, retired: ALL, decision_changed: ALL, spec_answered: ['step'] }
+const BY_REASON = { compiled: ALL, revised: ALL, retired: ALL, decision_changed: ALL, spec_answered: ['step'], respecced: ['ruling'] }
 /** The plan steps keyed by a folder's basis. */
 const BASIS_KEYED = ['plan', 'tree', 'since', 'changed', 'from']
 
@@ -107,7 +107,7 @@ export function eventsRewrite(text, revisions = []) {
     const closed = new Set(seen.filter((x) => x.kind === 'item_closed' && x.seq < e.seq).map((x) => x.item))
     const stop = Number.isInteger(item) ? seen.find((x) => x.seq === item) || { seq: item }
       : before.filter((x) => (x.kind === 'escalated' || x.kind === 'parked') && x.seq > released && !closed.has(x.seq)).pop() || null
-    const voids = stop && stop.kind === 'escalated' ? [...(VOIDS[stop.reason] || ['step'])] : []
+    const voids = stop && stop.kind === 'escalated' ? [...(VOIDS[stop.reason] || ['step', 'measure'])] : []
     if (stop) count.retries++
     else count.nothing++
     return JSON.stringify({ ...rest, stop: stop ? stop.seq : 0, voids })

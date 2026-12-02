@@ -1082,11 +1082,11 @@ test('spec-prepare: a replan that changed the leaf is prepared', (t) => {
   assert.deepEqual(escalations(xc, 'p/x'), [])
 })
 
-/** The sound spec prepared, work dispatched under it, its Design edited and prepared again: compile parks the folder spec_changed. */
+/** The sound spec prepared, work dispatched under it, what that task is asked edited and prepared again: compile parks the folder spec_changed. */
 function changedUnderWork(t) {
   const xc = prepared(t)
   xc.log.append('dispatched', { node: 'p/x', round: 1, role: 'implementer', thread: 'producer:p/x' })
-  put(xc.repo, 'p', folderSpec({ design: 'One function, and its test.' }))
+  put(xc.repo, 'p', folderSpec({ title: 'Add x, exported.' }))
   return xc
 }
 

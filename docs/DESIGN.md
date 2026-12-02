@@ -401,8 +401,10 @@ an answer the user gave reaches a program only as the `answered` ledger line the
 A program's process carries every live call's stream on one event loop. Git that runs once, O(1),
 stays inline, so the work between two awaits stays atomic over worktrees and refs; work whose git
 count grows with its input runs off the main thread: a check in a child the program awaits
-(`lib/measure.mjs`), and a leaf brief's evidence and a probe round's review scope, whose anchor
-checks run git per item, and the planner's compile preview, which reads every spec of its folder, on the one long-lived offload worker (`offload` in `lib/offload.mjs`), a
+(`lib/measure.mjs`), and a leaf brief's evidence, a probe round's review scope and a survey's
+evidence work — its pool read, its re-judges' rulings, each judge's recording and its context file
+(`surveyPool`, `recordRulings`, `recordSurvey`, `surveyContext`) — whose anchor checks and
+searches run git per item, and the planner's compile preview, which reads every spec of its folder, on the one long-lived offload worker (`offload` in `lib/offload.mjs`), a
 worker thread started on first use and kept warm. There is no in-process fallback: a request the
 worker cannot answer rejects, and its unit faults (`program`), never a silent stall; a git it
 killed at its ceiling rejects as `GitHung`. A probe round's carried findings are handed to

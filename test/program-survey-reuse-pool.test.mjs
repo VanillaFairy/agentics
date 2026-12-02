@@ -19,7 +19,7 @@ import { briefFits, programContext } from '../lib/programs/common.mjs'
 import { PART_BYTES } from '../lib/roles.mjs'
 import { survey } from '../lib/programs/survey.mjs'
 import { treeOf } from '../lib/search/pin.mjs'
-import { runLogPath } from '../lib/store.mjs'
+import { runLogPath, takeSync } from '../lib/store.mjs'
 import { programRig } from './harness/program-rig.mjs'
 import {
   A, FILES, EDIT, seedItem, seed, editLine, stateOf, LOADER, newClaim, rule, rulings, script, ARGS, on,
@@ -364,6 +364,20 @@ test("a stale item a caller rests on that no survey recorded is never a topic to
   assert.ok(!planBrief(rig).includes(STALE))
   assert.deepEqual(result.passed, [])
   assert.deepEqual(scoutThreads(rig), ['scout:loader'])
+})
+
+test("the survey checks anchors, records rulings and items and writes its context off the run's main thread", async (t) => {
+  const base = programRig({ files: FILES })
+  t.after(() => base.cleanup())
+  const [id] = seed(base.repo, [seedItem({ topic: 'old', claim: SUSPECT })])
+  seed(base.repo, [seedItem({ topic: 'known', claim: KNOWN })])
+  editLine(base.repo, 11, EDIT)
+  const rig = base.relaunch({ 'analyst||rejudge:1': rulings([rule(id, 'holds')]), ...script() })
+  takeSync()
+  const result = await survey(rig.ctx, ARGS())
+  const onMain = takeSync().map((s) => s.label)
+  assert.ok(result.items.length > 1 && rejudgeCalls(rig).length === 1, JSON.stringify(result.items))
+  assert.deepEqual(onMain.filter((l) => /^git (diff|grep|cat-file)$/.test(l)), [], onMain.join(', '))
 })
 
 test('an item a caller rests on that a re-judge here fails is reported as invalidated', async (t) => {

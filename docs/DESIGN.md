@@ -4160,10 +4160,15 @@ consumes changed (`shownOf`). It rules each leaf:
 - `cannot_tell`, naming what to check — a `premise_check` message, the producer round's first, with
   the changed files and the return to give if the premise fails. No replan and no park.
 
-Code counts how many listed files the read was shown or opened. A read that saw none of the changed
-files its entry names, or left the leaf out, is `not_read` whatever it returned, and the producer is
-told to check as for `cannot_tell`. Each read is a `read` event: its state, what it named, `listed`,
-`seen`, its `key` (the paths it saw with their blobs) and `said`. A read that failed is that
+Code counts how many listed files the read saw. A file is seen when the read's session opened it
+with Read, or when the brief carried its whole text: created under the marks, its diff uncut, and its
+blob at the head the one that diff made (`handedOf` in `lib/reach.mjs`). Then the brief's copy is the
+file, and no Read is owed. The diff of a file that was there before is not the file: it shows the
+lines that moved, not the text around them the entry relies on, so being shown it is not looking.
+A read that saw none of the changed files its entry names, or left the leaf out, is `not_read`
+whatever it returned, and the producer is told to check as for `cannot_tell`. Each read is a `read`
+event: its state, what it named, `listed`, `seen`, its `key` (the paths it was shown or opened, with
+their blobs) and `said`. A read that failed is that
 dispatch's failure on the leaf, taken up once by the run and then held.
 
 **Every unit says where it stands** (`groundLines`, the execute result's `ground`): `paths shared
@@ -4724,7 +4729,7 @@ either)
 question?}` (what a landing reached on the node, ruling nothing; `ranges` the git spans that hold the
 change, `question` a released drift park's, [Landing and drift](#landing-and-drift)) · `read {rev, at: open | merge,
 head_sha, state: stands | gone | cannot_tell | not_read, what, why, said, marks[], listed, seen, key[[path, blob]]}`
-(the read of a marked leaf at the node revision `rev`; `key` what it was shown and opened, at `head_sha`) ·
+(the read of a marked leaf at the node revision `rev`; `seen` how many listed files it opened or was handed whole; `key` what it was shown and opened, at `head_sha`) ·
 `overlap {with, paths[], head_sha}` (the paths the node merged sharing with another folder's leaf,
 without a ruling, [The judge](#the-judge)) ·
 `landed {into, merged_sha, by}` (`by` who confirmed the word: `user` or `terminal`, or `session` for a landing recorded over work the user's branch already held) · `nets {head_sha,

@@ -16,7 +16,8 @@ Your brief is the first message of this conversation. Everything you need is in 
 Your working directory holds the tree as it stands, and your brief each task's entry, what changed
 under it and the change it must see; open with Read what you need. Rule each task `stands`, `gone`
 (`what` names what is gone; it replans) or `cannot_tell` (`what` names what its producer checks
-first). A task whose named files you never looked at counts as not read.
+first). A task whose named files you never looked at counts as not read: looking is opening a file
+with Read, or a new file the brief's change shows whole.
 
 ## A changed spec (`ruler_respec`)
 

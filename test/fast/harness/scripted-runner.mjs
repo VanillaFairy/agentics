@@ -3,9 +3,10 @@
 // host gives, so a program test sees the records, stored returns, retries, parts and renewals
 // production does. A usage limit's `until` reaches the record as classifyCall reads the host's text:
 // up to its first '.'; the other stop classes carry none. A step's `calls` are appended to the call log
-// its call's MCP config names, standing in for the search server.
+// its call's MCP config names, standing in for the search server. A step's `reads` are paths under
+// its call's cwd, played as the session's Read tool_uses.
 import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { runAgent as realRunAgent } from '../../../lib/runner.mjs'
 import { mkdirState } from '../../../lib/store.mjs'
@@ -43,7 +44,7 @@ function appendCalls(path, records, session) {
 }
 
 /** One CLI start as the host plays a step: the stream's lines, the stderr and the exit code. */
-function play(step, session, key) {
+function play(step, session, key, cwd) {
   const line = (event) => JSON.stringify({ ...event, session_id: session })
   const result = (over) => line({ type: 'result', usage: step.usage ?? null, total_cost_usd: step.cost_total, permission_denials: step.denials || [], ...over })
   const init = line({ type: 'system', subtype: 'init' })
@@ -51,6 +52,7 @@ function play(step, session, key) {
   const usage = typeof step.context === 'number' ? { usage: { input_tokens: step.context } } : {}
   const turn = line({ type: 'assistant', message: { content: [{ type: 'text', text: 'Working on it.' }], ...usage } })
   const searched = (step.webSearches || []).map((input) => line({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'WebSearch', input }] } }))
+  const opened = (step.reads || []).map((p) => line({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Read', input: { file_path: join(cwd, p) } }] } }))
   if (step.status === 'stopped') {
     if (!STOPS[step.cause]) throw new Error(key + ': no host stop is named ' + JSON.stringify(step.cause))
     return { code: 1, lines: [init], stderr: STOPS[step.cause](step.until || '') }
@@ -62,7 +64,7 @@ function play(step, session, key) {
   }
   if (!step.output || typeof step.output !== 'object') throw new Error(key + ': a step needs an output or a status')
   const output = step.more ? { ...step.output, more: true } : step.output
-  return { code: 0, lines: [init, ...searched, turn, result({ subtype: 'success', is_error: false, structured_output: output })], stderr: '' }
+  return { code: 0, lines: [init, ...searched, ...opened, turn, result({ subtype: 'success', is_error: false, structured_output: output })], stderr: '' }
 }
 
 /**
@@ -95,7 +97,7 @@ export function scriptedRunner(script, { log, now = () => '2026-01-01T00:00:00.0
     next.set(key, i + 1)
     const session = valueAfter(args, '--resume') || valueAfter(args, '--session-id')
     starts.push({ key, round: call.round, session, resume: args.includes('--resume'), stdin, args })
-    const out = play(steps[i], session, key)
+    const out = play(steps[i], session, key, call.cwd)
     onSpawn(++pid)
     if (steps[i].calls) appendCalls(callLogOf(call, key), steps[i].calls, session)
     for (const l of out.lines) onLine(l)

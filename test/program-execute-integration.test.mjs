@@ -197,6 +197,36 @@ describe('the execute program', { concurrency: 4 }, () => {
     assert.deepEqual(res.parked, [])
   })
 
+  test('a read saw a named file only when it opened it or its brief carried it whole: one it did neither with is not read', T, async (t) => {
+    const w = world(t, {
+      spec: specText([
+        leafEntry('p', { provides: 'api (src/api/)', words: ['api', 'p'] }),
+        leafEntry('q', { words: ['api', 'q'] }),
+        leafEntry('c', { after: 'p, q', consumes: 'api', reads: ['src/api/load.mjs'] }),
+        leafEntry('d', { after: 'p, q', consumes: 'api', reads: ['src/api/q.txt'] }),
+        leafEntry('e', { after: 'p, q', consumes: 'api', reads: ['src/api/load.mjs'] }),
+      ]),
+    })
+    const { rig } = w
+    const sha = work(rig.worktreeOf('.'), { 'src/api/p.txt': 'ok\n', 'src/api/load.mjs': 'export const load = () => []\n' }, 'Add p')
+    rig.log.append('merged', { node: 'p', into: rig.branchOf('.'), merged_sha: sha, head_sha: sha })
+    w.jobs['implementer|q#1'] = { 'src/api/q.txt': 'ok\n', 'src/api/load.mjs': 'export const load = () => ({})\n' }
+    w.script(
+      { [IMPL('q')]: [done()], [IMPL('c')]: [done()], [IMPL('d')]: [done()], [IMPL('e')]: [done()] },
+      reader('c', reading('c', 'stands')),
+      reader('d', reading('d', 'stands')),
+      reader('e', { ...reading('e', 'stands'), reads: ['src/api/load.mjs'] }),
+      rootReview(1, claim('D1 holds')),
+    )
+    await w.run()
+
+    const readOf = (id) => kinds(rig, 'read', id)[0]
+    assert.deepEqual([readOf('c').state, readOf('c').seen], ['not_read', 0], 'shown the change to a file it never opened')
+    assert.deepEqual([readOf('d').state, readOf('d').seen], ['stands', 1], 'a new file its brief carried whole')
+    assert.deepEqual([readOf('e').state, readOf('e').seen], ['stands', 1], 'a file it opened')
+    assert.equal(kinds(rig, 'message', 'c').filter((m) => m.msg === 'premise_check').length, 1)
+  })
+
   test("a marked consumer whose read finds its premise gone, under a folder the user wrote, parks needs_respec with what is gone", T, async (t) => {
     const w = driftWorld(t)
     const { rig } = w

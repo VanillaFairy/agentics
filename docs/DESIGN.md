@@ -1141,6 +1141,13 @@ starts the run again: `retry` and `ceiling` start every stopped execution of the
 arguments it was given (`relaunchHolding`), so nobody types a command for what their word
 released.
 
+**The mode** is the user's word on whether the run may count on them being there (L4): `overseen`, a
+question of theirs is shown at once and only what rests on it waits; `autonomous`, it is queued with
+what it holds and no dialog opens. It is asked at intake and recorded by `effort.mjs open --mode`, and
+changed at any moment by `effort.mjs mode`, each a `mode {mode, text, by}` record written only when
+it changes what is on record (`setMode`); an effort with none reads `overseen (not recorded)`
+(`modeOf`). The list prints it first. Who settles a decision is the same in both.
+
 **The ceiling** is the one number that may hold work on cost, and it is the user's: a sentence of
 theirs, never a number of the plugin's (L2). The session records it with `boundary.mjs ceiling`
 ([Session calls](#session-calls)) as a `ceiling` record, the user's words in `text`: the effort at
@@ -4514,7 +4521,8 @@ it belongs to, its state and the head it was sent at, which the loop guard compa
 `item {of, text, choices[], opened_by}` (something put in front of the user that is no stop of a
 node's: `of` is `hold`, `veto`, `look` or `permission`) · `item_closed {item, by, why}` (`item` the
 seq of the record it releases, an `item` or a stop; it moves no clearing) · `ceiling {scope, unit,
-amount, folder, text, by}` (node `''`, the user's sentence on spend; [Items](#items)). A boundary appends an event only while it is not
+amount, folder, text, by}` (node `''`, the user's sentence on spend; [Items](#items)) · `mode {mode, text, by}`
+(node `''`, whether the run may count on the user being there; [Items](#items)). A boundary appends an event only while it is not
 already the node's word (`freshRecords` in `lib/boundaries/records.mjs`, [Boundaries](#boundaries)); a
 `judged` lands once per node, trigger and `said`, and is read only while it is newer than where its
 node was cleared, so the ruling a retried node is given again at the same head is recorded and read.

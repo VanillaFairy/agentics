@@ -111,8 +111,13 @@ most 120 characters), and open it with a title and description as the effort-sto
 `--about-file <file>` in place of `--about` when the description is past one line of 300 characters:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/lib/effort.mjs" open . <name> --title "<title>" --about "<description>" --roots .
+node "${CLAUDE_PLUGIN_ROOT}/lib/effort.mjs" open . <name> --title "<title>" --about "<description>" --roots . --mode <mode>
 ```
+
+The effort's name rides along as a detail of the understanding check, with one more thing asked
+once: may the run count on the user being there (`--mode overseen`, the default) or not
+(`--mode autonomous`)? It is their word, changed at any moment with
+`node "${CLAUDE_PLUGIN_ROOT}/lib/effort.mjs" mode . <e> --mode <mode> --text "<their words>"`.
 
 A sub-effort's folder sits under its parent's and carries the name its parent's plan entry gives
 it: `.agentics/<effort>/<path>/DESIGN.md`. When its turn comes, create it; it starts as a skeleton

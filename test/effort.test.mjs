@@ -20,8 +20,9 @@ import { fileURLToPath } from 'node:url'
 import { approvalState, recordApproval } from '../lib/approval.mjs'
 import {
   createSubEffortFolder, listEfforts, openEffort, readEffort, renameSubEffort,
-  safeSlug, slugFor, stampNow, TITLE_MAX,
+  safeSlug, setMode, slugFor, stampNow, TITLE_MAX,
 } from '../lib/effort.mjs'
+import { modeOf } from '../lib/items.mjs'
 import { append, readLog } from '../lib/ledger.mjs'
 import { SECTIONS, checkFolder, hashSpec, parseSpec } from '../lib/spec.mjs'
 import { effortStateDir } from '../lib/store.mjs'
@@ -48,6 +49,17 @@ test('a proposed name is the first four words, kebab, undated, and passes the se
     assert.equal(safeSlug(name), name, text)
     assert.ok(name.split('-').length <= 4, name)
   }
+})
+
+test('the mode is recorded at intake and when the user changes it, once per change, and refused when it is no mode', () => {
+  const repo = fresh()
+  const opened = run('open', repo, 'm1', '--title', 'T', '--about', 'x', '--mode', 'autonomous')
+  assert.equal(opened.mode, 'autonomous')
+  assert.deepEqual(modeOf(readLog(repo, 'm1', 'events').entries), { mode: 'autonomous', recorded: true })
+  assert.equal(setMode(repo, 'm1', 'autonomous').changed, false, 'the same word again writes nothing')
+  assert.equal(setMode(repo, 'm1', 'overseen').changed, true)
+  assert.equal(readLog(repo, 'm1', 'events').entries.filter((e) => e.kind === 'mode').length, 2)
+  assert.equal(setMode(repo, 'm1', 'away').ok, false)
 })
 
 test('a slug that could climb out of the store, or blur a branch prefix, is refused', () => {

@@ -205,8 +205,11 @@ The program decides what stands, never the session.
 
 Make sure `.claude/worktrees/` is gitignored; add the line yourself. `.agentics/` ignores itself.
 
-Open the effort as that block says, title and description included, with `--roots .`; pass
-`--about-file <file>` when the description is longer than one line of 300 characters.
+Open the effort as that block says, title and description included, with `--roots .` and
+`--mode <mode>`; pass `--about-file <file>` when the description is longer than one line of 300
+characters. Ask once, with the name: may the run count on the user being there (`--mode overseen`, the default) or not
+(`--mode autonomous`)? It is their word, changed at any moment with
+`node "${CLAUDE_PLUGIN_ROOT}/lib/effort.mjs" mode . <e> --mode <mode> --text "<their words>"`.
 
 Write its root spec, `.agentics/<name>/DESIGN.md`. There is no Grill and no challenge here: a
 settled request is its own design, and the user approves the spec before anything is built.

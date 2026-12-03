@@ -53,7 +53,7 @@ test('a ruler holds the changed spec without its Evidence and each other spec\'s
     effort: 'e', folder: '.', file: 'f', from: 'a', hash: 'b', diff: 'd', own: '.agentics/e/DESIGN.md',
     specs: [{ path: '.agentics/e/c/DESIGN.md', full: child.path, whole: SPEC, text: specSections(SPEC, ['Intent', 'Decisions', 'Plan']) }],
   })
-  const specs = text.split('## The specs')[1]
+  const specs = text.slice(text.indexOf('## The specs'))
   for (const present of ['PLAN_BODY', child.path, '`design_read`']) assert.ok(specs.includes(present), present)
   for (const absent of ['DESIGN_BODY', 'EVIDENCE_BODY']) assert.ok(!specs.includes(absent), absent)
 })

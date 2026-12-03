@@ -115,8 +115,8 @@ test('a change that cannot be ruled is refused with its next step and dispatches
   assert.equal(ledger(rig.repo, 'ruled').length, 0)
 })
 
-test('a ruler whose brief is past what it can read is never sent it: the change is refused for the user to shrink the spec it names', async (t) => {
-  const pad = (text, mark) => text.replace('## Intent\n', '## Intent\n\n' + Array.from({ length: 900 }, (_, i) => mark + ' ' + i + ' ' + 'z'.repeat(100)).join('\n') + '\n')
+test("a ruler is briefed and started though the specs its change names together pass what it can read, each other spec cut to its share", async (t) => {
+  const pad = (text, mark) => text.replace('## Intent\n', '## Intent\n\n' + Array.from({ length: 900 }, (_, i) => mark + ' ' + i + ' ' + 'z'.repeat(100)).join('\n\n') + '\n')
   const rig = programRig({ files: { 'CLAUDE.md': GUIDE + '\n' + 'g'.repeat(30000) + '\n' } })
   t.after(() => rig.cleanup())
   writeSpec(rig.repo, '.', pad(ROOT, 'ROOT_PAD'))
@@ -126,15 +126,16 @@ test('a ruler whose brief is past what it can read is never sent it: the change 
   writeSpec(rig.repo, 'api', pad(EDITS.wording.text, 'API_PAD'))
   const brief = respecBrief(rig.repo, E, 'api')
   assert.equal(brief.status, 'brief')
-  assert.ok(Buffer.byteLength(brief.text) + 30000 > BRIEF_BYTES, 'the fixture: with its guidance the whole brief is past the bound')
+  assert.ok(Buffer.byteLength(brief.text) + 30000 > BRIEF_BYTES, 'the fixture: with its guidance the specs whole are past the bound')
 
   const run = rig.relaunch(rulerScript(rulingsOf(brief)))
   const out = await rule(run.ctx, args('api'))
-  assert.equal(run.calls.length, 0, 'no ruler is started')
-  assert.deepEqual([out.status, out.next], ['refused', 'shrink_brief'], 'ruling it again would build the same brief')
-  const spec = brief.parts.specs.find((s) => s.text.includes('ROOT_PAD')).path
-  assert.ok(out.why.includes('"' + spec + '"') && out.why.includes('the work is too big') && out.why.endsWith('then it is ruled again'), out.why)
-  assert.equal(ledger(run.repo, 'ruled').length, 0)
+  assert.equal(run.calls.length, 1, 'the ruler is started')
+  assert.notEqual(out.next, 'shrink_brief')
+  const text = run.calls[0].brief
+  assert.ok(text.includes('API_PAD 899 '), 'the changed spec is whole')
+  assert.ok(text.includes('ROOT_PAD 0 ') && !text.includes('ROOT_PAD 899 '), 'the root spec leads its share and is cut')
+  assert.match(text, /left out to fit this brief: its last \d+ paragraphs/)
 })
 
 test("one ruler rules the change at its role's tier", async (t) => {

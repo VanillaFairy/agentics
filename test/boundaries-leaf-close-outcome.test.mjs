@@ -84,8 +84,9 @@ describe('leaf-close before it measures', { concurrency: 4 }, () => {
   test("a route to the folder's planner records nothing and hands back the producer's request", SLOW, async (t) => {
     const w = world(t, [root(), planner(), lf('c/a', { expects: ['src/a.mjs', 'test/a.test.mjs'] })])
     const o = open(w, 'c/a')
-    const ret = { status: 'request', kind: 'premise', names: [{ what: 'member', ref: 'tokenize' }], tried: 'read src/a.mjs', text: 'which tokenizer does the source use?' }
+    const ret = { status: 'request', kind: 'premise', names: [{ what: 'member', ref: 'tokenize' }], tried: 'read the source', text: 'which tokenizer does the source use?' }
     const dispatch = stored(w, { node: 'c/a', role: 'implementer', round: 1, ret })
+    w.xc.log.append('tool_used', { dispatch, thread: 'producer:c/a', tool: 'Read', input: { file_path: o.worktree + '/test/a.test.mjs' } })
     const before = sizes(w)
     const out = await close(w, { node: 'c/a', role: 'implementer', round: 1, dispatch, base_sha: o.base_sha })
     assert.deepEqual([out.decision.next, out.decision.reason, out.route.to, out.route.folder], ['route', 'request', 'planner', 'c'])
@@ -93,6 +94,7 @@ describe('leaf-close before it measures', { concurrency: 4 }, () => {
     assert.deepEqual(out.stops, [])
     assert.deepEqual(sizes(w), before, 'nothing recorded beyond the round\'s own dispatched and returned')
     assert.equal(rec(w, 'c/a', 'implementer', 1).status, 'request')
+    assert.deepEqual(rec(w, 'c/a', 'implementer', 1).unused, { handed: 2, paths: ['src/a.mjs'] }, 'the expected file it neither opened nor named')
   })
 
   test('a request under a folder the user wrote routes to its folder, parking nothing', SLOW, async (t) => {

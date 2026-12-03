@@ -5623,6 +5623,21 @@ latest `retry_escalated` event. A retried planner folder plans afresh from the p
 next round ([Autonomous review](#autonomous-review)). Commits the session made on the leaf's branch before it retried are
 measured before any producer round ([Resume and checkpoints](#resume-and-checkpoints)).
 
+### Leaf close record
+
+- **Owner:** `leafClose` in `lib/boundaries/leaf-close.mjs`, one file per round at `closePath`.
+- **Restated in:** `routeOf` there, which rebuilds a route from it; `leafOpen` in
+  `lib/boundaries/leaf-open.mjs` and `raiseDue` in `lib/reactions.mjs` (`raise`, `failed_run`);
+  `lib/programs/execute/leaf.mjs` and `lib/resume.mjs` (readers).
+
+`{node, role, round, thread, dispatch, status, head_sha, measurement, raise, failed_run?, answering,
+gotchas_written[], gotchas_deleted[], committed, notes[], unused?{handed, paths[]}, decision{next,
+reason, failures[]}}`. `unused`, on a round a producer returned (`unusedOf`): of the paths its brief
+handed it, the entry's `expects` and `reads` (`handed`, how many), those it neither opened — a Read
+the runner recorded for the dispatch (`tool_used`; a leaf's producer dispatches with
+`recordReads`) — nor named, in its return or as a file its round's commits touched (`paths`, spelled
+as the brief lists them). It decides nothing: it is the count a cut of what a brief hands is measured by.
+
 ### Producer returns
 
 - **Owner:** the `producer` schema in `lib/schemas.mjs`; `producerOutcome` in

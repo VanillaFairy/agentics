@@ -8,7 +8,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { producerOutcome } from '../../lib/boundaries/leaf-close.mjs'
+import { producerOutcome, unusedOf } from '../../lib/boundaries/leaf-close.mjs'
 import { escalated, message, parked } from '../../lib/boundaries/records.mjs'
 import { normalizeNode } from '../../lib/tree.mjs'
 
@@ -201,6 +201,13 @@ test("declined from a green's implementer escalates", () => {
   const out = po({ leaf: GREEN, role: 'implementer', round: 2, red: 'r', answering: 'needs_tests', ret: { status: 'declined', text: TEXT } })
   assert.equal(out.next, 'stop')
   assert.deepEqual(out.records, [escalated('g', 'declined', '', 'd7')])
+})
+
+test("a call's unused paths are those its brief handed (expects, reads) that it neither opened nor named, as the brief spells them", () => {
+  const leaf = node({ expects: ['src/a.mjs', 'test/a.test.mjs'], reads: ['docs/api.md', 'src/b.mjs', 'src/c.mjs'] })
+  const out = unusedOf(leaf, { opened: ['C:\\wt\\src\\b.mjs', './docs/api.md'], ret: { status: 'done', text: 'src/c.mjs was enough' }, touched: ['src/a.mjs'], worktree: 'C:/wt' })
+  assert.deepEqual(out, { handed: 5, paths: ['test/a.test.mjs'] })
+  assert.deepEqual(unusedOf(node({ expects: [] }), { opened: [], ret: null, touched: [] }), { handed: 0, paths: [] })
 })
 
 test("an implementer's round is measured whether it moved or not: no status alone escalates a round with no commits", () => {

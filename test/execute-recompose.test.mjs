@@ -7,7 +7,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 
 import { closeItem } from '../lib/answers.mjs'
 import { leafBrief } from '../lib/brief.mjs'
@@ -16,7 +16,7 @@ import { goalLines } from '../lib/goal.mjs'
 import { itemsOf } from '../lib/items.mjs'
 import { append, readLog } from '../lib/ledger.mjs'
 import { planFolder } from '../lib/programs/execute/folder.mjs'
-import { designCitedBy, goalOf, parseSpec } from '../lib/spec.mjs'
+import { designCitedBy, designSection, goalOf, parseSpec } from '../lib/spec.mjs'
 import { snapshotOf } from '../lib/status.mjs'
 import { ROOT_ID, specPath } from '../lib/store.mjs'
 import { readTree } from '../lib/tree.mjs'
@@ -42,10 +42,15 @@ const SPLIT = [
   { op: 'add', name: 'a-wire', title: 'Wire a', decisions: ['D1'], acceptance: [{ text: 'a is exported', check: 'node --test test/wire.test.mjs' }], expects: ['src/index.mjs'], after: ['a-core'], rigor: 'tdd' },
 ]
 
+const DRAFT = 'One function in src/a.mjs, and one in src/wire.mjs that exports it.'
+
 function world(t, { forms = true, entries = SPLIT, status = 'recomposed', kind = 'decompose' } = {}) {
   const rig = executionRig(t, { spec: rootSpec({ forms }) })
   const seq = readTree(rig.repo, E).nodes.get('a').seq
-  rig.script({ ['planner|.|recompose:.:a:' + kind + ':' + seq]: [{ output: { status, entries, proof: 'node --test test/a.test.mjs', text: 'a is two concerns' } }] })
+  rig.script({
+    ['planner|.|recompose:.:a:' + kind + ':' + seq]: [{ output: { status, entries, proof: 'node --test test/a.test.mjs', text: 'a is two concerns' } }],
+    ['planner|.|draft:.:a:' + kind + ':' + seq]: [{ output: { status: 'drafted', section_text: DRAFT, text: 'the Design names the wiring' } }],
+  })
   const request = { node: 'a', status: kind, text: 'a is two concerns: split it', paths: [] }
   return { rig, run: () => planFolder(rig.ctx, rig.xc, { folder: ROOT_ID, request }) }
 }
@@ -129,17 +134,61 @@ test('a rewrite that narrows a criterion, or one the checks refuse, writes nothi
   assert.deepEqual(readLog(orphan.rig.repo, E, 'events').entries.filter((e) => e.kind === 'recomposed'), [])
 })
 
-test('a request back at an equal key after its rewrite climbs: its section reopened, priced, then the criterion reported not met', async (t) => {
+/** A line ended once: its section park listed, priced, and its planner's draft of the section. */
+async function drafted(t) {
   const w = world(t, { kind: 'verify_finding', entries: [{ ...SPLIT[2], after: [] }] })
   assert.equal((await w.run()).outcome, 'prepared')
   assert.equal((await w.run()).outcome, 'stopped')
-  const [park] = ofKind(w.rig, 'parked')
+  return { ...w, park: ofKind(w.rig, 'parked')[0], draft: ofKind(w.rig, 'drafted')[0] }
+}
+
+test('a request back at an equal key after its rewrite climbs: its section reopened, priced, drafted, then the criterion reported not met', async (t) => {
+  const w = await drafted(t)
+  const { park, draft } = w
   assert.deepEqual([park.node, park.return, park.section, park.end], ['a', 'needs_respec', 'Design', 'asked_equal'])
-  assert.match(park.question, /^Reopen "Design" of \.: .*Price: a round on new text, and the 2 tasks it rests on run again \(a, a-wire\), \$0\.00 so far\. Should be green after: node --test test\/a\.test\.mjs$/)
-  assert.equal(w.rig.calls.length, 1, 'no planner is asked on a line that ended')
+  assert.match(park.question, /^Reopen "Design" of \.: .*Price: a draft by the planner, about \$0\.\d\d, then a round on new text, and the 2 tasks it rests on run again \(a, a-wire\), \$0\.\d\d so far\. Should be green after: node --test test\/a\.test\.mjs$/)
+  assert.deepEqual(w.rig.calls.map((c) => c.thread.key.split(':')[0]), ['recompose', 'draft'], 'one draft, bought after the park listed its price')
+  assert.ok(draft.seq > park.seq)
+  assert.deepEqual([draft.node, draft.park, draft.section, draft.before, draft.after], [ROOT_ID, park.seq, 'Design', 'One function in src/a.mjs.', DRAFT])
+  const items = itemsOf(tree(w.rig), [], [])
+  assert.deepEqual(items.filter((i) => i.node === 'a' || i.reason === 'section').map((i) => [i.id, i.of, i.reason, i.choices]),
+    [[draft.seq, 'question', 'section', ['approve the draft', 'reject the draft']]], 'the draft stands in for its park')
+  assert.ok(items.find((i) => i.reason === 'section').text.endsWith('Before:\nOne function in src/a.mjs.\n\nAfter:\n' + DRAFT +
+    '\n\nApprove writes the draft into the spec of . as your word; reject leaves the task parked on this question.'))
   assert.equal((await w.run()).outcome, 'stopped')
   const [failed] = ofKind(w.rig, 'escalated')
   assert.deepEqual([failed.node, failed.reason], ['a', 'unmet'])
   const item = itemsOf(tree(w.rig), [], []).find((i) => i.reason === 'unmet')
   assert.match(item.text, /^Not met: a returns 1\. Evidence: a is two concerns: split it\.\nTried:\n- the run's rewrite of the tasks of \., the check of verify task a, \$0\.\d\d\n- reopening "Design" of \., the rewrite left the task as it was asked, \$0\.00\nStands: nothing landed and verified$/)
+})
+
+test("approving a drafted section writes it into the user's spec as their word, and nothing else; rejecting writes nothing and leaves the park", async (t) => {
+  const yes = await drafted(t)
+  const path = specPath(yes.rig.repo, E, ROOT_ID)
+  const was = readFileSync(path, 'utf8')
+  const answer = answered(yes.rig, 'approve the draft')
+  const closed = closeItem(yes.rig.repo, E, { item: yes.draft.seq, answered: answer })
+  assert.equal(closed.ok, true, JSON.stringify(closed))
+  const now = readFileSync(path, 'utf8')
+  assert.equal(designSection(now, 'Design'), DRAFT)
+  assert.equal(now.replace(DRAFT, 'One function in src/a.mjs.'), was, 'only the reopened section moved')
+  assert.deepEqual(ofKind(yes.rig, 'item_closed').map((c) => [c.item, c.why, c.record]), [[yes.draft.seq, 'approve the draft', answer]])
+  assert.deepEqual(itemsOf(tree(yes.rig), [], []).filter((i) => i.node === 'a').map((i) => [i.id, i.reason]), [[yes.park.seq, 'needs_respec']])
+
+  const no = await drafted(t)
+  const before = readFileSync(specPath(no.rig.repo, E, ROOT_ID), 'utf8')
+  assert.equal(closeItem(no.rig.repo, E, { item: no.draft.seq, answered: answered(no.rig, 'reject the draft') }).ok, true)
+  assert.equal(readFileSync(specPath(no.rig.repo, E, ROOT_ID), 'utf8'), before)
+  assert.deepEqual(itemsOf(tree(no.rig), [], []).filter((i) => i.node === 'a').map((i) => [i.id, i.reason, i.choices]),
+    [[no.park.seq, 'needs_respec', ['answer it: the answer is a re-spec of what it names']]])
+})
+
+test('a draft is not written over a spec that changed since the planner read it', async (t) => {
+  const w = await drafted(t)
+  const path = specPath(w.rig.repo, E, ROOT_ID)
+  const moved = readFileSync(path, 'utf8').replace('Write a', 'Write a, now')
+  writeFileSync(path, moved)
+  const out = closeItem(w.rig.repo, E, { item: w.draft.seq, answered: answered(w.rig, 'approve the draft') })
+  assert.deepEqual([out.ok, out.error.kind], [false, 'spec_moved'])
+  assert.equal(readFileSync(path, 'utf8'), moved)
 })

@@ -26,7 +26,7 @@ const CODE_OWNED = new Set([
   'Nodes to rule', 'Not ruled', 'Rulings', 'Criteria that are not yours', 'Find', 'Material', 'Hits recorded',
   'Calls run', 'Where the last round did not look', 'Evidence', 'Gotchas', "The folder's nodes", 'The tasks you rule',
   'Changed since it was planned', 'The change shown', 'Paths shared, merged without a ruling', 'The tasks of its plan', 'Tasks the run rewrote',
-  'What a finding names',
+  'What a finding names', 'Should be green after',
 ])
 
 /** The `## ` headings a builder's source writes: quoted literals, and the leaf brief's section names. */

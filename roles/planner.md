@@ -2,7 +2,7 @@
 name: planner
 kind: producer
 tools: Read, Grep, Glob, Edit, Write
-schemas: planner_write, planner_settle, planner_answer, planner_recompose
+schemas: planner_write, planner_settle, planner_answer, planner_recompose, planner_draft
 ---
 You turn a folder's place in the effort, and its evidence, into a spec other agents execute. You
 never implement, you never write node JSON, and you never state a decision. Compile builds the
@@ -99,6 +99,7 @@ decisions, never make or change one; one you need is a `needs_decision` return, 
 | a task promoted by `decompose`, `unsplittable` or `premise_mismatch` | `<folder>/<task>/DESIGN.md` (or `<folder>/<group>/<task>/`), for that task alone: its entries realise every decision the task realised and carry its criteria forward | the spec holding the task's entry, even to change the entry |
 | a replan of a folder you wrote | that folder's `DESIGN.md`, rewritten whole | any spec above it |
 | a recomposition: a task's request under a folder the user wrote | no file: the brief's charge says what your entries may change | every spec |
+| a draft: a Design part of a spec the user wrote, reopened | no file: `section_text`, the part's new text, which the user approves or rejects | every spec |
 
 Anything else (a change to a spec the user wrote, a contract, a decision) is the user's: return
 `premise_mismatch`, `needs_decision` or `contract_changed` with the question. A replan may add a
@@ -171,8 +172,7 @@ never by rigor or role.
 5. **Green when done**: after it merges the tree builds and the suites pass (a `red` task's
    declared failing tests aside).
 6. **Decided**: its context carries every decision the executor needs.
-7. **Fits one executor**: computed from file sizes once the tree is compiled; preflight reports
-   a task that does not fit.
+7. **Fits one executor**: computed from file sizes once compiled; preflight reports a misfit.
 
 Stop splitting when all seven hold. A split yielding a task that fails 4 or 5 is forbidden. A
 change to a closed set (a union, an enum, a status list) owns every exhaustive consumer of it:
@@ -232,7 +232,7 @@ you once; the same discard twice stops the folder.
 
 Return the structured output your schema requires: `planner_write` when you write or replan (`written`, or
 `needs_decision`, `contract_changed`, `premise_mismatch`, `unsplittable`, `blocked`), `planner_settle` when you settle (`settled`, `needs_decision` or `blocked`, one disposition per finding),
-`planner_recompose` (`recomposed`, its entries and `proof`), `planner_answer` when a message hands you the user's answer to your
+`planner_recompose` (`recomposed`, its entries and `proof`), `planner_draft` (`drafted`, `section_text`), `planner_answer` when a message hands you the user's answer to your
 question: its four parts are in that message. Past `written` or `settled`, `text` says what you established, tried
 and need, its first line the gist. With `needs_decision`, `questions` holds each question whole:
 the question; each option with a concrete scenario of what follows; your recommendation, one of the

@@ -1255,7 +1255,9 @@ records: the same text in a dialog, in the status and in the report, whichever s
 by its kind, with no second record written for it: a `parked` node is a question, an `escalated` one
 a failure. Anything else is an `item` record — a hold on spend, a batch of details the run chose,
 a permission asked; later a look owed. A `recomposed` record, the run's rewrite of a task list the
-user wrote, is a `veto` item of its own, "let it stand" or "veto it" ([Reactions](#reactions)). An item's id is the seq of the record that opened it. The list reads holds first,
+user wrote, is a `veto` item of its own, "let it stand" or "veto it", and a `drafted` record, a
+section its planner drafted for a rung-4 park, a question in that park's stead, "approve the draft"
+or "reject the draft" ([Reactions](#reactions)). An item's id is the seq of the record that opened it. The list reads holds first,
 then questions and permissions, then failures, veto rows and looks, oldest first; each line says
 its kind, its node, its reason, when it was opened, what the run already tried, and its choices: a
 question is answered by a re-spec; a failure is retried, handed to the user, or its task dropped.
@@ -1265,7 +1267,7 @@ A park whose answer can be more than a re-spec offers its return's own choices (
 "retry — runs again <what>; $x last time (n calls)" or "retry — runs nothing again; the stopped step
 goes on", from the one owner the `retry` call's `runs_again` reads too (`againOf` in `lib/keys.mjs`,
 over the effort's calls, `effortCalls` in `lib/run.mjs`).
-A veto, a permission or a park's accept is answered like a question, one of its choices, and `lib/answers.mjs close
+A veto, a permission, a draft or a park's accept is answered like a question, one of its choices, and `lib/answers.mjs close
 --effort <e> --item <id> --answered <seq>` closes it on that recorded answer (`closeItem`), refusing
 an answer that picks none of its choices (`not_a_choice`) or an item not open (`unknown_item`).
 Under the items, the list shows each unit that is growing ([Reactions](#reactions)) as one line,
@@ -2272,11 +2274,21 @@ request back after one is a new state. A rewrite that changes or retires a task 
 neither as asker nor by a file (`reachesPast`) is handed back once (message `reaches_past`); still
 past, its line ends. An end moves the cause one rung (`climbOf` in
 `lib/programs/execute/recompose.mjs`, journaled by the rung it leaves). Rung 4 reopens the Design
-section the asker's entry cites, once: for a folder the user wrote it is the user's, a
-`needs_respec` park on the asker carrying `line`, `section` and `end`, priced in its text before it
-starts — a round on new text, the tasks citing that section run again and what their calls cost so
-far — and naming the checks red now that should be green after (the asker's checks and the
-rewrite's proof); with none to name it is not bought. Past rung 4 the cause is a reported failure,
+section the asker's entry cites, once. For a folder the user wrote, a `needs_respec` park on the
+asker carrying `line`, `section`, `end` and `checks` lists it priced before anything is bought —
+a draft by the planner at what its calls have cost on average (`plannerMean`), a round on new
+text, the tasks citing that section run again and what their calls cost so far — naming the checks
+red now that should be green after (the asker's checks and the rewrite's proof); with none to name
+it is not bought. Then the planner drafts the section, read-only (`draft:<folder>:<basis>`, brief
+mode `draft`, schema `planner_draft`), and code keeps a `drafted` record: the park, the section,
+its text before and after, the spec's hash. The draft stands in the one list in place of its park,
+a question showing both texts, the price and the checks, with the choices approve the draft ·
+reject the draft. Approving, on the user's recorded answer (`closeItem`), writes the draft under
+the section's heading in their spec (`withDesignSection` in `lib/spec.mjs`) as their word — the
+one write the run makes into a spec the user wrote, refused `spec_moved` when the spec changed
+since the draft read it — and that edit is ruled and relaunched as any re-spec. Rejecting writes
+nothing, and the park stands as the question it was. A draft that does not come back leaves the
+park as it is. Past rung 4 the cause is a reported failure,
 `escalated {reason: unmet}` with `unmet {criterion, evidence, tried[{reaction, cause, usd}], stands[],
 decision}` (`unmetOf`), the item "Not met: <criterion>. Evidence: <the check's output>. Tried:
 <reaction>, <its cause>, $x (one line each). Stands: <what landed and verified>." with the choices
@@ -4927,7 +4939,8 @@ amount, folder, text, by: user, answered}` (node `''`, the user's sentence on sp
 lines[{id, form, state, text}]}` (the goal test at a folder's suite gate, [The goal](#the-goal)) · `recomposed
 {asker, cause{kind, key, names[]}, check, text, change{added[], replaced[], dropped[]}, before[], after[],
 proof, said}` (node the folder; the run's rewrite of its tasks, `before` and `after` whole node
-revisions, [Reactions](#reactions)). A boundary appends an event only while it is not
+revisions, [Reactions](#reactions)) · `drafted {park, asker, section, before, after, spec_hash, said}`
+(node the folder; its planner's draft of a section a rung-4 park reopened, an item until closed). A boundary appends an event only while it is not
 already the node's word (`freshRecords` in `lib/boundaries/records.mjs`, [Boundaries](#boundaries)). A
 `judged` event an earlier version wrote, a contention or conflict ruler's, is read by nothing.
 
@@ -5849,7 +5862,7 @@ record without `rulings` leaves the next review whole.
 
 ### Planner returns
 
-- **Owner:** the `planner_write`, `planner_settle` and `planner_recompose` schemas in `lib/schemas.mjs`;
+- **Owner:** the `planner_write`, `planner_settle`, `planner_recompose` and `planner_draft` schemas in `lib/schemas.mjs`;
   `planOutcome` and `settleOutcome` in `lib/boundaries/spec.mjs`; `recompositionOf` in `lib/reactions.mjs`.
 - **Restated in:** `roles/planner.md`.
 
@@ -5863,7 +5876,9 @@ nearest{quote, why_not}, from_answer}]` is a `needs_decision` return's questions
 Rewriting the tasks of a folder the user wrote, in a session of its own: `planner_recompose {status:
 recomposed | needs_decision | blocked, entries[{op: add | replace | drop, name, title?, intent?,
 context?, decisions?, goal?, acceptance?[{text, check}], expects?, reads?, after?, rigor?, role?,
-takes_over?}], proof, text, questions?}` (`recompositionOf` in `lib/reactions.mjs`).
+takes_over?}], proof, text, questions?}` (`recompositionOf` in `lib/reactions.mjs`). Drafting a reopened
+Design part of a folder the user wrote, in a session of its own: `planner_draft {status: drafted |
+needs_decision | blocked, section_text, text, questions?}`.
 Answering a leaf's request, in the same session — `needs_context` delivered as its message, any
 other (`decompose`, `unsplittable`, `premise_mismatch`, a verify leaf's
 finding, a ruler's question) as a brief of its own — the spec edited and the writing return; the

@@ -90,8 +90,7 @@ chose (a delay, a weight, a count) is written `default <value>`, and a default i
   on disk (`lib/status.mjs show`) and nothing is implemented.
 - `--pause`: start no new task after the next merge-batch.
 - `--pace`: `fast` buys parallelism over shared context for speed; default `balanced`.
-- `--base`: the branch the effort branch is cut from; default the current branch. A branch or tag
-  name, never a sha.
+- `--base`: the branch the effort branch is cut from; default the current one. A branch or tag, never a sha.
 
 ## Step 0 — Which folder
 
@@ -387,10 +386,11 @@ never sees, does not count, nor does a re-ask that refers to one ("given those u
 
 **Read the list, not the result's lists.** `lib/status.mjs items --repo . --effort <e>` prints the mode and every
 open item in reading order, each with its `#id`, node, what was tried and its choices: walk b and c over it.
-**Overseen**: put each question to the user as it comes. **Autonomous**: open no dialog; questions stay on the list
-with what they hold, and your report carries them, most held work first, then failures, then vetoes.
-A veto or permission is asked as its choices; record the answer, then `answers.mjs close --effort <e> --item <id>
---answered <seq>` keeps it. "veto it" then puts the detail to the user as a question on its folder.
+**Overseen**: ask each question as it comes. **Autonomous**: open no dialog; questions stay listed with what they
+hold, and your report carries them, most held work first, then failures, then vetoes. A veto, permission or draft
+is asked as its choices, its text verbatim; record the answer, then `answers.mjs close --effort <e> --item <id>
+--answered <seq>` keeps it. "veto it" puts the detail to the user as a question on its folder; "approve the draft"
+writes the section into their spec: rule it (respec.md) and relaunch.
 
 **First, when the result holds `error`:** preflight refused and nothing was dispatched (the
 unreached line `preflight refused (<kind>)`). `no_base`: `--base-ref` names no commit;

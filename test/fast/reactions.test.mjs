@@ -164,7 +164,8 @@ test('a rewrite reaches past its request when it rewrites or retires a task the 
 test('rung 4 is priced and names the checks that should turn green, and is not bought with none to name', () => {
   const at = { folder: 'api', section: 'Storage', check: 'the fit of api/a', end: 'asked_equal', tasks: ['api/a', 'api/b'], spent: 3.5, checks: ['npm test'] }
   assert.equal(sectionText(at), 'Reopen "Storage" of api: the run\'s rewrite of its tasks did not answer the fit of api/a (' + END_WORDS.asked_equal +
-    '). Price: a round on new text, and the 2 tasks it rests on run again (api/a, api/b), $3.50 so far. Should be green after: npm test')
+    '). Price: a draft by the planner, about $0.00, then a round on new text, and the 2 tasks it rests on run again (api/a, api/b), $3.50 so far. Should be green after: npm test')
+  assert.match(sectionText({ ...at, draft: 0.8 }), /a draft by the planner, about \$0\.80, then/)
   assert.equal(sectionText({ ...at, checks: [] }), null)
 })
 

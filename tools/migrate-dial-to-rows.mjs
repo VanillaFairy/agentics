@@ -28,7 +28,7 @@ const deeper = (effort) => EFFORTS[Math.min(EFFORTS.indexOf(effort) + 1, EFFORTS
 /** The roles the dial set the model of, and the effort each one's role file named, which `low` stepped from. */
 const GATES = { analyst: 'medium', ruler: 'medium', reviewer: 'medium', auditor: 'medium', planner: 'high' }
 /** The rows whose tier was given at the call, past the dial. */
-const FIXED = ['analyst/relocate', 'analyst/rejudge']
+const FIXED = ['analyst/rejudge']
 /** The rows a leaf's producer ran on, which the dial capped (`low`) or deepened (`max`). */
 const PRODUCERS = ['implementer', 'implementer/marked', 'test-author']
 

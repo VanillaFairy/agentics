@@ -39,7 +39,6 @@ const LOW = {
   historian: { model: 'sonnet', effort: 'medium' },
   'doc-researcher': { model: 'sonnet', effort: 'medium' },
   analyst: { model: 'sonnet', effort: 'high' },
-  'analyst/relocate': { model: 'haiku', effort: 'low' },
   'analyst/rejudge': { model: 'haiku', effort: 'low' },
   ruler: { model: 'sonnet', effort: 'high' },
   reviewer: { model: 'sonnet', effort: 'high' },

@@ -22,7 +22,6 @@ const deeper = (effort) => EFFORTS[Math.min(EFFORTS.indexOf(effort) + 1, EFFORTS
 
 test('a call with no work picks its role row, and a call with work its <role>/<work> row', () => {
   assert.deepEqual(tierOf({ role: 'planner' }), row('planner'))
-  assert.deepEqual(tierOf({ role: 'analyst', work: 'relocate' }), row('analyst/relocate'))
   assert.deepEqual(tierOf({ role: 'analyst', work: 'rejudge' }), row('analyst/rejudge'))
 })
 
@@ -96,7 +95,7 @@ test('a named row stands in either direction, over the declaration and the marke
 
 test('a named row names one class only', () => {
   const low = { model: 'haiku', effort: 'low' }
-  assert.deepEqual(tierOf({ role: 'analyst', named: { 'analyst/relocate': low } }), row('analyst'))
+  assert.deepEqual(tierOf({ role: 'analyst', named: { 'analyst/rejudge': low } }), row('analyst'))
   assert.deepEqual(tierOf({ role: 'implementer', leaf: leaf({ role: 'red' }), named: { implementer: low } }), row(MARKED))
 })
 
@@ -141,8 +140,8 @@ test("a resumed call keeps its last call's tier", () => {
 // ------------------------------------------------------------------ the named rows
 
 test("the config's tiers are read as named rows", () => {
-  assert.deepEqual(namedRows({ config: { planner: 'sonnet/high', 'analyst/relocate': 'opus/low' } }),
-    { ok: true, rows: { planner: { model: 'sonnet', effort: 'high' }, 'analyst/relocate': { model: 'opus', effort: 'low' } } })
+  assert.deepEqual(namedRows({ config: { planner: 'sonnet/high', 'analyst/rejudge': 'opus/low' } }),
+    { ok: true, rows: { planner: { model: 'sonnet', effort: 'high' }, 'analyst/rejudge': { model: 'opus', effort: 'low' } } })
   assert.deepEqual(namedRows({}), { ok: true, rows: {} })
 })
 

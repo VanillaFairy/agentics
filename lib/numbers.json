@@ -6,6 +6,7 @@
   "stall_window": { "value": 12, "kind": "measured", "count": "none", "note": "the run of search tool calls showing nothing new after which the guard refuses the session" },
   "brief_share": { "value": 0.5, "kind": "measured", "count": "none", "note": "the share of the window a call's first read may take" },
   "part_share": { "value": 0.5, "kind": "measured", "count": "none", "note": "the share of a first read one part of a brief may hold" },
+  "new_text_share": { "value": 0.4, "kind": "measured", "count": "the later review rounds on record: on mostly new text the scout located files a path lookup would not; under it, about three findings in 190", "note": "the share of a spec's lines changed since its last round from which a review round buys a scout search, under which it looks up the paths the changed lines name" },
   "lines_per_analyst": { "value": 400, "kind": "measured", "count": "none", "note": "the lines attacked per probe analyst bought, the text being what fills its context" },
   "locations_per_judge": { "value": 60, "kind": "measured", "count": "none", "note": "the locations per survey judge bought" },
   "rejudge_batch": { "value": 20, "kind": "measured", "count": "none", "note": "the suspect items one survey re-judge takes" },

@@ -22,7 +22,6 @@
     "lib/programs/investigate.mjs:investigate:analyst",
     "lib/programs/probe.mjs:probe:analyst",
     "lib/programs/probe.mjs:probe:analyst#2",
-    "lib/programs/probe.mjs:probe:analyst#3",
     "lib/programs/review.mjs:review:reviewer",
     "lib/programs/rule.mjs:rule:dynamic",
     "lib/programs/rule.mjs:rule:dynamic#2",
@@ -110,6 +109,11 @@
       "what": "escalated:not_converging",
       "admitted_by": "step 5 of the order of change, rung 3 of the ladder: a fix loop the convergence ruler finds not converging after its raised round is a failure the run's means have not run out on; the leaf's folder author is asked once with what the last two rounds were sent back on, in place of the run's one retry of the stop",
       "next_catch": "lib/reactions.mjs:failureRequest"
+    },
+    {
+      "what": "lib/programs/probe.mjs:probe:analyst#3",
+      "admitted_by": "step 6 of the order of change, the design stages: the haiku relocate judge, which asked whether a narrowed review round needed a search, leaves with the search it judged. The sites renumber: the axes analyst and the prober now hold the first two. A round on an edit, under new_text_share of its lines, looks up the paths its changed lines name and buys no scout, recorded as a scout_cut skip at about three findings in 190; a round on new text searches the whole text",
+      "next_catch": "lib/search/pin.mjs:lookupOf"
     }
   ],
   "shown": {

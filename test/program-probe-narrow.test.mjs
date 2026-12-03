@@ -353,10 +353,12 @@ const KEPT_HITS = [
   { path: 'docs/REVIEW.md', line: 1, note: 'KEPT_GUIDANCE_NOTE', label: 'guidance' },
   { path: 'src/limiter.js', line: 1, note: 'KEPT_GROUND_NOTE', label: 'ground' },
 ]
-const relocated = (unlocated) => [{ output: { unlocated, notes: '' } }]
+/** An edit naming a file of the tree; and a rewrite of every line but the headings, past `new_text_share`. */
+const NAMING = editLine(DOC, 9, 'the refill clock in src/limiter.js may drift under load')
+const REWRITTEN = DOC.split('\n').map((l) => (l && !l.startsWith('#') ? l + ', rewritten' : l)).join('\n')
 
-/** DOC probed in full by the program itself, which keeps its ground, then EDITED written on disk. */
-async function keptThenEdited(t) {
+/** DOC probed in full by the program itself, which keeps its ground, then `edited` written on disk. */
+async function keptThenEdited(t, edited = EDITED) {
   const rig = rigFor(t, KEPT_FILES)
   const first = rig.relaunch({
     'scout||locate': [hitTurn(KEPT_HITS), closingRound()],
@@ -365,53 +367,45 @@ async function keptThenEdited(t) {
   }, '20260101-000001-first')
   const one = await probe(first.ctx, argsFor(rig.repo, ART))
   assert.ok(one.snapshot, 'the fixture: the first round is recorded ' + JSON.stringify(one.coverage))
-  writeFileSync(native(rig.repo, ART), EDITED)
+  writeFileSync(native(rig.repo, ART), edited)
   return { rig, since: one.snapshot, scope: reviewScope(rig.repo, native(rig.repo, ART), one.snapshot) }
 }
 
-/** The narrowed round after keptThenEdited: the relocate judge's steps, the locate's if any, one prober ruling every unit. */
-async function keptRound(t, relocate, locate = {}) {
-  const w = await keptThenEdited(t)
-  const units = unitsOf(KEYS, changedParts(sectionsOf(EDITED), w.scope.changed))
-  const run = w.rig.relaunch({ 'analyst||relocate': relocate, ...locate, 'analyst||prober:1': [{ output: proberOut(units) }] }, '20260101-000002-second')
+/** The narrowed round after keptThenEdited: the locate's steps if any, one prober ruling every unit. */
+async function keptRound(t, locate = {}, edited = EDITED) {
+  const w = await keptThenEdited(t, edited)
+  const units = unitsOf(KEYS, changedParts(sectionsOf(edited), w.scope.changed))
+  const run = w.rig.relaunch({ ...locate, 'analyst||prober:1': [{ output: proberOut(units) }] }, '20260101-000002-second')
   const result = await probe(run.ctx, argsFor(w.rig.repo, ART, { since: w.since }))
   return { ...w, run, units, result }
 }
 
-test('a narrowed round over kept ground that names nothing new searches nothing and derives no axes', async (t) => {
-  const { run, since, units, result } = await keptRound(t, relocated([]))
-  assert.deepEqual(run.calls.map((c) => c.thread.key), ['relocate', 'prober:1'])
-  assert.deepEqual(run.calls[0].tier, TIERS['analyst/relocate'])
-  assert.ok(run.calls[0].brief.includes('KEPT_GROUND_NOTE'), 'the judge reads the kept places')
-  assert.ok(run.calls[0].brief.includes('the refill clock may drift under load'), 'the judge reads the changed lines')
+test('a round on an edit over kept ground buys no scout and no axes: it looks up the paths its changed lines name', async (t) => {
+  const { run, since, units, result } = await keptRound(t, {}, NAMING)
+  assert.deepEqual(run.calls.map((c) => c.thread.key), ['prober:1'])
   assert.deepEqual(result.axes.map((a) => a.key), KEYS, 'the kept axes stand beside the standing four')
-  const brief = run.calls[1].brief
-  for (const note of ['KEPT_GUIDANCE_NOTE', 'KEPT_GROUND_NOTE']) assert.ok(brief.includes(note), 'the prober holds the kept ground: ' + note)
-  assert.equal(result.repo_ground.status, 'kept')
-  assert.equal(result.repo_ground.hits, KEPT_HITS.length)
+  const brief = run.calls[0].brief
+  for (const note of ['KEPT_GUIDANCE_NOTE', 'KEPT_GROUND_NOTE', 'named by the changed lines']) assert.ok(brief.includes(note), 'the prober holds the joined ground: ' + note)
+  assert.equal(result.repo_ground.status, 'looked_up')
+  assert.deepEqual(result.repo_ground.paths, ['src/limiter.js'])
+  assert.equal(result.repo_ground.hits, KEPT_HITS.length + 1)
+  assert.ok(result.coverage.declared.some((l) => l.startsWith('no scout on this round')), JSON.stringify(result.coverage.declared))
   assert.deepEqual(result.guidance_read, ['docs/REVIEW.md'])
   assert.ok(result.coverage.declared.some((l) => l.includes(since)), JSON.stringify(result.coverage.declared))
   assert.deepEqual(result.units, { total: units.length, ruled: units.length, open: [] })
   assert.equal(result.coverage.complete, true, JSON.stringify(result.coverage))
 })
 
-test('a changed line naming unlocated ground is searched for that ground alone', async (t) => {
+test('a round on new text over kept ground searches the whole text as a first round does, its axes kept', async (t) => {
   const located = { 'scout||locate': [hitTurn([{ path: 'src/limiter.js', line: 1, note: 'NEW_GROUND_NOTE', label: 'ground' }]), closingRound()] }
-  const { run, result } = await keptRound(t, relocated([{ term: 'UNLOCATED_TERM', lines: '9' }]), located)
-  assert.deepEqual(run.calls.map((c) => c.thread.key).filter((k) => k !== 'locate'), ['relocate', 'prober:1'], 'no axes analyst')
+  const { run, result } = await keptRound(t, located, REWRITTEN)
+  assert.deepEqual(run.calls.map((c) => c.thread.key).filter((k) => k !== 'locate'), ['prober:1'], 'no axes analyst')
   const charge = readFileSync(run.calls.find((c) => c.thread.key === 'locate').role.systemPromptFile, 'utf8')
-  assert.ok(charge.includes('UNLOCATED_TERM'), 'the search starts from the unlocated term')
-  assert.ok(!charge.includes('labelled `guidance`'), 'the search hunts no guidance')
+  assert.ok(charge.includes('labelled `guidance`'), 'the search is a first round\'s')
+  assert.ok(charge.includes('a token bucket per key, refilled each second, rewritten'), 'over the whole text')
   const brief = proberCalls(run)[0].brief
   for (const note of ['KEPT_GROUND_NOTE', 'NEW_GROUND_NOTE']) assert.ok(brief.includes(note), 'the prober holds the joined ground: ' + note)
-  assert.equal(result.repo_ground.hits, KEPT_HITS.length + 1)
-})
-
-test('a failed relocate judge searches the changed lines and says so', async (t) => {
-  const { run, result } = await keptRound(t, [FAIL], LOCATE())
-  assert.ok(run.calls.some((c) => c.thread.key === 'locate'), 'the changed lines are searched')
-  assert.ok(result.coverage.declared.some((l) => l.includes('relocate judge failed')), JSON.stringify(result.coverage.declared))
-  assert.equal(result.coverage.complete, true, JSON.stringify(result.coverage))
+  assert.equal(result.repo_ground.status, 'done')
 })
 
 test('a round whose axes analyst failed keeps no ground, so the next round derives its axes again', async (t) => {
@@ -438,16 +432,16 @@ test('a round whose axes analyst failed keeps no ground, so the next round deriv
 })
 
 test('a narrowed round keeps its ground for the round after it', async (t) => {
-  const { rig, result } = await keptRound(t, relocated([]))
+  const { rig, result } = await keptRound(t)
   const again = editLine(EDITED, 4, 'limit inbound requests per tenant')
   writeFileSync(native(rig.repo, ART), again)
   const scope = reviewScope(rig.repo, native(rig.repo, ART), result.snapshot)
   const units = unitsOf(KEYS, changedParts(sectionsOf(again), scope.changed))
-  const run = rig.relaunch({ 'analyst||relocate': relocated([]), 'analyst||prober:1': [{ output: proberOut(units) }] }, '20260101-000003-third')
+  const run = rig.relaunch({ 'analyst||prober:1': [{ output: proberOut(units) }] }, '20260101-000003-third')
   const third = await probe(run.ctx, argsFor(rig.repo, ART, { since: result.snapshot }))
-  assert.deepEqual(run.calls.map((c) => c.thread.key), ['relocate', 'prober:1'])
+  assert.deepEqual(run.calls.map((c) => c.thread.key), ['prober:1'])
   assert.deepEqual(third.axes.map((a) => a.key), KEYS)
-  assert.ok(run.calls[1].brief.includes('KEPT_GROUND_NOTE'))
+  assert.ok(run.calls[0].brief.includes('KEPT_GROUND_NOTE'))
 })
 
 // --- a narrowed round after a partial one -------------------------------------------------------
@@ -479,7 +473,7 @@ async function afterPartial(t, edited) {
   const w = await partialThenEdited(t, { edited })
   const changed = widened(edited, w.scope.changed, ['design'])
   const units = unitsOf(STANDING, changedParts(sectionsOf(edited), changed))
-  const run = w.rig.relaunch({ 'analyst||relocate': relocated([]), 'analyst||prober:1': [{ output: proberOut(units) }] }, '20260101-000002-second')
+  const run = w.rig.relaunch({ 'analyst||prober:1': [{ output: proberOut(units) }] }, '20260101-000002-second')
   const result = await probe(run.ctx, argsFor(w.rig.repo, ART, { since: w.since }))
   return { ...w, run, changed, units, result }
 }
@@ -506,7 +500,7 @@ test('a section renamed since a partial round is attacked whole, its rename the 
   const w = await partialThenEdited(t, { edited: renamed })
   const changed = widened(renamed, w.scope.changed, ['shape'])
   const units = unitsOf(STANDING, changedParts(sectionsOf(renamed), changed))
-  const run = w.rig.relaunch({ 'analyst||relocate': relocated([]), 'analyst||prober:1': [{ output: proberOut(units) }] }, '20260101-000002-second')
+  const run = w.rig.relaunch({ 'analyst||prober:1': [{ output: proberOut(units) }] }, '20260101-000002-second')
   const result = await probe(run.ctx, argsFor(w.rig.repo, ART, { since: w.since }))
   assert.equal(result.scope.full, false, 'no unit of a section the text no longer has is ruled: it is gone')
   assert.deepEqual(result.scope.changed, changed)

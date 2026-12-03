@@ -52,12 +52,13 @@ test("a call's own tier wins over its row", async (t) => {
 })
 
 test('a call runs on its role row, or its <role>/<work> row, and a named row stands over either', async (t) => {
-  const named = { 'analyst/relocate': { model: 'sonnet', effort: 'low' } }
-  const w = world(t, { named })
+  const w = world(t, {})
   await dispatch(w.ctx, { role: 'analyst', schema: 'frame', thread: 'frame', brief: 'frame it' })
   await dispatch(w.ctx, { role: 'analyst', schema: 'frame', thread: 'other', brief: 'frame it', work: 'rejudge' })
-  await dispatch(w.ctx, { role: 'analyst', schema: 'frame', thread: 'third', brief: 'frame it', work: 'relocate' })
-  assert.deepEqual(w.calls.map((c) => c.tier), [plain(TIERS.analyst), plain(TIERS['analyst/rejudge']), named['analyst/relocate']])
+  const named = { 'analyst/rejudge': { model: 'sonnet', effort: 'low' } }
+  const v = world(t, { named })
+  await dispatch(v.ctx, { role: 'analyst', schema: 'frame', thread: 'third', brief: 'frame it', work: 'rejudge' })
+  assert.deepEqual([...w.calls, ...v.calls].map((c) => c.tier), [plain(TIERS.analyst), plain(TIERS['analyst/rejudge']), named['analyst/rejudge']])
 })
 
 /** An attached start of a stand-in program in `w`'s repo: what it printed, and the rows its context held. */

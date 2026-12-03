@@ -171,7 +171,7 @@ test("a first call's tier is its row's", async (t) => {
   const cases = [
     [{ role: 'scout', schema: 'search', thread: 's' }, TIERS.scout],
     [{ role: 'analyst', schema: 'axes', thread: 'a' }, TIERS.analyst],
-    [{ role: 'analyst', schema: 'axes', thread: 'r', work: 'relocate' }, TIERS['analyst/relocate']],
+    [{ role: 'analyst', schema: 'axes', thread: 'r', work: 'rejudge' }, TIERS['analyst/rejudge']],
   ]
   for (const [c] of cases) await dispatch(rig.ctx, { ...c, brief: BRIEF })
   assert.deepEqual(rig.calls.map((c) => c.tier), cases.map(([, want]) => want))

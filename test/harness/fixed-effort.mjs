@@ -195,7 +195,6 @@ function answer(call, baseSha, first) {
         risks: [], units: [{ unit: 'words', ruling: 'anchored', ids: [], why: 'anchored' }],
       } }
     }
-    if (last === 'relocate') return { output: { unlocated: [], notes: '' } }
     if (last === 'axes') {
       return { output: { axes: [{ key: 'purity', charge: 'every function in src is pure', source: 'CLAUDE.md' }], guidance_read: ['CLAUDE.md'], notes: '', stop_reason: 'completed' } }
     }

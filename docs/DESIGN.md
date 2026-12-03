@@ -653,7 +653,7 @@ over:
 |---|---|---|
 | `execute` | the effort and the folder | `producer:<leaf>` (implementer or test-author; a cycle's test rounds on `producer:<red>`), `auditor:<leaf>` (auditor), `reviewer:<leaf>:<n>` and `integration:<folder>:<n>` (reviewer), `planner:<folder>` (planner), `ruler:read:<leaf key>:<digest of when, the revision and the marks>` (ruler, the read of a marked leaf, `readUnit`), `ruler:converge:<leaf>:<n>` (ruler, the convergence ruling after a leaf's review round `n`), `investigator` (investigator), and its nested runs' own under `survey:<folder>:write:<rev>:0/` and `probe:<folder>:<n>/` |
 | `survey` | the question's digest, the roots, the ground | `plan` (analyst), `scout:<topic>` (scout), `history` (historian), `docs` (doc-researcher), `ruler:search:<name>:<turn>` (ruler, a search's convergence ruling), `judge:<n>` and `rejudge:<n>` (analyst), a split one `<n>.<half>…` ([Survey](#survey)) |
-| `probe` | the artefact, by its absolute path | `locate` (scout), `ruler:search:locate:<turn>` (ruler), `axes` (analyst), `relocate` (analyst), `prober:<n>` (analyst) |
+| `probe` | the artefact, by its absolute path | `locate` (scout), `ruler:search:locate:<turn>` (ruler), `axes` (analyst), `prober:<n>` (analyst) |
 | `solutions` | the capability's digest | `frame` (analyst), `research:<angle>` (doc-researcher), `repo` (scout), `ruler:search:<name>:<turn>` (ruler), `assess` (analyst) |
 | `investigate` | the question's digest | the survey's, and `synthesis` (analyst) |
 | `drafts` | the question's digest | `draft:<stance>` (analyst) |
@@ -1857,6 +1857,7 @@ measured rate that replaces the admitting one.
 
 | check | cut where | admitted by |
 |---|---|---|
+| `scout_cut` | a review round on an edit, under `new_text_share` of the spec's lines changed (`specReviewed` in `lib/boundaries/spec.mjs`), its `ground` the paths looked up in its place | the later rounds on mostly new text held most of the files a path lookup would not carry; on an edit the scout fails by a factor of four, giving up about three findings in 190 |
 | `evidence_block` | a producer's first round on a task (`evidenceCut` in `lib/boundaries/leaf-open.mjs`): the brief carries no `Evidence` part, its `ground` the task's ground and expected files | 2.9% of a block's items sat on a file the call touched, and 71% of the files touched had none |
 
 ### The numbers table
@@ -2762,14 +2763,16 @@ no-agent path. A round recorded before rulings were kept judged the text whole: 
 unit stands and the round takes the no-agent path.
 
 **A recorded round keeps its ground** beside its snapshot (`<hash>.ground.json`): the repository axes
-it probed, the guidance they rest on, the places it located and their excerpts. A narrowed round
-whose `since` kept ground reuses it: it buys no axes analyst, and a locate only for what its changed
-lines name that the kept ground does not cover. That is a judgment, so an analyst on `haiku` makes
-it (thread `relocate`), handed the changed ranges and the kept places, and lists each term the
-places miss. An empty list buys no search: the round's `repo_ground.status` is `kept`. A non-empty
-list buys a `locate` over the changed ranges for `ground` alone, starting from those terms, its hits
-joined after the kept ones. A judge that failed buys that search too, from no terms, and says so in
-`declared`; any doubt routes to a search. Each recorded round whose locate finished and whose axes
+it probed, the guidance they rest on and the excerpts of the places it located. A narrowed round
+whose `since` kept ground reuses it and buys no axes analyst. What else it buys is code's, by the
+share of the spec's lines that changed since its last round against the numbers table's
+`new_text_share`. A round on an edit, under it, buys no scout: code looks up every path its changed
+lines name that the pinned tree holds as a file (`lookupOf` in `lib/search/pin.mjs`; identifiers are
+not looked up), joins those hits after the kept ones, and says so in `declared`; its
+`repo_ground.status` is `looked_up`, and the folder's `spec-reviewed` records a `scout_cut`
+[skip](#skips) on it. A round on new text, at the share or over it, is mostly a spec written anew:
+its `locate` runs over the whole text as a first round's does, its hits joined after the kept ones.
+Each recorded round whose locate finished and whose axes
 analyst did not fail keeps what it used (one that would hand on less keeps nothing), so the next
 narrowed round reads it in turn; a `since` with no kept ground narrows the units all the same and
 locates and derives its axes as a full round does. Kept ground holds each place once (`joinedGround`):
@@ -2786,7 +2789,7 @@ the folder's rounds and its ancestors, so they are bounded as the briefs are bui
 while a prober's brief is past the room, or the ground or the settled part past its budget, the
 ground's oldest places go first, a kept round's before the round's own, then the farthest settled
 spec; each place and spec shed is declared in `coverage.declared`, and a shed place leaves the kept
-ground and its `located` list, so a later round's relocate judge searches for it again. A part of the
+ground. A part of the
 user's — the artefact, a guidance file — past its budget is refused `brief_too_large` before it is
 sent: the prober fails, its `unreached` line names the part, its size and its budget, the round
 records nothing, and the result's `refused` lists it; in an execution the folder escalates
@@ -4265,7 +4268,7 @@ run picks one.
 | implementer | sonnet, high |
 | implementer/marked | opus, medium |
 | test-author, auditor, reviewer, ruler, analyst, planner | opus, medium |
-| analyst/relocate, analyst/rejudge | haiku, low |
+| analyst/rejudge | haiku, low |
 | scout | sonnet, high |
 | historian, doc-researcher, investigator | sonnet, medium |
 
@@ -4278,8 +4281,8 @@ row unless the leaf is a yardstick (`red`, `audit`, or one that `provides` a con
 it, runs at least at `implementer/marked`. On the records, an implementer leaf with no marker was
 caught wrong after merging about one time in seven, one with a marker about two in five; re-run
 from the same brief, opus at medium left about half the quiet faults sonnet at medium did.
-`analyst/relocate` ([Probe](#probe)) and `analyst/rejudge` ([The drift ladder](#the-drift-ladder))
-are the narrow questions any doubt routes to a fuller search, so being too cheap there can cost
+`analyst/rejudge` ([The drift ladder](#the-drift-ladder)) is the narrow question any doubt routes
+to a fuller search, so being too cheap there can cost
 money but never correctness.
 
 What picks a call's tier, first match wins:
@@ -5804,12 +5807,12 @@ directory; `sessions` every session the search's thread ran in; `rounds` each ro
   channel search's status and its count of hits — or null when the plan asked no such question.
 - **`probe`** — takes `artifact` (required), `roots` (default `.`), `context` (or `context_file`), `per_axis`,
   `since`, `search_budget` (as the survey's). Returns `{artifact, axes[{key, source}], analysts[[axis]], shared_ground{resolved, cited,
-  files, excerpts, unresolved}, guidance_read, repo_ground{status, hits, unresolved}, refused[{prober, part, owner, file, bytes, budget, message}], units{total, ruled,
+  files, excerpts, unresolved}, guidance_read, repo_ground{status, paths[], hits, unresolved}, refused[{prober, part, owner, file, bytes, budget, message}], units{total, ruled,
   open[]}, findings[{id, item, severity, axis, section, carried}], findings_file, ambiguities[],
   ratifiable, snapshot, scope{full, changed}, unrecorded[], review, coverage}`: `repo_ground.status`
-  is the `locate` search's status (`''` for an unchanged round, which searches nothing, and `kept` for a
-  narrowed round that searched nothing over its kept ground), `hits` its
-  count of hits, and `unresolved` the path hits whose lines no file of the tree holds; `coverage.unreached` carries what each prober declared it never attacked
+  is the `locate` search's status (`''` for an unchanged round, which searches nothing, and `looked_up` for a
+  round on an edit, which looks up the paths its changed lines name in place of a scout, `paths` those it
+  found), `hits` its count of hits, and `unresolved` the path hits whose lines no file of the tree holds; `coverage.unreached` carries what each prober declared it never attacked
   (`not_reached`); `artifact` is the
   repo-relative path, or the absolute one for an artefact outside every checkout; a standing axis's
   `source` is `''`; `findings_file` holds every finding and every unit's ruling in full;

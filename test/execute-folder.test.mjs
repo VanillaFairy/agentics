@@ -138,13 +138,11 @@ function changedRange(before, text) {
 }
 /**
  * Probe round `n` over `text`: one prober holding the standing axes. A first round's locate finds
- * nothing; a re-review `after` the text the round before reviewed reads that round's kept ground, its
- * relocate judge naming nothing new, and attacks the changed part alone.
+ * nothing; a re-review `after` the text the round before reviewed reads that round's kept ground, looks
+ * up the paths its edit names with no scout, and attacks the changed part alone.
  */
 const probing = (n, text, findings = [], { units, after } = {}) => ({
-  ...(after
-    ? { ['analyst||probe:p:' + n + '/relocate']: [{ output: { unlocated: [], notes: '' } }] }
-    : closedSearch({ name: 'probe:p:' + n + '/locate' })),
+  ...(after ? {} : closedSearch({ name: 'probe:p:' + n + '/locate' })),
   ['analyst||probe:p:' + n + '/prober:1']: [{
     output: proberOut(units || (after ? unitsOf(STANDING, changedParts(sectionsOf(text), changedRange(after, text))) : unitsFor(text)), findings),
   }],

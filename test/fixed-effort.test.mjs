@@ -27,7 +27,8 @@ test("the fixture's store is at the store's version", () => {
 
 test('the fixed effort runs to its end and its lines hold the reference', T, async (t) => {
   const { result, calls } = await runFixedEffort(t)
-  assert.equal(result.coverage.complete, true, 'the pass is complete: ' + JSON.stringify(result.coverage))
+  assert.deepEqual([result.parked.map((p) => [p.id, p.return]), result.escalations, result.faults], [[['.', 'needs_respec']], [], []],
+    "the pass stops only on the root's section its planner drafted for the user: " + JSON.stringify(result.coverage))
   const measured = linesOf(calls)
   const reference = JSON.parse(readFileSync(REFERENCE_PATH, 'utf8'))
   if (WRITE) {

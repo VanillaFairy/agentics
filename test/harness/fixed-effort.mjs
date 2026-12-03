@@ -87,6 +87,7 @@ const WRITES = {
     'test/banner-test.mjs': "import { test } from 'node:test'\nimport assert from 'node:assert/strict'\nimport { readFileSync } from 'node:fs'\n\n" +
       "test('the banner says ok', () => assert.equal(readFileSync('src/banner.txt', 'utf8'), 'ok\\n'))\n",
   },
+  'implementer|summary-guard': { 'test/summary-guard-test.mjs': SUMMARY_TEST },
 }
 
 /**
@@ -94,8 +95,20 @@ const WRITES = {
  * returns a premise its entry no longer holds (a producer's request); its planner answers it leaving
  * the banner as it was asked, so the line ends and its Design section is reopened (rung 4), whose
  * round the script answers with the banner's entry rewritten. The report's first folder review
- * returns a finding with a check, which goes to its planner as one request, answered by a task.
+ * returns a finding with a check, which goes to its planner as one request, answered by a task. The
+ * root's first review returns a finding too, which the run answers by rewriting the user's task list
+ * (a recomposition adding a guard task); its second returns the same cause after that task passed,
+ * so the line ends and the root parks on its Design part, drafted by its planner for the user: the
+ * pass's one stop.
  */
+const ROOT_FINDING = (id) => ({
+  id, severity: 'critical', claim: 'nothing guards the summary sentence', evidence: 'src/summary.mjs:3', failure_scenario: 'a reworded summary goes unseen',
+  remedy: 'code', units: ['criterion:summary#1'], check: 'node --test test/summary-guard-test.mjs',
+})
+const GUARD = {
+  op: 'add', name: 'summary-guard', title: 'Guard the summary sentence', decisions: ['D2'], goal: ['G2'], expects: ['test/summary-guard-test.mjs'], rigor: 'trivial',
+  acceptance: [{ text: 'the summary sentence is guarded', check: 'node --test test/summary-guard-test.mjs' }],
+}
 const PREMISE = {
   status: 'request', kind: 'premise', names: [{ what: 'file', ref: 'src/banner.txt' }], tried: 'read the entry', text: 'the banner should end with a newline, which its entry does not say', concerns: [],
 }
@@ -118,6 +131,8 @@ const nthOf = (seen, call) => {
 
 function play(call, repo, first, nth, seen) {
   if (call.role.name === 'planner') {
+    // A recomposition or a draft of a spec the user wrote edits no file.
+    if (!/^planner:/.test(call.thread.key)) return
     mkdirSync(dirname(specPath(repo, EFFORT, call.node)), { recursive: true })
     if (String(call.brief || '').includes('findings of the folder review')) seen.set('finding', true)
     writeFileSync(specPath(repo, EFFORT, call.node), seen.get('finding') ? FINDING_SPEC : nth >= 3 ? REOPENED_SPEC : REPORT_SPEC)
@@ -160,6 +175,8 @@ function answer(call, baseSha, first) {
     if (/locate$/.test(last)) return closingRound('nothing here bears on it')
     return hitTurn([{ path: 'src/words.mjs', line: 1, note: 'words splits a text' }])
   }
+  if (role === 'planner' && /^recompose:/.test(thread)) return { output: { status: 'recomposed', entries: [GUARD], proof: GUARD.acceptance[0].check, text: 'a task guards it' } }
+  if (role === 'planner' && /^draft:/.test(thread)) return { output: { status: 'drafted', section_text: 'The summary sentence is guarded by a test of its own.', text: '' } }
   if (role === 'planner') return { output: { status: 'written', text: '' } }
   if (role === 'implementer' || role === 'test-author') return { output: { status: 'done', text: 'did the work', concerns: [] } }
   if (role === 'auditor') {
@@ -179,6 +196,13 @@ function answer(call, baseSha, first) {
     return { output: {
       units: clean(listed(call.brief, '## The units you rule')), findings: [], claims: [], notes: '',
       fix_rulings: [{ id: 'F1', status: 'fixed', evidence: 'test/banner-test.mjs reads the banner' }],
+    } }
+  }
+  if (role === 'reviewer' && /^integration:\.:[12]$/.test(thread)) {
+    const again = thread.endsWith(':2')
+    return { output: {
+      units: clean(listed(call.brief, '## The units you rule')), findings: [ROOT_FINDING(again ? 'F3' : 'F2')], claims: [], notes: '',
+      fix_rulings: again ? [{ id: 'F2', status: 'fixed', evidence: 'test/summary-guard-test.mjs reads the summary' }] : [],
     } }
   }
   if (role === 'reviewer') {

@@ -6089,7 +6089,10 @@ which `recordCommands` writes as the investigator's.
   returns a `premise` request to its planner, whose answer leaves it as it was asked, so its Design
   section is reopened (rung 4) and the script answers that round; and the report's first folder
   review returns a finding with a check, one request to its planner, answered by a task that a
-  second review rules fixed. `test/harness/fixed-effort.mjs` runs the execute program over it with the scripted
+  second review rules fixed. The root, the user's, states a form for each success sentence, so its
+  first review's finding is answered by the run's rewrite of its tasks (a recomposition adding a
+  task), and its second, the same cause after that task passed, ends the line: the root parks on its
+  Design part, drafted by its planner for the user, the pass's one stop. `test/harness/fixed-effort.mjs` runs the execute program over it with the scripted
   runner answering each call from what its brief asks, so no model is called and every measurement
   runs. From the run's `dispatched` records, each joined to the start that wrote it, the test computes
   per role: the calls scheduled; the bytes at open — a fresh call's system prompt file and brief, a

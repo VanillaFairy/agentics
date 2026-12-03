@@ -21,19 +21,19 @@
       "bytes_shared": 0
     },
     "implementer": {
-      "calls": 5,
-      "bytes_at_open": 40605,
-      "bytes_shared": 12968
+      "calls": 6,
+      "bytes_at_open": 50026,
+      "bytes_shared": 19449
     },
     "planner": {
-      "calls": 4,
-      "bytes_at_open": 21804,
-      "bytes_shared": 0
+      "calls": 6,
+      "bytes_at_open": 66658,
+      "bytes_shared": 17966
     },
     "reviewer": {
-      "calls": 6,
-      "bytes_at_open": 79112,
-      "bytes_shared": 46357
+      "calls": 7,
+      "bytes_at_open": 96207,
+      "bytes_shared": 55797
     },
     "scout": {
       "calls": 2,

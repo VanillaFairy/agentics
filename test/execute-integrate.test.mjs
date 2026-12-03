@@ -426,8 +426,24 @@ test("the integration reviewer is a fresh read-only reviewer in the folder's wor
   const units = [...decisions.map((d) => 'decision:' + d), ...files.map((f) => 'file:' + f)]
   const lines = c.brief.split('\n')
   for (const unit of units) assert.ok(lines.includes('- ' + unit), 'a unit line for ' + unit)
-  assert.equal(c.brief.includes('criterion:'), false, "no criterion is a unit: a check is measured, a HUMAN one is the user's")
+  const ruled = c.brief.split('## What a finding names')[0]
+  assert.equal(ruled.includes('criterion:'), false, "no criterion is a unit to rule: a check is measured, a HUMAN one is the user's")
+  assert.ok(c.brief.split('## What a finding names')[1].includes('- criterion:a#1'), c.brief.split('## What a finding names')[1])
   assert.equal(dispatchedOf(w.rig, 'reviewer')[0].node, '.')
+})
+
+test('a critical naming no unit is handed back once to be restated, then goes to the folder author as one request', SLOW, async (t) => {
+  const w = abWorld(t)
+  const fixed = { ...CRITICAL, remedy: 'code', units: ['criterion:a#1'], check: 'node --test test/a.test.mjs' }
+  w.rig.script({ [reviewerKey()]: [reviewed([claim('a is there')], [{ ...CRITICAL, remedy: 'code' }]), reviewed([claim('a is there')], [fixed])] })
+  const out = await review(w)
+
+  assert.equal(out.outcome, 'reviewed')
+  const calls = dispatchedOf(w.rig, 'reviewer')
+  assert.equal(calls.length, 2, 'restated once on the same thread')
+  assert.equal(kinds(w.rig, 'claims')[0].said, out.said)
+  assert.deepEqual(kinds(w.rig, 'claims')[0].routed, ['F1'])
+  assert.equal(kinds(w.rig, 'parked').some((p) => p.return === 'integration_critical'), false)
 })
 
 test("a criterion with a check is measured at the integration head and handed to the reviewer as observed, never as a unit", SLOW, async (t) => {
@@ -437,7 +453,7 @@ test("a criterion with a check is measured at the integration head and handed to
 
   assert.equal(out.outcome, 'reviewed')
   const lines = call(w.rig).brief.split('\n')
-  assert.equal(lines.some((l) => l.startsWith('- criterion:')), false)
+  assert.equal(call(w.rig).brief.split('## What a finding names')[0].includes('\n- criterion:'), false)
   assert.ok(lines.includes('- `node --test test/a.test.mjs`: passed'))
   assert.ok(lines.includes('- `node --test test/b.test.mjs`: passed'))
 })

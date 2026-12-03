@@ -123,7 +123,8 @@ Every finding is falsifiable: `claim` states the defect so it could be proven wr
 test pins, a test that does not discriminate, a test a correct implementation fails), `retire`
 when a test should go or merge into another (never blocking; a cycle's consolidation round acts
 on it), else `code`. On a green the tests are not the implementer's to touch: a `tests` finding
-goes to a test-author.
+goes to a test-author. In a folder review a finding names its `units` from the brief's list, and a
+critical with a remedy states the check that fails now (`check` or `mutation`), or why it `cannot`.
 
 ## Return
 

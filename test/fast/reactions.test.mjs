@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { END_WORDS, VETO, causeOf, causeOfTask, checkOf, growingOf, lineEnd, narrowedOf, nextRung, ownedOf, planEditProblems, raiseDue, reachesPast, recomposedText, recompositionOf, rungOf, sectionText, unmetChoices, unmetText, vetoOf } from '../../lib/reactions.mjs'
+import { END_WORDS, VETO, causeOf, causeOfTask, checkOf, findingRequest, growingOf, lineEnd, narrowedOf, nextRung, ownedOf, planEditProblems, raiseDue, reachesPast, recomposedText, recompositionOf, restateOf, rungOf, sectionText, unmetChoices, unmetText, vetoOf } from '../../lib/reactions.mjs'
 import { normalizeNode } from '../../lib/tree.mjs'
 import { num } from '../../lib/numbers.mjs'
 
@@ -183,4 +183,26 @@ test("a task a rewrite wrote names its cause, returning once an earlier reaction
   assert.deepEqual([first.asker, first.returning], ['api/a', false])
   assert.equal(causeOfTask(nodes, [r(3), r(5)], 'api/c').returning, true)
   assert.equal(causeOfTask(nodes, [r(5)], 'api/a'), null)
+})
+
+const finding = (id, more = {}) => ({ id, severity: 'critical', claim: id + ' is wrong', evidence: 'src/a.js:3', failure_scenario: 'x breaks', remedy: 'code', units: ['file:src/a.js'], check: 'npm test', ...more })
+
+test('a folder finding with no unit from the list, or a remedy and no check, is handed back once to be restated', () => {
+  const closed = ['file:src/a.js', 'decision:D1']
+  const back = restateOf([finding('F1'), finding('F2', { units: ['file:elsewhere.js'] }), finding('F3', { check: '' }), finding('F4', { check: '', cannot: 'it tests a fake' }),
+    finding('F5', { check: '', mutation: { file: 'src/a.js', find: 'a', replace: 'b', expect_failing: ['t'] } }), finding('F6', { severity: 'minor', units: [], check: '' })], closed)
+  assert.deepEqual(back, [{ id: 'F2', missing: ['units'] }, { id: 'F3', missing: ['check'] }])
+})
+
+test('a round of folder findings with a check is one request to the folder\'s author; the rest stay as they were', () => {
+  const closed = ['file:src/a.js', 'file:src/b.js', 'decision:D1']
+  const out = findingRequest('api', [finding('F1', { units: ['file:src/a.js', 'decision:D1', 'design:nope'] }), finding('F2', { units: ['file:src/b.js'], mutation: { file: 'src/b.js', find: 'x', replace: 'y', expect_failing: ['b.test.js'] }, check: '' }),
+    finding('F3', { units: [] }), finding('F4', { check: '', cannot: 'no check states it' }), finding('F5', { remedy: undefined }), finding('F6', { severity: 'major' })], closed, 'r.1')
+  assert.deepEqual([out.routed, out.refused], [['F1', 'F2'], ['F3']])
+  assert.deepEqual(out.request.paths, ['src/a.js', 'src/b.js'])
+  assert.deepEqual([out.request.node, out.request.status, out.request.at], ['api', 'finding', 'r.1'])
+  assert.ok(out.request.text.includes('F2') && out.request.text.includes('"x" → "y"'), out.request.text)
+  assert.deepEqual(out.request.mutations, [{ file: 'src/b.js', find: 'x', replace: 'y', expect_failing: ['b.test.js'] }])
+  assert.equal(findingRequest('api', [finding('F4', { check: '', cannot: 'none' })], closed, 'r.1').request, null)
+  assert.equal(checkOf({ status: 'finding', node: 'api' }), 'the folder review of api')
 })

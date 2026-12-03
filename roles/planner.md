@@ -177,7 +177,7 @@ never by rigor or role.
 Stop splitting when all seven hold. A split yielding a task that fails 4 or 5 is forbidden. A
 change to a closed set (a union, an enum, a status list) owns every exhaustive consumer of it:
 find them all and list them in `expects`. When that breaks condition 7, return `unsplittable`,
-naming the condition. Aim at commit series of dozens of lines.
+naming the condition.
 
 ## Rigor: first match, top down
 

@@ -1098,6 +1098,7 @@ sent where is the routing table (`ROUTES`):
 | `problems` | the spec check (code) | the planner session that wrote the spec | a corrected spec |
 | `chosen` | the spec check (code), on the details it sorted the run's | the planner session that asked | the spec realising each as chosen |
 | `reaches_past` | code, when a recomposition rewrites or retires a task its request names neither as asker nor by a file (`reachesPast`, [Reactions](#reactions)) | the recomposition's planner session | the whole rewrite again, `planner_recompose`; still past, the request's line ends |
+| `restate` | code, on an integration review's remedied critical that names no unit from its list or no check that fails now (`restateOf`, [Landing and drift](#landing-and-drift)) | the thread whose return it reads, the integration reviewer's | the whole review again; still naming no unit, the finding is refused |
 | `answered` | the plan of a folder the session edited over the planner's own question (code) | the planner session that asked | `planner_answer` |
 | `refusals` | the evidence recorder, settling a probe's findings, or settling a changed spec (code) | the thread whose return was refused: the judge's session for items, the planner's for dispositions, the ruler's for rulings | corrected items, dispositions or rulings |
 | `cut_off` | code, for a call started and never returned | the thread's session | the turn finished and its whole structured output returned, from the start |
@@ -2203,7 +2204,8 @@ verify task returns today.
 
 **The run rewrites a task list the user wrote** (L4.4). A request for a change of tasks — `decompose`,
 `unsplittable`, `premise_mismatch`, a verify task's finding, a read's `gone` at open, a leaf's own work
-past its budget — under a folder the user wrote routes to that folder like any other
+past its budget, a round of the folder review's findings (`finding`, its asker the folder, one request
+per round: its check reads "the folder review of <folder>", [Landing and drift](#landing-and-drift)) — under a folder the user wrote routes to that folder like any other
 (`recomposeFolder` in `lib/programs/execute/recompose.mjs`, reached through `planFolder`). Its planner
 is asked once per request, read-only, in its own session (`recompose:<folder>:<asker>:<kind>:<rev>`,
 brief mode `recompose`, schema `planner_recompose`): it edits no file and returns entries — `add`,
@@ -4125,9 +4127,18 @@ the same way, and a fallback is no longer a separate path but the empty prior.
   at the head it judged (`review: done`; a skipped review records `review: not_earned` and no
   rulings, and one that returned nothing is a plugin fault on the folder and a lost check). Routing
   (`integrationPark`) is by class, first match: any `spec_defect` parks the folder `spec_defect` on
-  its spec (a re-spec); any critical, or any `under`, `over` or `deviates` whose `failure_scenario`
-  names the input, state or consumer that goes wrong (`harmfulDrift`), parks it
-  `integration_critical` (the user routes the fix). A drift that names no failure, and a `cant_tell`,
+  its spec (a re-spec); a round's criticals with a remedy (`code`, `tests`), each naming its `units`
+  from the closed list its brief hands (the units it rules, `criterion:<leaf>#<n>` of each task under
+  the folder, `design:<heading>` of each Design part) and a check that fails now and passes once fixed
+  (`check`, a command, or `mutation`, a break its tests must catch, run by the fix task's measurement
+  in its own worktree), go to the folder's author as one request (`findingRequest` in
+  `lib/reactions.mjs`): the planner answers it (`planFolder`), or for a folder the user wrote the run
+  rewrites its tasks ([Reactions](#reactions)); before that, a finding naming no unit from the list,
+  or a remedy and no check and no `cannot`, is handed back to the reviewer once (`restateOf`, message
+  `restate`), and one still naming no unit is recorded `refused`. Any other critical, or any `under`,
+  `over` or `deviates` whose `failure_scenario` names the input, state or consumer that goes wrong
+  (`harmfulDrift`), parks it `integration_critical` (the user routes the fix: the reviewer and the
+  author differ). A drift that names no failure, and a `cant_tell`,
   park nothing: they stand in the `claims` event, never as a pass, and the land check lists every one
   under `unsettled_claims` (`unsettledClaims` in `lib/tree.mjs`) for the user to judge before they
   land; until then the folder's review row is pending on them, the todo header reads `NEEDS_INPUT`
@@ -5815,7 +5826,8 @@ threw.
   line).
 
 `{units[{unit, ruling: clean | findings, ids[], why}], findings[{id, severity: critical | major |
-minor, claim, evidence, failure_scenario, remedy?: code | tests | retire}], fix_rulings[{id, status: fixed |
+minor, claim, evidence, failure_scenario, remedy?: code | tests | retire, units?[], check?, mutation?{file,
+find, replace, expect_failing[]}, cannot?}], fix_rulings[{id, status: fixed |
 not_fixed | regressed, evidence}], claims[{claim, ruling: met | equivalent | under | over |
 deviates | spec_defect | cant_tell, evidence, failure_scenario, unit, design_read}], notes}`
 (`failure_scenario` is `''` on every claim but a drift that names its failure; `unit` is the

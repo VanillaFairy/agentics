@@ -105,6 +105,20 @@ test('a critical finding, or an under, over or deviates claim naming its failure
   assert.ok(parks.at(-1).seq > events(r, 'claims').at(-1).seq && tree.status.get('.').last.seq === parks.at(-1).seq)
 })
 
+test('a critical with a remedy, a unit from the list and a check is a request to the folder author in place of its park', (t) => {
+  const { r, xc } = setup(t, [A])
+  const fix = { ...critical, remedy: 'code', units: ['file:src/a.mjs'], check: 'npm test' }
+  const closed = ['file:src/a.mjs']
+  const out = folderReview(xc, { target: '.', head: 'h1', dispatch: review(xc, { claims: [claim('met')], findings: [fix] }), spec_path: 'S', closed })
+  assert.deepEqual([out.stops, out.request.status, out.request.paths], [[], 'finding', ['src/a.mjs']])
+  assert.deepEqual(events(r, 'claims').at(-1).routed, [fix.id])
+  const unnamed = folderReview(xc, { target: '.', head: 'h2', dispatch: review(xc, { claims: [claim('met')], findings: [{ ...fix, units: ['file:gone.mjs'] }] }), spec_path: 'S', closed })
+  assert.deepEqual([unnamed.request, unnamed.stops.map((s) => s.reason), events(r, 'claims').at(-1).refused], [null, ['integration_critical'], [fix.id]])
+  const drift = folderReview(xc, { target: '.', head: 'h3', dispatch: review(xc, { claims: [drifting('under')], findings: [fix] }), spec_path: 'S', closed })
+  assert.deepEqual([drift.request, drift.stops.map((s) => s.reason)], [null, ['integration_critical']], 'a round that parks anyway parks whole')
+  assert.ok(events(r, 'parked').at(-1).question.includes(fix.id))
+})
+
 test('a cant_tell, or a drift naming no failure, parks nothing and stands unsettled for landing, never as a pass', (t) => {
   const { r, xc } = setup(t, [A])
   const claims = [claim('met'), claim('cant_tell'), claim('under'), claim('over'), claim('deviates')]

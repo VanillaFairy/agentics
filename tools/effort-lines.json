@@ -22,12 +22,12 @@
     },
     "implementer": {
       "calls": 5,
-      "bytes_at_open": 40214,
+      "bytes_at_open": 39781,
       "bytes_shared": 12556
     },
     "planner": {
       "calls": 4,
-      "bytes_at_open": 23268,
+      "bytes_at_open": 23181,
       "bytes_shared": 0
     },
     "reviewer": {
@@ -42,7 +42,7 @@
     },
     "test-author": {
       "calls": 2,
-      "bytes_at_open": 11311,
+      "bytes_at_open": 11269,
       "bytes_shared": 0
     }
   }

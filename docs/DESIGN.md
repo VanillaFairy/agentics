@@ -92,8 +92,7 @@ scout's ([Searches](#searches)); a name that resolves to nothing, a return that 
 unit nobody ruled on reads as absent or open, never as empty or passed. What is open is one list,
 composed by code from the records ([Items](#items)).
 
-*Not in force until step 6:* a check not bought on a unit is a skip record. Until then every check
-a plan names is bought, so no unit closes on a skip.
+A check not bought on a unit is a skip record ([Skips](#skips)), joined to the finds after it.
 
 *Enforced by:* the `coverage-block` lint rule (every program result computes `complete` from its
 fields); `searchCoverage` and `coverageLine` in `lib/programs/search/consume.mjs`, which write each
@@ -136,8 +135,8 @@ something new. An external stop — a usage limit, a host error, a crash, the us
 progress, resumed from the records.
 
 Every exit from a loop other than a pass writes a skip, a hold or a failure, on a number L2 admits:
-the `loop-exits` lint holds it. *Until step 6:* a check is not cut by its line; every check is
-bought.
+the `loop-exits` lint holds it. A check is cut only by its line, and the cut is a `skip`
+([Skips](#skips)).
 
 *Enforced by:* the `no-turn-caps` lint rule (no turn or spend cap on a dispatch, over the programs,
 the execute program's units, `lib/search/`, `lib/run.mjs`, skills and roles); the `loop-exits`
@@ -989,13 +988,14 @@ the runner alone.
 
 ### Briefs and returns
 
-A leaf's producers are briefed by code (`leafBrief` in `lib/brief.mjs`) with their thread's brief,
-its evidence derived on the offload worker (`briefEvidence`), since every anchor check
+A leaf's producers are briefed by code (`leafBrief` in `lib/brief.mjs`) with their thread's brief.
+The `Evidence` part is a judge's alone, the auditor's brief and the reviewer's copy ([Skips](#skips)): a
+producer finds its own files, and the evidence is derived on the offload worker (`briefEvidence`) only for a judge, since every anchor check
 runs git; within one check, recording or re-judge each git answer (a commit's diff, its renames
 over the whole tree, a query, which paths HEAD holds unchanged) is asked once however many items and
 spans name it, and a commit's blob once for the worker's life, held by its oid (`blobAt` in `lib/offload.mjs`),
 in the sections `Task`, `Acceptance criteria`, `Decisions realised`, `Expected files and reads`,
-`Evidence`, `Gotchas`, `Measures`, `Commands`, `Worktree` and `Repository guidance`: the node, the
+`Evidence` (a judge's), `Gotchas`, `Measures`, `Commands`, `Worktree` and `Repository guidance`: the node, the
 decisions it realises, the files it expects to change (a prediction, never a limit) and those it
 reads, a test round of a green or an audit also the test files the red's branch changed
 (`cycleTests` in `lib/integration.mjs`); then, under `Spec Design` and only when its entry's `cites`
@@ -1009,8 +1009,8 @@ contract's shallowest live provider (`consumedParts`); then,
 under `Effort files` and only when there are any,
 the text of each file under the effort's store (`.agentics/<effort>/`, its `.state/` records
 excepted) that the leaf reads or its intent or context cites, read from the main checkout: the store
-is gitignored, so no worktree holds it, and the producer is confined to its worktree. Then its
-referenced evidence, the gotchas its role and expected
+is gitignored, so no worktree holds it, and the producer is confined to its worktree. Then, in a
+judge's brief only, its referenced evidence; the gotchas its role and expected
 files call for, how its rigor measures it, the established commands — to an implementer with the
 rule that each of them and each criterion's check runs as its own call exactly as written, nothing
 piped, redirected or chained to it, no other invocation of the same tool, its output read from the
@@ -1843,6 +1843,21 @@ No record of an execution reaches the ledger through a model. The code that deci
 a line appends it, in the process that ran the action: a boundary recording what it computed from
 the runner's stored returns ([Boundaries](#boundaries)), the runner recording a call, a measurement
 journalling what it saw.
+
+### Skips
+
+A check the run no longer buys on a unit is a record, never a silence (L1, P4): one `skip` event on
+the unit, naming the check, written once where the check would have run. Each check that can be cut
+is a row of `CUTS` in `lib/skips.mjs`, with what the cost block calls it and the rate that admitted
+the cut. `skipsOf` joins every skip to the finds written after it on its unit or below — a review's
+findings sent back, a producer's request for ground or a premise, a spec defect or critical folder
+finding parked — and the cost block says, per check, how many units it was cut on and how many finds
+came after: "Checks no longer bought: <what> on n units, m later finds on them." That count is the
+measured rate that replaces the admitting one.
+
+| check | cut where | admitted by |
+|---|---|---|
+| `evidence_block` | a producer's first round on a task (`evidenceCut` in `lib/boundaries/leaf-open.mjs`): the brief carries no `Evidence` part, its `ground` the task's ground and expected files | 2.9% of a block's items sat on a file the call touched, and 71% of the files touched had none |
 
 ### The numbers table
 
@@ -4902,7 +4917,8 @@ Two conventions hold throughout:
   `lib/tree.mjs`; `EVENT_KINDS` in `lib/ledger.mjs`; `lib/adopt.mjs` (writes the adopted `merged`,
   `outside` and `noted` events); `markRecord` in `lib/reach.mjs` (`marked`); `readUnit` in
   `lib/programs/execute/read.mjs` (`read`), and `acceptedRead` in `lib/reach.mjs`, which `closeItem`
-  in `lib/answers.mjs` writes (a `read` on the user's word); `overlapRecords` in `lib/contention.mjs` (`overlap`).
+  in `lib/answers.mjs` writes (a `read` on the user's word); `overlapRecords` in `lib/contention.mjs` (`overlap`);
+  `skip` in `lib/skips.mjs` (`skip`).
 - **Restated in:** `roles/planner.md`; `skills/develop` and `skills/design` (the root and design
   node JSON); `lib/schedule.mjs` (it reads `author`); `todoFor` in `lib/status.mjs`; the
   entry-to-node mapping in `lib/compile.mjs`; `lib/next.mjs` and `lib/render.mjs` (readers).
@@ -4965,7 +4981,8 @@ revisions, [Reactions](#reactions)) · `drafted {park, asker, section, before, a
 reopening a Design part of its own spec, listed priced before its round, [Reactions](#reactions)) ·
 `held_to {tasks[{id, seq}], mutations[]}` (node a folder its planner wrote; the tasks its answer to a
 folder finding added or asked differently, each at the revision compile wrote, held to the finding's
-mutation checks, `mutationsOf`). A boundary appends an event only while it is not
+mutation checks, `mutationsOf`) · `skip {check, ground[]}` (a check the run no longer buys on the node,
+`check` a key of `CUTS` in `lib/skips.mjs`, [Skips](#skips)). A boundary appends an event only while it is not
 already the node's word (`freshRecords` in `lib/boundaries/records.mjs`, [Boundaries](#boundaries)). A
 `judged` event an earlier version wrote, a contention or conflict ruler's, is read by nothing.
 

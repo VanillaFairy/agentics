@@ -52,7 +52,8 @@ function effort(t, files = {}) {
   return repo
 }
 
-const brief = (repo, node = 'parse', opts = {}) => leafBrief(repo, E, node, { worktree: join(repo, 'wt'), ...opts })
+/** The brief as its reviewer is handed it, the Evidence part included; a producer's has none. */
+const brief = (repo, node = 'parse', opts = {}) => leafBrief(repo, E, node, { worktree: join(repo, 'wt'), evidence: true, ...opts })
 
 /** Each heading's section, as the text holds it: from its `## ` line to the next heading's. */
 function sectionsOf(text) {
@@ -71,6 +72,12 @@ test('the sections come in order, each under its heading', (t) => {
   assert.equal(at[0], 0, 'the brief opens on its first section')
   assert.ok(at.every((i, k) => i >= 0 && (k === 0 || i > at[k - 1])), JSON.stringify(at))
   assert.deepEqual(text.match(/^## .*$/gm).map((l) => l.slice(3)), HEADINGS)
+})
+
+test("a producer's brief holds no Evidence part", (t) => {
+  const { text, parts } = brief(effort(t), 'parse', { evidence: undefined })
+  assert.ok(!text.includes('## Evidence\n'), text)
+  assert.deepEqual(Object.keys(parts), HEADINGS.filter((h) => h !== 'Evidence'))
 })
 
 test('parts holds one digest per heading, each the fnv1a of its section', (t) => {

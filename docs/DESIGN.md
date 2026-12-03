@@ -4281,7 +4281,8 @@ What picks a call's tier, first match wins:
    `tiers_named {rows, ground}` state record names rows too, for that execution alone; the config
    wins where both name one.
 4. **Declared** — a node's author sets `dispatch` per stage. A producer's raises its row and never
-   lowers it, so a planner's guess cannot undo the marker rule; a reviewer's is taken as given.
+   lowers it, so a declaration cannot undo the marker rule; a reviewer's is taken as given. The
+   planner is not asked to declare one: code tiers each producer from the entry's fields.
 5. **Row** — the call's class's row.
 
 The call's `dispatched` line records what picked it as `tier_by` (`row:<name>`, `named`, `raised`,

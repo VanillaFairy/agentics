@@ -128,3 +128,18 @@ test('a rewrite that narrows a criterion, or one the checks refuse, writes nothi
   assert.match(ofKind(orphan.rig, 'parked')[0].question, /a has work and no task takes it over/)
   assert.deepEqual(readLog(orphan.rig.repo, E, 'events').entries.filter((e) => e.kind === 'recomposed'), [])
 })
+
+test('a request back at an equal key after its rewrite climbs: its section reopened, priced, then the criterion reported not met', async (t) => {
+  const w = world(t, { kind: 'verify_finding', entries: [{ ...SPLIT[2], after: [] }] })
+  assert.equal((await w.run()).outcome, 'prepared')
+  assert.equal((await w.run()).outcome, 'stopped')
+  const [park] = ofKind(w.rig, 'parked')
+  assert.deepEqual([park.node, park.return, park.section, park.end], ['a', 'needs_respec', 'Design', 'asked_equal'])
+  assert.match(park.question, /^Reopen "Design" of \.: .*Price: a round on new text, and the 2 tasks it rests on run again \(a, a-wire\), \$0\.00 so far\. Should be green after: node --test test\/a\.test\.mjs$/)
+  assert.equal(w.rig.calls.length, 1, 'no planner is asked on a line that ended')
+  assert.equal((await w.run()).outcome, 'stopped')
+  const [failed] = ofKind(w.rig, 'escalated')
+  assert.deepEqual([failed.node, failed.reason], ['a', 'unmet'])
+  const item = itemsOf(tree(w.rig), [], []).find((i) => i.reason === 'unmet')
+  assert.match(item.text, /^Not met: a returns 1\. Evidence: a is two concerns: split it\.\nTried:\n- the run's rewrite of the tasks of \., the check of verify task a, \$0\.\d\d\n- reopening "Design" of \., the rewrite left the task as it was asked, \$0\.00\nStands: nothing landed and verified$/)
+})

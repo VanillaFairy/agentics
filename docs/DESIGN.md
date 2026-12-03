@@ -1097,6 +1097,7 @@ sent where is the routing table (`ROUTES`):
 | `findings` of a probe | the autonomous review | the planner session that wrote the spec | dispositions |
 | `problems` | the spec check (code) | the planner session that wrote the spec | a corrected spec |
 | `chosen` | the spec check (code), on the details it sorted the run's | the planner session that asked | the spec realising each as chosen |
+| `reaches_past` | code, when a recomposition rewrites or retires a task its request names neither as asker nor by a file (`reachesPast`, [Reactions](#reactions)) | the recomposition's planner session | the whole rewrite again, `planner_recompose`; still past, the request's line ends |
 | `answered` | the plan of a folder the session edited over the planner's own question (code) | the planner session that asked | `planner_answer` |
 | `refusals` | the evidence recorder, settling a probe's findings, or settling a changed spec (code) | the thread whose return was refused: the judge's session for items, the planner's for dispositions, the ruler's for rulings | corrected items, dispositions or rulings |
 | `cut_off` | code, for a call started and never returned | the thread's session | the turn finished and its whole structured output returned, from the start |
@@ -2250,6 +2251,29 @@ tier, until a close repeats every failure key of the close before or is the `rai
 failed close on that session (`raiseDue` in `lib/reactions.mjs`; the close keeps the count as
 `failed_run`, an older close reading as one); then one fresh round a step up. A close after a raise,
 a pass or another session's round counts from one.
+
+**Rungs 3 and 4, and what ends a line.** A request's cause enters the ladder at rung 3, the
+planner asked once; its **line** is the cause's kind and the things it names, along which the
+asker's asked key moves. Code ends a line on a state of its records (`lineEnd` over the `recomposed`
+records on it): the check a rewrite named as its proof still fails once a task it wrote passed; the
+same cause comes back after its answer passed; the asker's asked key returns to a value an earlier
+rewrite on the line answered; a rewrite left it equal. A request at an equal key is never asked
+again: its step's journal answers it, and the line step is keyed by the line's latest reaction, so a
+request back after one is a new state. A rewrite that changes or retires a task its request names
+neither as asker nor by a file (`reachesPast`) is handed back once (message `reaches_past`); still
+past, its line ends. An end moves the cause one rung (`climbOf` in
+`lib/programs/execute/recompose.mjs`, journaled by the rung it leaves). Rung 4 reopens the Design
+section the asker's entry cites, once: for a folder the user wrote it is the user's, a
+`needs_respec` park on the asker carrying `line`, `section` and `end`, priced in its text before it
+starts — a round on new text, the tasks citing that section run again and what their calls cost so
+far — and naming the checks red now that should be green after (the asker's checks and the
+rewrite's proof); with none to name it is not bought. Past rung 4 the cause is a reported failure,
+`escalated {reason: unmet}` with `unmet {criterion, evidence, tried[{reaction, cause, usd}], stands[],
+decision}` (`unmetOf`), the item "Not met: <criterion>. Evidence: <the check's output>. Tried:
+<reaction>, <its cause>, $x (one line each). Stands: <what landed and verified>." with the choices
+change the criterion · settle <the decision it turned out to need> · hand it to me · drop it, each
+saying what it runs again and what that cost last time (`againOf`, a re-spec's classes
+`RESPEC_VOIDS`).
 
 **Growing.** A unit whose rounds return more findings than the round before answered, twice
 running, is growing (`growingOf`): today a folder's design, its complete review rounds (`reviewed`)
@@ -4841,8 +4865,9 @@ carries[], pid, deny_read[]?, left_out[]?}` (the runner's whole record, [The age
 `merged {into, merged_sha, head_sha, by?, commits?}` (`by` and `commits` only on a leaf adopted on the
 user's word, [Outside work](#outside-work); a `merged` without `by` is agentics' own) ·
 `outside {commits, by, stop?}` (commits on a folder's integration branch that belong to no leaf, adopted on the
-user's word, or `by: session` with the `stop` the session's own commit answered) · `escalated {reason, detail, said?}` · `parked {return,
-question, said?}` (`said` is the dispatch whose stored return holds the agent's own words;
+user's word, or `by: session` with the `stop` the session's own commit answered) · `escalated {reason, detail, said?, unmet?, line?}` · `parked {return,
+question, said?, line?, section?, end?}` (`unmet`, `line`, `section` and `end` a climb of the
+ladder's, [Reactions](#reactions)) (`said` is the dispatch whose stored return holds the agent's own words;
 `detail` or `question` is a line the lib composed, or empty, and `saidOf` in `lib/store.mjs` reads
 either)
 (`return` is a replanning return, `needs_design`, `needs_respec`, `integration_critical`,

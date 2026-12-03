@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { VETO, causeOf, checkOf, growingOf, narrowedOf, ownedOf, planEditProblems, raiseDue, recomposedText, recompositionOf, vetoOf } from '../../lib/reactions.mjs'
+import { END_WORDS, VETO, causeOf, checkOf, growingOf, lineEnd, narrowedOf, nextRung, ownedOf, planEditProblems, raiseDue, reachesPast, recomposedText, recompositionOf, rungOf, sectionText, unmetChoices, unmetText, vetoOf } from '../../lib/reactions.mjs'
 import { normalizeNode } from '../../lib/tree.mjs'
 import { num } from '../../lib/numbers.mjs'
 
@@ -131,4 +131,45 @@ test('a recomposition\'s veto item reads in the approved words', () => {
   assert.equal(recomposedText(r), 'Tasks rewritten in api (your spec): 2 added, 1 replaced, 0 dropped, because the check of verify task api/v failed with no owner. ' +
     'Every decision and criterion still has a task, and nothing built was thrown away. Veto restores your list and holds the folder on this question.')
   assert.deepEqual(causeOf({ node: 'api/v', status: 'decompose', paths: ['b', 'a'] }, null), { kind: 'decompose', key: '', names: ['a', 'api/v', 'b'] })
+})
+
+test('a line of reactions ends on the states its records show, in order: proof red, cause back, key returns, asked part equal', () => {
+  const cause = (key) => ({ kind: 'premise_mismatch', key, names: ['api/a'] })
+  const r = (seq, key, extra = {}) => ({ kind: 'recomposed', seq, cause: cause(key), change: { added: ['api/c'], replaced: [], dropped: [] }, proof: 'node --test t/c.js', ...extra })
+  const asker = leaf('api/a')
+  assert.equal(lineEnd([], cause('k1'), asker), null)
+  assert.equal(lineEnd([r(3, 'k1')], cause('k2'), asker), null)
+  assert.equal(lineEnd([r(3, 'k1')], cause('k1'), asker), 'asked_equal')
+  assert.equal(lineEnd([r(3, 'k1'), r(5, 'k2')], cause('k1'), asker), 'key_returns')
+  assert.equal(lineEnd([r(3, 'k1'), { kind: 'approved', node: 'api/c', seq: 4 }], cause('k2'), asker), 'cause_back')
+  assert.equal(lineEnd([{ kind: 'approved', node: 'api/c', seq: 2 }, r(3, 'k1')], cause('k2'), asker), null)
+  const proving = leaf('api/a', { acceptance: [{ text: 'c holds', check: 'node --test t/c.js' }] })
+  assert.equal(lineEnd([r(3, 'k1'), { kind: 'approved', node: 'api/c', seq: 4 }], cause('k2'), proving), 'proof_red')
+  assert.equal(lineEnd([r(3, 'k1', { cause: { ...cause('k1'), names: ['api/b'] } })], cause('k1'), asker), null)
+})
+
+test('a cause enters at the planner, climbs to its section once a section park is on its line, then fails', () => {
+  const c = { kind: 'decompose', key: 'k', names: ['api/a'] }
+  assert.equal(rungOf([{ kind: 'recomposed', seq: 1, cause: c }], c), 'planner')
+  assert.equal(rungOf([{ kind: 'parked', seq: 2, line: 'decompose\u0000api/a' }], c), 'section')
+  assert.deepEqual([nextRung('planner'), nextRung('section'), nextRung('failed')], ['section', 'failed', 'failed'])
+})
+
+test('a rewrite reaches past its request when it rewrites or retires a task the request names neither as asker nor by a file', () => {
+  const nodes = tree(leaf('api/a'), leaf('api/b'), leaf('api/d'))
+  const made = { change: { added: ['api/c'], replaced: ['api/a', 'api/b'], dropped: ['api/d'] } }
+  assert.deepEqual(reachesPast(made, { node: 'api/a', paths: ['src/api/b.js'] }, nodes), ['api/d'])
+})
+
+test('rung 4 is priced and names the checks that should turn green, and is not bought with none to name', () => {
+  const at = { folder: 'api', section: 'Storage', check: 'the fit of api/a', end: 'asked_equal', tasks: ['api/a', 'api/b'], spent: 3.5, checks: ['npm test'] }
+  assert.equal(sectionText(at), 'Reopen "Storage" of api: the run\'s rewrite of its tasks did not answer the fit of api/a (' + END_WORDS.asked_equal +
+    '). Price: a round on new text, and the 2 tasks it rests on run again (api/a, api/b), $3.50 so far. Should be green after: npm test')
+  assert.equal(sectionText({ ...at, checks: [] }), null)
+})
+
+test('a criterion not met reads in part D\'s words, its re-spec choices first', () => {
+  const text = unmetText({ criterion: 'a works', evidence: 'expected 2, got 3', tried: [{ reaction: 'the run\'s rewrite of the tasks of api', cause: 'the fit of api/a', usd: 1.2 }], stands: ['api/b'] })
+  assert.equal(text, 'Not met: a works. Evidence: expected 2, got 3.\nTried:\n- the run\'s rewrite of the tasks of api, the fit of api/a, $1.20\nStands: api/b')
+  assert.deepEqual(unmetChoices('').map((c) => [c.choice, c.respec]), [['change the criterion', true], ['settle the decision it turned out to need', true], ['hand it to me', false], ['drop it', false]])
 })

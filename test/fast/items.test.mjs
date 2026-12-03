@@ -117,3 +117,14 @@ test('heldTasks counts what "go on" would release: the unbuilt tasks beneath, an
   assert.deepEqual(heldTasks(nodes, new Map([['a/y', { status: 'merged' }]]), 'a'), ['a/x', 'b/z', 'c'])
   assert.equal(heldTasks(nodes, new Map(), '.').length, 5)
 })
+
+test('a criterion not met is a failure item in part D\'s words, each choice saying what it runs again and what that cost', () => {
+  const unmet = { criterion: 'a works', evidence: 'red', tried: [], stands: [], decision: 'D2' }
+  const events = [{ kind: 'escalated', node: 'a', reason: 'unmet', detail: 'x', unmet, seq: 4 }]
+  const [item] = itemsOf(treeOf(['a'], events), [], [{ node: 'a', seq: 2, usd: 0.4, thread: 'producer:a' }])
+  assert.equal(item.of, 'failure')
+  assert.match(item.text, /^Not met: a works\. Evidence: red\./)
+  assert.deepEqual(item.choices.map((c) => c.split(' — ')[0]), ['change the criterion', 'settle D2', 'hand it to me', 'drop it'])
+  assert.match(item.choices[0], /; \$0\.40 last time \(1 calls\)$/)
+  assert.equal(item.choices[3], 'drop it — runs nothing again')
+})

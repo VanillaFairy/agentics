@@ -14,6 +14,7 @@
     "lib/programs/execute/leaf.mjs:runLeaf:dynamic",
     "lib/programs/execute/read.mjs:readUnit:ruler",
     "lib/programs/execute/recompose.mjs:recomposeFolder:planner",
+    "lib/programs/execute/recompose.mjs:recomposeFolder:planner#2",
     "lib/programs/investigate.mjs:investigate:analyst",
     "lib/programs/probe.mjs:probe:analyst",
     "lib/programs/probe.mjs:probe:analyst#2",
@@ -63,6 +64,7 @@
     "escalated:spec_refused",
     "escalated:suite_gate_failed",
     "escalated:tests_declined",
+    "escalated:unmet",
     "escalated:unread_reference",
     "escalated:verify_finding",
     "fault:lib/boundaries/records.mjs:faultRecords:dynamic",
@@ -103,8 +105,8 @@
     }
   ],
   "shown": {
-    "lib_lines": 26841,
+    "lib_lines": 27065,
     "record_kinds": 34,
-    "migrations": 11
+    "migrations": 12
   }
 }

@@ -2237,7 +2237,9 @@ that is not empty is the user's: nothing is written and the request parks as a q
 
 Written, the rewrite is a `recomposed` record — the cause (the request's kind, the asker's asked key,
 the things named), the check that failed with no owner, the change, the entries before and after, the
-proof, a folder finding's mutation checks, which hold each task it wrote (`causeOfTask`) — and a `veto` item in the one list ([Items](#items)) in the approved words: "Tasks rewritten
+proof, a folder finding's mutation checks, which hold each task it wrote (`causeOfTask`; a planner's
+own edit answering a finding holds the tasks it added or asked differently by a `held_to` record,
+and each task's measurement reads both, `mutationsOf`) — and a `veto` item in the one list ([Items](#items)) in the approved words: "Tasks rewritten
 in <folder> (your spec): n added, m replaced, k dropped, because <check> failed with no owner. Every
 decision and criterion still has a task, and nothing built was thrown away. Veto restores your list
 and holds the folder on this question." An asking task the rewrite left as it was, a verify task whose
@@ -4959,7 +4961,10 @@ proof, said}` (node the folder; the run's rewrite of its tasks, `before` and `af
 revisions, [Reactions](#reactions)) · `drafted {park, asker, section, before, after, spec_hash, said}`
 (node the folder; its planner's draft of a section a rung-4 park reopened, an item until closed) ·
 `reopened {asker, line, section, end, checks[], text}` (node a folder its planner wrote; rung 4
-reopening a Design part of its own spec, listed priced before its round, [Reactions](#reactions)). A boundary appends an event only while it is not
+reopening a Design part of its own spec, listed priced before its round, [Reactions](#reactions)) ·
+`held_to {tasks[{id, seq}], mutations[]}` (node a folder its planner wrote; the tasks its answer to a
+folder finding added or asked differently, each at the revision compile wrote, held to the finding's
+mutation checks, `mutationsOf`). A boundary appends an event only while it is not
 already the node's word (`freshRecords` in `lib/boundaries/records.mjs`, [Boundaries](#boundaries)). A
 `judged` event an earlier version wrote, a contention or conflict ruler's, is read by nothing.
 

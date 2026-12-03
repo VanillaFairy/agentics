@@ -31,6 +31,7 @@ import { TIERS } from '../lib/tiers.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import { checkFolder, hashSpec } from '../lib/spec.mjs'
 import { GitHung, dispatchKey, mainCheckout, posix, readConfig, readJson, sessionOf, specPath } from '../lib/store.mjs'
+import { mutationsOf } from '../lib/reactions.mjs'
 import { readTree } from '../lib/tree.mjs'
 import { closedSearch, closingRound, hitTurn } from './fast/harness/scout.mjs'
 import { retryOf } from '../lib/keys.mjs'
@@ -1162,4 +1163,18 @@ test("a unit whose git hung past its ceiling holds its node on a git_hung stop, 
   await runUnits(w.ctx, w.rig.xc, {}, {}, seen, units)
   const faults = w.rig.log.entries().filter((e) => e.kind === 'fault' && e.node === 'p')
   assert.deepEqual(faults.map((f) => f.channel), ['git_hung'], JSON.stringify(faults))
+})
+
+test("a folder finding's answer by its planner's own edit holds the tasks it writes to the finding's mutation checks", async (t) => {
+  const answer = folderSpec({ plan: [
+    '- **x** — task · realises: D1 · rigor: tdd · expects: src/x.mjs, test/x.test.mjs', '  Add x.', '  Write x and its test.', '  - [ ] x works — check: `node --test test/x.test.mjs`', '',
+    '- **x-guard** — task · realises: D1 · rigor: tests-only · expects: test/x-guard.test.mjs', '  Guard x', '  Pin x.', '  - [ ] the guard fails under the break — check: `node --test test/x-guard.test.mjs`'] })
+  const w = planned(t, { steps: clean(answer), writes: { 1: answer } })
+  const m = { file: 'src/x.mjs', find: 'a', replace: 'b', expect_failing: ['test/x-guard.test.mjs'] }
+  const ask = { node: 'p', status: 'finding', at: 'd9', units: ['file:src/x.mjs'], paths: ['src/x.mjs'], checks: [], mutations: [m], text: 'x is unpinned' }
+  assert.equal((await w.run({ request: ask })).outcome, 'prepared')
+  const tree = readTree(w.rig.repo, E)
+  assert.deepEqual(events(w.rig, 'held_to').map((e) => e.tasks.map((x) => x.id)), [['p/x-guard']])
+  assert.deepEqual(mutationsOf(tree.nodes, tree.events, 'p/x-guard'), [m])
+  assert.deepEqual(mutationsOf(tree.nodes, tree.events, 'p/x'), [], 'a task the answer left as it was is not held')
 })

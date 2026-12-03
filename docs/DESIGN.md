@@ -871,7 +871,10 @@ call, and, for a call with `renewOnChange` (a search's), when the thread's last 
 ran under another system prompt or cwd (`prompt_changed`, `cwd_changed`) — even over a started
 call, which then gets `cut_off` and its brief; and for a composed call that would resume a thread
 no message waits for and whose brief has not moved (`nothing_pending`): resumed, its session
-would be sent nothing. A call's `mcpConfig` may be a function of the
+would be sent nothing; and, for a call with `renewCold` (a folder's planner's), when the thread's last
+call returned `session_cold_ms` or longer ago (`cold`): its context has left the host's cache, so a
+resume would write all of it again where a fresh call on the composed brief reads its opening from
+cache. A call's `mcpConfig` may be a function of the
 session, which the runner calls with the session each CLI start runs under.
 
 **A return too large for one response** says so (`more: true`); the runner resumes the same
@@ -5302,7 +5305,7 @@ cost_total, cost_usd, denials[]}` (`usage` the host's own figure for the call, `
 model turn's and `opened` its first's, `null` when unmeasured), one per call the runner made,
 written when the call ends; `host_stop {dispatch, cause, until, said?}`; `checkout_changed {dispatch,
 paths[]}`; `thread_renewed {thread, gen, why: too_large | session_missing | context_exceeded | host_stop |
-prompt_changed | cwd_changed | raised | nothing_pending}`; `step {key,
+prompt_changed | cwd_changed | raised | nothing_pending | cold}`; `step {key,
 value}` or `step {key, value_file, bytes}`; `batch {target, identity, merged[], head_sha, verified, failed_alone[], combination[], conflict}`,
 landing before the batch's `merged` events; `gate {target, head_sha, passed, checks}`, `checks` the digest of the criterion checks it ran, one per suite gate
 that ran; `checkpoint {reason, detail, executions?, gaps?, branches?, lost?}` (the lists the checkpoint found, `branches` the `[{branch, commits}]` of an `outside_work` one, `lost` the `[{branch, exists, node, merged_sha, reachable_from}]` of an `integration_lost` one;

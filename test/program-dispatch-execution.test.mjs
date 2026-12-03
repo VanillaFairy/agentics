@@ -391,6 +391,28 @@ test("a later call given no brief with nothing waiting starts the thread's next 
   assert.deepEqual(ofKind(w, 'thread_renewed').map((e) => e.why), ['nothing_pending'])
 })
 
+test('a thread that renews cold opens its next call fresh on the composed brief once its last return is past the cache life', async (t) => {
+  const w = world(t, { script: { [K('a', 'plan')]: TWO } })
+  await dispatch(w.ctx, spec({ round: 1, renewCold: true }))
+  note(w, { msg: 'findings', payload: findingsPayload('two'), round: 2 })
+  const later = programContext({ ...w.ctx, now: () => Date.now() + 2 * 3600 * 1000 })
+  assert.equal((await dispatch(later, target({ round: 2, renewCold: true }))).status, 'returned')
+  const call = w.calls[1]
+  assert.equal(call.resume, false)
+  assertInOrder(call.brief, [TB, findingsText('two')], 'the fresh brief')
+  assert.deepEqual(renewals(w).map((e) => e.why), ['cold'])
+})
+
+test('a thread that renews cold is resumed while its last return is within the cache life', async (t) => {
+  const w = world(t, { script: { [K('a', 'plan')]: TWO } })
+  await dispatch(w.ctx, spec({ round: 1, renewCold: true }))
+  note(w, { msg: 'findings', payload: findingsPayload('two'), round: 2 })
+  const soon = programContext({ ...w.ctx, now: () => Date.now() + 60 * 1000 })
+  await dispatch(soon, target({ round: 2, renewCold: true }))
+  assert.equal(w.calls[1].resume, true)
+  assert.deepEqual(renewals(w), [])
+})
+
 // --- two messages in one round ---------------------------------------------------------------
 
 const DELIVERY = () => ({ ...target(), msg: 'findings', payload: findingsPayload('delivered'), round: 2 })

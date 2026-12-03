@@ -37,6 +37,7 @@
   "slot_poll_ms": { "value": 2000, "kind": "host", "count": "none", "note": "the pause between two tries for a slot" },
   "branch_wait_ms": { "value": 600000, "kind": "host", "count": "none", "note": "how long a branch lock is waited for" },
   "test_wait_ms": { "value": 14400000, "kind": "host", "count": "none", "note": "how long the project's test lock is waited for" },
+  "session_cold_ms": { "value": 3300000, "kind": "host", "count": "the host's one-hour cache write, less a margin", "note": "how long after a session's last call returned its context is taken to have left the host's cache, so a planner's next call opens fresh rather than resume" },
   "session_quiet_ms": { "value": 600000, "kind": "host", "count": "none", "note": "how long a transcript may stay unwritten while someone is taken to be on its stops" },
   "step_inline_bytes": { "value": 16384, "kind": "host", "count": "none", "note": "the step value size past which it is written to a file of its own" }
 }

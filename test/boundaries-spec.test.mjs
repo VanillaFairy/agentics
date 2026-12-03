@@ -16,9 +16,10 @@ import { join } from 'node:path'
 import { executionContext } from '../lib/boundaries/records.mjs'
 import { specAnswerRead, specCheck, specGate, specPrepare, specReviewed, specSettle } from '../lib/boundaries/spec.mjs'
 import {
-  approvalState, recordApproval, recordDisposition, recordPreparation, recordReviewed,
+  approvalState, recordApproval, recordDisposition, recordPreparation, recordReviewed, unreviewedOf,
 } from '../lib/approval.mjs'
 import { compileEffort } from '../lib/compile.mjs'
+import { snapshotSpec } from '../lib/evidence.mjs'
 import { renderMessage } from '../lib/conversation.mjs'
 import { append, executionLog, readLog } from '../lib/ledger.mjs'
 import { checkFolder, hashSpec } from '../lib/spec.mjs'
@@ -940,6 +941,52 @@ test('spec-gate run twice on an unedited round escalates once', (t) => {
   assert.equal(escalations(xc).filter((e) => e.reason === 'review_not_converging').length, 1)
   specGate(restarted(xc), { folder: 'p', edited: false })
   assert.equal(escalations(xc).length, 1, 'and after a restart')
+})
+
+// ================================================================== the review closed short of a gap
+
+/** One autonomous round: the probe's result recorded, then each fresh finding incorporated with `design` as the planner's edit. */
+function round(xc, n, findings, { previous = null, design = '' } = {}) {
+  const result = probeResult(xc, { findings })
+  const out = specReviewed(xc, { folder: 'p', result, previous })
+  assert.equal(out.status, 'recorded', JSON.stringify(out))
+  if (out.fresh.length) {
+    if (design) put(xc.repo, 'p', folderSpec({ design }))
+    const dispatch = planner(xc, n, { status: 'settled', dispositions: out.fresh.map((finding) => ({ finding, outcome: 'incorporated' })) })
+    assert.equal(specSettle(xc, { folder: 'p', dispatch, findings: findings.filter((f) => out.fresh.includes(f.id)).map(handleOf) }).status, 'settled')
+  }
+  return result
+}
+const closedShort = (xc) => ledger(xc, 'reviewed').map((l) => (l.closed_short ? l.closed_short.round : 0))
+
+test('spec-gate: the narrowed round after an ambiguity-only round closes the review short of a gap, on the text its settlement left', (t) => {
+  const xc = rig(t)
+  const first = round(xc, 1, [finding('P1', 'ambiguity', 'Two meanings of tick', { item: 'Ia' })], { design: 'One function, edited.' })
+  assert.equal(specGate(xc, { folder: 'p', edited: true }).status, 'shut')
+  snapshotSpec(xc.repo, folderSpec({ design: 'One function, edited.' }))
+  round(xc, 2, [finding('P1', 'ambiguity', 'Which tick is meant', { item: 'Ib' })], { previous: first, design: 'One function, edited twice.' })
+  assert.deepEqual(closedShort(xc), [0, 2])
+  const gate = specGate(xc, { folder: 'p', edited: true })
+  assert.deepEqual([gate.ratifiable, gate.status, gate.open, gate.closed_short, gate.stops], [true, 'open', [], 2, []])
+  assert.equal(specPrepare(xc, { folder: 'p', review: REVIEW }).status, 'prepared')
+  assert.deepEqual(unreviewedOf(xc.repo, E, 'p'), { round: 2, sections: ['design'], text: 'not reviewed after round 2' })
+  put(xc.repo, 'p', folderSpec({ design: 'One function, edited by hand.' }))
+  assert.equal(specGate(xc, { folder: 'p', edited: true }).ratifiable, false, 'a later edit is no text the settlement left')
+})
+
+test('spec-reviewed: a gap in either round, or a round before that settled nothing, closes nothing short', (t) => {
+  const cases = {
+    'a gap in the round before': [[finding('P1', 'ambiguity', 'Two meanings of tick', { item: 'Ia' }), finding('P2', 'gap', 'No retry', { item: 'Ig' })], [finding('P1', 'ambiguity', 'Which tick', { item: 'Ib' })]],
+    'a gap in the narrowed round': [[finding('P1', 'ambiguity', 'Two meanings of tick', { item: 'Ia' })], [finding('P1', 'gap', 'No retry', { item: 'Ig' })]],
+    'a clean round before': [[], [finding('P1', 'ambiguity', 'Which tick', { item: 'Ib' })]],
+  }
+  for (const [name, [before, after]] of Object.entries(cases)) {
+    const xc = rig(t)
+    const first = round(xc, 1, before, { design: 'One function, edited.' })
+    round(xc, 2, after, { previous: first, design: 'One function, edited twice.' })
+    assert.deepEqual(closedShort(xc), [0, 0], name)
+    assert.equal(specGate(xc, { folder: 'p', edited: true }).ratifiable, false, name)
+  }
 })
 
 // ================================================================== spec-prepare

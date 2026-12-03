@@ -2321,12 +2321,12 @@ one write the run makes into a spec the user wrote, refused `spec_moved` when th
 since the draft read it — and that edit is ruled and relaunched as any re-spec. Rejecting writes
 nothing, and the park stands as the question it was. A draft that does not come back leaves the
 park as it is. For a folder its planner wrote, a line ends where its preparation finds the asker as
-it was asked (`specPrepare` with `reopen`, the end `asked_equal`), or where the planner's edit still
+it was asked (`specPrepare` with `ladder`, the result `line_end`, the end `asked_equal`), or where the planner's edit still
 reaches past its request once handed back: a `reopened` record lists the section priced the same
 way (`sectionOf` in `lib/programs/execute/recompose.mjs`; the status prints it under the items), and
 the planner rewrites that part in its own session (message `reopen_section`), checked, reviewed and
-prepared as any edit. Past it, or with no check to name, the asker escalates `replan_not_converging`
-as before. Past rung 4 the cause is a reported failure,
+prepared as any edit. Past it, or with no check to name, the criterion is reported not met as for a
+folder the user wrote (`climbOf`). Past rung 4 the cause is a reported failure,
 `escalated {reason: unmet}` with `unmet {criterion, evidence, tried[{reaction, cause, usd}], stands[],
 decision}` (`unmetOf`), the item "Not met: <criterion>. Evidence: <the check's output>. Tried:
 <reaction>, <its cause>, $x (one line each). Stands: <what landed and verified>." with the choices
@@ -2921,7 +2921,8 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
    (missing, stating a decision, or with problems) escalates `prepare_refused`, a compile refusal
    `compile_refused`, a folder compiled with nothing beneath it `planner_wrote_nothing`, and a leaf
    the planner was asked to replan that the compile left at the revision it asked from
-   `replan_not_converging`, unless the request was a verify finding and the spec prepared is not the
+   `replan_not_converging` — or, for a leaf's request on the ladder, the result `line_end`, rung 4
+   or the criterion not met ([Reactions](#reactions)) — unless the request was a verify finding and the spec prepared is not the
    one the answer started from: that leaf is released and its routed step voided (`replanned {reason: spec_answered}`). A leaf whose `expects` grew onto another leaf's file is no stop: an
    expectation claims nothing, and the scheduler keeps the two apart. A `spec_changed` park the
    compile raised on the folder itself is released at once (`replanned {reason: spec_rederived}`).

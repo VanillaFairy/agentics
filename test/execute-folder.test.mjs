@@ -808,7 +808,7 @@ const reopening = (t, untouched) => planned(t, {
   steps: { ...planner(written, written), ...probing(1, untouched), ...probing(2, REOPENED, [], { after: untouched }) }, writes: { 1: untouched, 2: REOPENED },
 })
 
-test('a replan that leaves the leaf as it was reopens the section its entry cites once, listed priced first, then escalates replan_not_converging', async (t) => {
+test('a replan that leaves the leaf as it was reopens the section its entry cites once, listed priced first, then reports its criterion not met', async (t) => {
   const untouched = folderSpec({ design: 'A design paragraph that says nothing about the split.' })
   const w = reopening(t, untouched)
   const before = nodeOf(w.rig, 'p/x').seq
@@ -821,17 +821,17 @@ test('a replan that leaves the leaf as it was reopens the section its entry cite
   assert.ok(sent.seq > r.seq, 'listed priced before its round is bought')
   assert.deepEqual([sent.payload.section, sent.payload.checks], ['Design', ['node --test test/x.test.mjs']])
   assert.equal(plannerCalls(w.rig).length, 2)
-  assert.deepEqual(escalations(w.rig, 'p/x').map((e) => e.reason), ['replan_not_converging'], 'past rung 4 the line ends as before')
+  assert.deepEqual(escalations(w.rig, 'p/x').map((e) => e.reason), ['unmet'], 'past rung 4 the criterion is not met, as for a folder the user wrote')
   assert.equal(nodeOf(w.rig, 'p/x').seq, before, 'the fixture: p/x is as it was')
 })
 
-test('a needs_context answered without changing the asking leaf reopens the section once, then escalates replan_not_converging', async (t) => {
+test('a needs_context answered without changing the asking leaf reopens the section once, then reports its criterion not met', async (t) => {
   const untouched = folderSpec({ design: 'A design paragraph that answers nothing about x.' })
   const w = reopening(t, untouched)
   const out = await w.run({ request: request('needs_context', 'What does x return for empty input?') })
   assert.equal(out.outcome, 'stopped')
   assert.equal(events(w.rig, 'reopened').length, 1)
-  assert.deepEqual(escalations(w.rig, 'p/x').map((e) => e.reason), ['replan_not_converging'])
+  assert.deepEqual(escalations(w.rig, 'p/x').map((e) => e.reason), ['unmet'])
 })
 
 test('an answer that rewrites a task its request does not name is handed back once, and an answer within it goes on', async (t) => {

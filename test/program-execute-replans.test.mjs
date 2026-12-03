@@ -107,7 +107,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     assert.deepEqual(kinds(rig, 'read').map((r) => [r.node, r.state]), [['p/x', 'gone']])
   })
 
-  test('a moved premise the planner answers without changing the leaf reopens its section once, then escalates replan_not_converging, and the leaf never runs', T, async (t) => {
+  test('a moved premise the planner answers without changing the leaf reopens its section once, then reports its criterion not met, and the leaf never runs', T, async (t) => {
     const w = plannerWorld(t)
     const { rig } = w
     const head = moveBase(rig, 'src/x.txt')
@@ -121,7 +121,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     )
     const res = await w.run()
 
-    assert.deepEqual(res.escalations, [{ id: 'p/x', reason: 'replan_not_converging', said: '' }])
+    assert.deepEqual(res.escalations.map((e) => [e.id, e.reason]), [['p/x', 'unmet']])
     assert.equal(dispatchedOf(rig, 'p/x').length, 0, 'p/x never dispatched')
     assert.equal(statusOf(rig, 'q'), 'merged')
   })

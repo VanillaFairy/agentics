@@ -128,8 +128,8 @@ their lines dropped — that recurs after other ones stops nothing by code: it a
 convergence ruler at once. Every third round of a leaf sent back since its loop was voided, by any kind
 or by a review's findings, is ruled the same way before it opens, so a loop that trades a failing
 check for a review finding is one loop ([Executors and review](#executors-and-review)). A search ends
-on a round of its scout that stops widening it — one that hits fewer than two new places (a file,
-commit or URL no earlier round hit) — on a round whose scout declares nothing left unsearched with
+on a round of its scout that stops widening it — one that hits fewer new places (a file, commit or
+URL no earlier round hit) than the numbers table's `round_new_places` — on a round whose scout declares nothing left unsearched with
 its guard quiet, or on a round the host or a dollar budget the user set stopped. The guard's window
 is the one count in a search: a stall detector the tool server owns, never a cap on calls that find
 something new. An external stop — a usage limit, a host error, a crash, the user — leaves work in
@@ -2969,7 +2969,7 @@ program ──► search(ctx, {name, domain, find, material, scope, subject, lab
               │   every record goes to calls.jsonl, tagged with its session, before the answer
               │   loop guard: 12 tool calls in a row in this session that show nothing new → stalled
               ▼
-        return {summary, unsearched}  →  two or more new places hit,
+        return {summary, unsearched}  →  round_new_places new places hit,
               │                          and not "nothing unsearched"?  ── yes ──► next round, a fresh session
               │ no                                         briefed with the journal's hits and calls
               │                                            and where the last round did not look
@@ -3094,10 +3094,10 @@ spec](#search-tool-server-spec)) carrying its own `session`.
 `search` runs rounds: round `n` is one dispatch, key round `n`, and a round after the first starts
 the thread's next session (`fresh`), briefed with `roundBrief`: the hits and calls every earlier
 round journaled, where the last round's scout said it did not look, and the ask to find what they
-missed. A round earns the next only while it widens the search (`earnsAnother`): it hit two or more
-places no earlier round hit — a path hit's place is its file, any other hit's its key (`placesOf`) —
-and its scout did not declare nothing unsearched with its guard quiet. A round that lands on one new
-file deepens a place already found, and rounds buy breadth; a scout that returns clean claiming it
+missed. A round earns the next only while it widens the search (`earnsAnother`): it hit `round_new_places`
+(four) places no earlier round hit — a path hit's place is its file, any other hit's its key (`placesOf`) —
+and its scout did not declare nothing unsearched with its guard quiet. A round that lands on fewer new
+files deepens places already found, and rounds buy breadth; a scout that returns clean claiming it
 looked everywhere the find names has nothing for a fresh session to cover. The files in the subject
 bound a search's places, so a scout re-checking files already hit, each re-check a new `path:line`,
 does not earn another round. A round is more searching, never a re-check of the hits before it:

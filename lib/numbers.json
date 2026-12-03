@@ -2,6 +2,7 @@
   "marked_at_decisions": { "value": 3, "kind": "measured", "count": "none", "note": "the decisions from which a leaf's entry carries a marker" },
   "marked_at_expects": { "value": 4, "kind": "measured", "count": "none", "note": "the expects from which a leaf's entry carries a marker" },
   "review_with_work": { "value": 2, "kind": "measured", "count": "none", "note": "the children with work from which a folder buys its own review" },
+  "round_new_places": { "value": 4, "kind": "measured", "count": "search rounds on record past the author's own finding, which hit fewer than four new files", "note": "the new places a search round must hit to earn another" },
   "stall_window": { "value": 12, "kind": "measured", "count": "none", "note": "the run of search tool calls showing nothing new after which the guard refuses the session" },
   "brief_share": { "value": 0.5, "kind": "measured", "count": "none", "note": "the share of the window a call's first read may take" },
   "part_share": { "value": 0.5, "kind": "measured", "count": "none", "note": "the share of a first read one part of a brief may hold" },

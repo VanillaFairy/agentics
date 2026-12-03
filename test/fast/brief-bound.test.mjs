@@ -83,8 +83,8 @@ test("a prober's brief within its budgets is sent whole: the ground's excerpts a
 test('a refusal names the split as the remedy, and cutting the file only for repository guidance', () => {
   const big = 'x'.repeat(PART_BYTES + 1)
   const refusal = (section, file = '') => oversizedPart([{ key: file || section, section, file, text: big }], BRIEF_BYTES).message
-  for (const spec of [refusal('The specs of its sub-efforts', 'a/DESIGN.md'), refusal('The spec, your yardstick'), refusal('Task')]) {
-    assert.ok(spec.includes('the work is too big') && spec.includes('split it into subtasks') && spec.includes('separate efforts'), spec)
+  for (const spec of [refusal('The specs', 'a/DESIGN.md'), refusal('The spec, your yardstick'), refusal('Task')]) {
+    assert.ok(spec.includes('the work is too big') && spec.includes('split it into subtasks'), spec)
   }
   const guidance = refusal('Repository guidance', 'CLAUDE.md')
   assert.ok(guidance.includes('guidance file is too big') && guidance.includes('splits it or cuts it') && !guidance.includes('the work is too big'), guidance)

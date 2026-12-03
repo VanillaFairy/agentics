@@ -26,7 +26,7 @@ const CODE_OWNED = new Set([
   'Nodes to rule', 'Not ruled', 'Rulings', 'Criteria that are not yours', 'Find', 'Material', 'Hits recorded',
   'Calls run', 'Where the last round did not look', 'Evidence', 'Gotchas', "The folder's nodes", 'The tasks you rule',
   'Changed since it was planned', 'The change shown', 'Paths shared, merged without a ruling', 'The tasks of its plan', 'Tasks the run rewrote',
-  'What a finding names', 'Should be green after',
+  'What a finding names', 'Should be green after', 'The specs of its sub-efforts',
 ])
 
 /** The `## ` headings a builder's source writes: quoted literals, and the leaf brief's section names. */
@@ -44,11 +44,11 @@ test('every section a brief builder emits is owned on purpose', () => {
 })
 
 test('the sections only a user changes are theirs, the plan entry the work\'s', () => {
-  const brief = ['## The specs of its sub-efforts', '', '### a (x/DESIGN.md)', '', 'spec', '', "## The user's word on this folder", '', 'w',
+  const brief = ['## Repository guidance', '', '### a/CLAUDE.md', '', 'g', '', "## The user's word on this folder", '', 'w',
     '', '## The edit to the spec', '', 'e', '', '## Plan entry', '', 'p'].join('\n')
   const owners = Object.fromEntries(sectionsOf(brief).map((p) => [p.key, oversizedPart([{ ...p, text: 'x'.repeat(PART_BYTES + 1) }], Infinity)]))
   assert.deepEqual(Object.values(owners).map((r) => [r.owner, r.file]),
-    [['user', ''], ['user', 'a (x/DESIGN.md)'], ['user', ''], ['user', ''], ['work', '']])
+    [['user', ''], ['user', 'a/CLAUDE.md'], ['user', ''], ['user', ''], ['work', '']])
 })
 
 const HUGE = PART_BYTES * 3

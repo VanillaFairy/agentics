@@ -43,7 +43,7 @@ import { parseSpec } from '../lib/spec.mjs'
 import { dispatchKey, nodeKey, posix, readJson, specPath } from '../lib/store.mjs'
 import { TIERS } from '../lib/tiers.mjs'
 import { readTree } from '../lib/tree.mjs'
-import { programContext } from '../lib/programs/common.mjs'
+import { briefRoomOf, programContext } from '../lib/programs/common.mjs'
 import { gateUnit, mergeUnit, reviewUnit } from '../lib/programs/execute/integrate.mjs'
 import { executionRig } from './harness/program-rig.mjs'
 
@@ -616,6 +616,34 @@ test("a folder's integration reviewer is handed its sub-efforts' specs and the e
   assert.ok(section.includes(whole.sections.Plan.body), "c's plan is in the brief whole")
   assert.ok(!section.includes('## Design'), "c's Design is behind the path")
   assert.ok(!section.includes('## Evidence'), "c's Evidence is behind the path")
+})
+
+test("a folder whose sub-efforts' specs together pass its reviewer's room is still reviewed, each spec cut to its share", SLOW, async (t) => {
+  const names = ['a', 'b', 'c']
+  const share = 71_000
+  const intent = (name) => Array.from({ length: Math.ceil(share / 1000) }, (_, i) => name + ' intent ' + i + ' ' + 'x'.repeat(980)).join('\n\n')
+  const padded = (name) => specOf('Folder ' + name, [[name + '.D1', name + ' holds.']], [task('k' + name, { realises: 'D' + (names.indexOf(name) + 1) + ', ' + name + '.D1' })])
+    .replace('## Intent\n\nFolder ' + name + '.', '## Intent\n\n' + intent(name))
+  const spec = {
+    '.': specOf('Root', names.map((n, i) => ['D' + (i + 1), n + ' is there.']), names.map((n, i) => subEffort(n, 'D' + (i + 1)))),
+    ...Object.fromEntries(names.map((n) => [n, padded(n)])),
+  }
+  const rig = executionRig(t, { spec })
+  assert.ok(names.length * share > briefRoomOf('reviewer'), "the fixture: the sub-efforts' specs together pass the reviewer's room")
+  const rootWt = rig.worktreeOf('.')
+  const pass = (n) => "import { test } from 'node:test'\ntest('" + n + "', () => {})\n"
+  const merged = commitIn(rootWt, Object.fromEntries(names.flatMap((n) => [['src/k' + n + '.mjs', 'export const k = 1\n'], ['test/k' + n + '.test.mjs', pass(n)]])), 'Merge a, b and c')
+  for (const node of names) rig.log.append('merged', { node, into: rig.branchOf('.'), merged_sha: merged, head_sha: merged })
+  rig.script({ [reviewerKey()]: [reviewed(names.map((n) => claim(n + ' is there')))] })
+  const out = await reviewUnit(rig.ctx, rig.xc, { id: '.', where: { base: rig.base_sha, worktree: rootWt }, unreviewed: names.map((n) => n + '/k' + n) })
+
+  assert.equal(out.outcome, 'reviewed', JSON.stringify(out))
+  const section = call(rig).brief.split('## The specs of its sub-efforts')[1].split('## The spec, your yardstick')[0]
+  for (const n of names) {
+    assert.ok(section.includes(posix(resolve(specPath(rig.repo, rig.effort, n)))), n + "'s full spec is named")
+    assert.ok(section.includes(n + ' intent 0 '), n + "'s spec leads its share")
+  }
+  assert.match(section, /left out to fit this brief/)
 })
 
 test("a sub-folder's integration review is not earned when no child lacked a review and fewer than two met there", SLOW, async (t) => {

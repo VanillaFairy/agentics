@@ -75,6 +75,15 @@ returns its result and writes no result file itself.
   `SURVEYED` leaves the old survey standing for a changed question.
 - A unit that journals steps sets `voids: stepVoids(…)` on its context (`planFolder` alone does).
   Without it a retry replays the step that recorded the stop, and the stop comes straight back.
+- `planFolder` is the one entry for a request to a folder: it hands one under a folder the user
+  wrote to `recomposeFolder`, whose planner calls run read-only. A route that dispatched the planner
+  itself would give it `plannerPermissions`, which write the folder's spec, the user's.
+- A request's journal steps are keyed by its asker's revision and `request.at`. A request that can
+  come again at an unchanged revision (a folder review's round, a goal line at a head) sets `at`, or
+  its second coming replays the first answer from the journal.
+- `drafted`, `reopened` and `held_to` are recorded only inside a `step`, which keeps each single
+  across a relaunch: none has a `stands` case in `freshRecords`, so a call moved out of its step
+  appends again on every re-run.
 - The read at open runs only on a new round (`leafOpen`'s `reopened`): a round reopened after a
   kill was read when it first opened, and its `premise_check` is already on its thread.
 

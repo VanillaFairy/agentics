@@ -20,6 +20,11 @@ decides records; none starts an agent or is a CLI.
 - `commandsFor` takes verification commands only from `command` gotchas. Preflight writes the
   session's commands as gotchas, so a command handed in any other way is never run.
 
+- A folder's `spec` unit anchor is `specAnchorOf`'s spec hash plus the seq of the latest standing
+  rewrite of its tasks, so a rewrite or its veto rules the spec again. The kept spec copy goes by the
+  bare hash: a lookup by anchor goes through `specHashOf`, or finds no copy and hands the reviewer
+  no spec edit.
+
 ## CONCURRENCY MODEL
 
 Called from the execute program's one event loop. Waits use the async lock forms (`acquireAsync`,

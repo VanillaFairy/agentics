@@ -12,7 +12,8 @@ apply to every `roles/*.md`.
 
 - Capability is `tools:` and `commands:` plus the permissions `lib/permissions.mjs` computes:
   `rolePermissions` by `writesOf` for a leaf's producer, `writePermissions` for the planner's spec,
-  `readOnlyPermissions` for the rest. A change to either line
+  `readOnlyPermissions` for the rest, the planner's `recompose` and `draft` calls included: its
+  `Edit` and `Write` never reach a spec the user wrote. A change to either line
   edits `test/fast/role-allowlists.test.mjs` in the same commit.
 - `roleCommands` replaces `<build>`, `<typecheck>` and `<test>` with the effort's established
   commands, and gives an implementer its leaf's criterion checks too. A literal command written in

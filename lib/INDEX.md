@@ -67,6 +67,21 @@ programs. `lib/programs/` and `lib/boundaries/` orchestrate over these; skills c
 - `goalOf` numbers the root's success sentences by position; the spec carries no id. Inserting or
   reordering one renumbers every later `G<n>`, and each entry's `goal:` and each recorded `goal`
   line then silently names a different sentence.
+- Node revisions have two writers: compile, from a spec, and `recompose` (`reactions.mjs`,
+  `by: 'recomposition'`) under a folder the user wrote. A task the run added has no spec entry, so a
+  reader that finds a task through `ownerEntry` finds nothing for it; `designCitedBy` falls back to
+  its asker's entry, and a new reader of a task's entry needs the same (`ownedOf`).
+- `closeItem` restores the user's list only on a choice equal to `VETO` (`reactions.mjs`), a copy of
+  the text in `CHOICES.veto` (`items.mjs`). Change one alone and a veto closes its item with the
+  run's rewrite still in force. `standingRecompositions` reads the same text off stored
+  `item_closed` records, so a rename ships a migration.
+- A cause's line (`lineOf`) and key (`causeOf`, a hash over `ASKED`) are stored on `recomposed`,
+  `parked` and `reopened` records and recomputed from each new request. A renamed request status
+  splits every open line, which starts again at the planner rung; a changed `ASKED` leaves no stored
+  key equal to a new one, so `asked_equal` and `key_returns` never end a line open across it.
+- A finding request's `paths` are its units with the `file:` prefix `fileUnits` (`review-delta.mjs`)
+  mints (`findingRequest`), and `reachesPast` lets a rewrite replace or drop only tasks whose
+  `expects` hold one. Rename the prefix and every such rewrite reaches past and climbs to rung 4.
 
 ## CONCURRENCY MODEL
 

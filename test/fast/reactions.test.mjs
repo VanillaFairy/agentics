@@ -183,6 +183,8 @@ test("a task a rewrite wrote names its cause, returning once an earlier reaction
   assert.deepEqual([first.asker, first.returning], ['api/a', false])
   assert.equal(causeOfTask(nodes, [r(3), r(5)], 'api/c').returning, true)
   assert.equal(causeOfTask(nodes, [r(5)], 'api/a'), null)
+  const m = { file: 'src/a.js', find: 'a', replace: 'b', expect_failing: ['t'] }
+  assert.deepEqual(causeOfTask(nodes, [{ ...r(5), mutations: [m] }], 'api/c').mutations, [m], 'held to the mutation checks of its finding')
 })
 
 const finding = (id, more = {}) => ({ id, severity: 'critical', claim: id + ' is wrong', evidence: 'src/a.js:3', failure_scenario: 'x breaks', remedy: 'code', units: ['file:src/a.js'], check: 'npm test', ...more })

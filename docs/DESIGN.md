@@ -2226,7 +2226,7 @@ that is not empty is the user's: nothing is written and the request parks as a q
 
 Written, the rewrite is a `recomposed` record — the cause (the request's kind, the asker's asked key,
 the things named), the check that failed with no owner, the change, the entries before and after, the
-proof — and a `veto` item in the one list ([Items](#items)) in the approved words: "Tasks rewritten
+proof, a folder finding's mutation checks, which hold each task it wrote (`causeOfTask`) — and a `veto` item in the one list ([Items](#items)) in the approved words: "Tasks rewritten
 in <folder> (your spec): n added, m replaced, k dropped, because <check> failed with no owner. Every
 decision and criterion still has a task, and nothing built was thrown away. Veto restores your list
 and holds the folder on this question." An asking task the rewrite left as it was, a verify task whose

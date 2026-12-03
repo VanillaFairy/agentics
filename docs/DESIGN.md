@@ -2250,7 +2250,11 @@ Its first two rungs are the raise ([Model tier](#model-tier)): fix rounds on the
 tier, until a close repeats every failure key of the close before or is the `raise_at_close`-th
 failed close on that session (`raiseDue` in `lib/reactions.mjs`; the close keeps the count as
 `failed_run`, an older close reading as one); then one fresh round a step up. A close after a raise,
-a pass or another session's round counts from one.
+a pass or another session's round counts from one. The rung belongs to the cause, not to the task that carries it: a
+task a standing rewrite added or replaced for a cause (`causeOfTask`) opens its first round with
+its call's record naming the cause (`tier_by: cause:<key>`), and when an earlier reaction is on the
+cause's line, the cause is returning and the task opens in a fresh session one step above the tier
+its asker's rounds ran on (`tierOf` with `raisedFrom` and `raisedBy`, in `leafOpen`).
 
 **Rungs 3 and 4, and what ends a line.** A request's cause enters the ladder at rung 3, the
 planner asked once; its **line** is the cause's kind and the things it names, along which the

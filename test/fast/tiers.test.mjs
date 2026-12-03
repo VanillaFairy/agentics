@@ -109,6 +109,10 @@ test('a raise steps above a named row, and a resume stands over both', () => {
 
 // ------------------------------------------------------------------ a raise, a resume
 
+test('a task written for a returning cause is raised one step from its first rung, its record naming the cause', () => {
+  assert.deepEqual(tierOf({ role: 'implementer', raisedFrom: { model: 'sonnet', effort: 'high' }, raisedBy: 'cause:abc' }), { model: 'opus', effort: 'medium', by: 'cause:abc' })
+})
+
 test('a raise takes haiku to sonnet at the same effort, and sonnet to opus at medium', () => {
   for (const effort of EFFORTS) {
     assert.deepEqual(tierOf({ role: 'implementer', raisedFrom: { model: 'haiku', effort } }), { model: 'sonnet', effort, by: 'raised' }, effort)

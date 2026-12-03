@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { END_WORDS, VETO, causeOf, checkOf, growingOf, lineEnd, narrowedOf, nextRung, ownedOf, planEditProblems, raiseDue, reachesPast, recomposedText, recompositionOf, rungOf, sectionText, unmetChoices, unmetText, vetoOf } from '../../lib/reactions.mjs'
+import { END_WORDS, VETO, causeOf, causeOfTask, checkOf, growingOf, lineEnd, narrowedOf, nextRung, ownedOf, planEditProblems, raiseDue, reachesPast, recomposedText, recompositionOf, rungOf, sectionText, unmetChoices, unmetText, vetoOf } from '../../lib/reactions.mjs'
 import { normalizeNode } from '../../lib/tree.mjs'
 import { num } from '../../lib/numbers.mjs'
 
@@ -172,4 +172,15 @@ test('a criterion not met reads in part D\'s words, its re-spec choices first', 
   const text = unmetText({ criterion: 'a works', evidence: 'expected 2, got 3', tried: [{ reaction: 'the run\'s rewrite of the tasks of api', cause: 'the fit of api/a', usd: 1.2 }], stands: ['api/b'] })
   assert.equal(text, 'Not met: a works. Evidence: expected 2, got 3.\nTried:\n- the run\'s rewrite of the tasks of api, the fit of api/a, $1.20\nStands: api/b')
   assert.deepEqual(unmetChoices('').map((c) => [c.choice, c.respec]), [['change the criterion', true], ['settle the decision it turned out to need', true], ['hand it to me', false], ['drop it', false]])
+})
+
+test("a task a rewrite wrote names its cause, returning once an earlier reaction is on its cause's line", () => {
+  const c = { kind: 'decompose', key: 'k', names: ['api/a'] }
+  const now = leaf('api/c')
+  const r = (seq) => ({ kind: 'recomposed', seq, node: 'api', asker: 'api/a', cause: c, change: { added: ['api/c'], replaced: [], dropped: [] }, before: [], after: [now] })
+  const nodes = tree(leaf('api/a'), now)
+  const first = causeOfTask(nodes, [r(5)], 'api/c')
+  assert.deepEqual([first.asker, first.returning], ['api/a', false])
+  assert.equal(causeOfTask(nodes, [r(3), r(5)], 'api/c').returning, true)
+  assert.equal(causeOfTask(nodes, [r(5)], 'api/a'), null)
 })

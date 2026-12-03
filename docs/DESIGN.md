@@ -6025,7 +6025,11 @@ which `recordCommands` writes as the investigator's.
   more often, and a call's opening is mostly its brief. So one small effort is kept with the tests,
   `test/fixtures/fixed-effort/`: a project, and its effort's store as the code wrote it — one
   folder, two lanes (a `tdd-triad`; a `tdd` task, then a folder the planner writes, whose survey and
-  probe run). `test/harness/fixed-effort.mjs` runs the execute program over it with the scripted
+  probe run), with one of each reaction its rows count scripted in: the banner task's first round
+  returns `premise_mismatch` to its planner, whose answer leaves it as it was asked, so its Design
+  section is reopened (rung 4) and the script answers that round; and the report's first folder
+  review returns a finding with a check, one request to its planner, answered by a task that a
+  second review rules fixed. `test/harness/fixed-effort.mjs` runs the execute program over it with the scripted
   runner answering each call from what its brief asks, so no model is called and every measurement
   runs. From the run's `dispatched` records, each joined to the start that wrote it, the test computes
   per role: the calls scheduled; the bytes at open — a fresh call's system prompt file and brief, a

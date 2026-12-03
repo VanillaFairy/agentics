@@ -1,9 +1,9 @@
 {
   "lines": {
     "analyst": {
-      "calls": 4,
-      "bytes_at_open": 38007,
-      "bytes_shared": 16539
+      "calls": 8,
+      "bytes_at_open": 80550,
+      "bytes_shared": 38587
     },
     "auditor": {
       "calls": 1,
@@ -21,19 +21,19 @@
       "bytes_shared": 0
     },
     "implementer": {
-      "calls": 3,
-      "bytes_at_open": 27887,
-      "bytes_shared": 12550
+      "calls": 5,
+      "bytes_at_open": 40214,
+      "bytes_shared": 12556
     },
     "planner": {
-      "calls": 1,
-      "bytes_at_open": 18936,
+      "calls": 4,
+      "bytes_at_open": 23268,
       "bytes_shared": 0
     },
     "reviewer": {
-      "calls": 5,
-      "bytes_at_open": 64324,
-      "bytes_shared": 36905
+      "calls": 6,
+      "bytes_at_open": 78714,
+      "bytes_shared": 46357
     },
     "scout": {
       "calls": 2,

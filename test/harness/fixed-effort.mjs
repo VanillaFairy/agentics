@@ -83,15 +83,47 @@ const WRITES = {
   'implementer|count-green': { 'src/count.mjs': COUNT },
   'implementer|summary': { 'src/summary.mjs': SUMMARY, 'test/summary-test.mjs': SUMMARY_TEST },
   'implementer|report/banner': { 'src/banner.txt': 'ok\n' },
+  'implementer|report/banner-test': {
+    'test/banner-test.mjs': "import { test } from 'node:test'\nimport assert from 'node:assert/strict'\nimport { readFileSync } from 'node:fs'\n\n" +
+      "test('the banner says ok', () => assert.equal(readFileSync('src/banner.txt', 'utf8'), 'ok\\n'))\n",
+  },
 }
 
-function play(call, repo) {
+/**
+ * The reactions the fixed effort scripts, one of each kind its rows count. The banner's first round
+ * returns a premise its entry no longer holds (a producer's request); its planner answers it leaving
+ * the banner as it was asked, so the line ends and its Design section is reopened (rung 4), whose
+ * round the script answers with the banner's entry rewritten. The report's first folder review
+ * returns a finding with a check, which goes to its planner as one request, answered by a task.
+ */
+const PREMISE = { status: 'premise_mismatch', text: 'the banner should end with a newline, which its entry does not say', concerns: [] }
+const REOPENED_SPEC = REPORT_SPEC.replace('One banner file the report prints first.', 'One banner file the report prints first, one line ending in a newline.')
+  .replace('  Write the banner', '  Write the banner, one line ending in a newline')
+const FINDING_SPEC = REOPENED_SPEC.replace('## Open questions', [
+  '- **banner-test** — task · realises: D2 · rigor: trivial · after: banner · expects: test/banner-test.mjs',
+  '  Test the banner', '  - [ ] a test reads the banner — check: `node --test test/banner-test.mjs`', '', '## Open questions'].join('\n'))
+const FINDING = (units) => ({
+  id: 'F1', severity: 'critical', claim: 'no test reads the banner', evidence: 'src/banner.txt:1', failure_scenario: 'a banner edit breaks the report unseen',
+  remedy: 'code', units: units.filter((u) => u === 'file:src/banner.txt'), check: 'node --test test/banner-test.mjs',
+})
+
+/** How many calls of `call`'s role on its node this one makes: what a scripted reaction answers. */
+const nthOf = (seen, call) => {
+  const key = call.role.name + '|' + call.node
+  seen.set(key, (seen.get(key) || 0) + 1)
+  return seen.get(key)
+}
+
+function play(call, repo, first, nth, seen) {
   if (call.role.name === 'planner') {
     mkdirSync(dirname(specPath(repo, EFFORT, call.node)), { recursive: true })
-    writeFileSync(specPath(repo, EFFORT, call.node), REPORT_SPEC)
+    if (String(call.brief || '').includes('findings of the folder review')) seen.set('finding', true)
+    writeFileSync(specPath(repo, EFFORT, call.node), seen.get('finding') ? FINDING_SPEC : nth >= 3 ? REOPENED_SPEC : REPORT_SPEC)
     return
   }
-  const files = call.round === 1 && /^producer:/.test(call.thread.key) && WRITES[call.role.name + '|' + call.node]
+  if (first && call.role.name === 'implementer' && call.node === 'report/banner') return
+  // The banner's work comes on the round after its request, whichever round number that is.
+  const files = (call.round === 1 || call.node === 'report/banner') && /^producer:/.test(call.thread.key) && WRITES[call.role.name + '|' + call.node]
   if (!files) return
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(call.cwd, path)), { recursive: true })
@@ -115,10 +147,11 @@ const proberUnits = (brief) => [...String(brief).matchAll(/^- (\S+@\S+)/gm)].map
 const clean = (units) => units.map((unit) => ({ unit, ruling: 'clean', why: 'read it' }))
 
 /** The step the scripted host plays for `call`: a return made from what its brief asks. */
-function answer(call, baseSha) {
+function answer(call, baseSha, first) {
   const role = call.role.name
   const thread = call.thread.key
   const last = thread.split('/').pop()
+  if (role === 'implementer' && call.node === 'report/banner' && first) return { output: PREMISE }
   if (role === 'scout' || role === 'historian' || role === 'doc-researcher') {
     if (role === 'historian') return scoutStep({ hits: [{ commit: baseSha, note: 'the base holds words' }] })
     if (role === 'doc-researcher') return scoutStep({ hits: [{ url: 'https://nodejs.org/api/test.html', note: 'node:test runs the tests' }] })
@@ -131,6 +164,19 @@ function answer(call, baseSha) {
     return { output: {
       mutations: [{ file: 'src/count.mjs', find: 'words(text).length', replace: 'words(text).length + 1', expect_failing: ['test/count-test.mjs'] }],
       units: listed(call.brief, '## The units you rule').map((unit) => ({ unit, ruling: 'examined', why: 'read it' })), retire: [], text: '',
+    } }
+  }
+  if (role === 'reviewer' && thread === 'integration:report:1') {
+    const units = listed(call.brief, '## The units you rule')
+    return { output: {
+      units: units.map((unit) => ({ unit, ruling: unit === 'file:src/banner.txt' ? 'findings' : 'clean', why: 'read it' })),
+      findings: [FINDING(units)], fix_rulings: [], claims: [], notes: '',
+    } }
+  }
+  if (role === 'reviewer' && thread === 'integration:report:2') {
+    return { output: {
+      units: clean(listed(call.brief, '## The units you rule')), findings: [], claims: [], notes: '',
+      fix_rulings: [{ id: 'F1', status: 'fixed', evidence: 'test/banner-test.mjs reads the banner' }],
     } }
   }
   if (role === 'reviewer') {
@@ -186,11 +232,14 @@ export async function runFixedEffort(t) {
   const script = {}
   const runner = scriptedRunner(script, { log, now: () => NOW })
   let made = 0
+  const seen = new Map()
   const runAgent = (call) => {
     if (++made > MOST_CALLS) throw new Error('the fixed effort asked for more than ' + MOST_CALLS + ' calls')
     const key = call.role.name + '|' + call.node + '|' + call.thread.key
-    play(call, repo)
-    ;(script[key] ||= []).push(answer(call, base_sha))
+    const nth = nthOf(seen, call)
+    const first = nth === 1
+    play(call, repo, first, nth, seen)
+    ;(script[key] ||= []).push(answer(call, base_sha, first))
     return runner.runAgent(call)
   }
   const saved = Object.fromEntries(Object.keys(GIT_ENV).map((k) => [k, process.env[k]]))

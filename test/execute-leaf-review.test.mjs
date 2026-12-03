@@ -127,7 +127,10 @@ describe('the leaf unit', { concurrency: 4 }, () => {
         producer: { status: 'done', concerns: [], text: 'ROUND-ONE-ACCOUNT' }, units: record.units, prior: [],
       }).split(MARK)[0]
       assert.ok(one.brief.startsWith(lead), "review 1's prompt is reviewerBrief's: the span, the return, the units")
-      assert.ok(one.brief.includes(opened.brief.trim()), "and the leaf's brief as its producer has it")
+      // The leaf's brief as its producer has it, with the Evidence part only a judge is handed, before its Gotchas.
+      const [work, run] = opened.brief.trim().split('\n\n## Gotchas\n')
+      assert.ok(one.brief.includes(work + '\n\n## Evidence\n'), "and the leaf's brief as its producer has it, the evidence added")
+      assert.ok(one.brief.includes('## Gotchas\n' + run), 'its run parts as the producer has them')
     })
 
     test('a later review rules only the files of the fix span', T, async () => {

@@ -2647,12 +2647,12 @@ checks a leaf against its own criteria.
 
 The `probe` program attacks a written artefact — a design, a proposal, a spec — before anyone
 builds from it. The probers are not the author: each is an analyst handed the document and the
-repository's excerpts and nothing from the author. Findings sit on the design ladder
-(**ambiguity** blocks ratification; **gap** is designed away or accepted out loud; **note** is
-advisory). A question the artefact's level of detail leaves to its builder — a type, a call order,
-a timing, an edge a planned test's criterion pins — is a note, not an ambiguity: the layer below or
-the red test settles it, and a review that blocked on it would keep finding precision in the text
-written to answer the last round, never converging. When a person drives it there is no fix loop: the probe reports and a human rules. The
+repository's excerpts and nothing from the author. A prober's findings sit on two rungs
+(**ambiguity** blocks ratification; **gap** is designed away or accepted out loud), and its return
+holds nothing else: an advisory grade is output the prober pays for and nothing reads. A question the artefact's level of detail leaves to its builder — a
+type, a call order, a timing, an edge a planned test's criterion pins — is no finding: the layer
+below or the red test settles it, and a review that blocked on it would keep finding precision in
+the text written to answer the last round, never converging. When a person drives it there is no fix loop: the probe reports and a human rules. The
 one loop is the [autonomous review](#autonomous-review) of a planner-written spec. The ladder's and
 the disposition's wording are the verbatim blocks `design-severity-ladder` and `probe-disposition`
 in the `design` and `challenge-idea` skills; every prober's brief carries the ladder word for word
@@ -2668,7 +2668,7 @@ them. The coverage declares the specs handed over; an ancestor whose spec cannot
 
 **A probe attacks what the artefact adds, reshapes or removes.** Every prober's brief says so: a
 finding whose claim holds of the repository with the artefact unapplied — a cost the code already
-carries that the artefact neither creates nor changes — is a `note`, however real, and an axis on
+carries that the artefact neither creates nor changes — is no finding, however real, and an axis on
 which the artefact adds and reshapes nothing is ruled `clean` by the prober, its why saying so.
 Only a prober's ruling reads `clean`; code never rules a unit.
 
@@ -2895,9 +2895,7 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
    its ambiguities; one that left a unit unruled escalates `review_incomplete`. A round a prober's
    role fault cut short records nothing and holds the folder on that fault. The findings still to
    settle are the ambiguities and gaps no disposition on the ledger has settled: a finding the probe
-   carries from an earlier round stays settled. A note is advisory: it stays in the round's record
-   and never reaches the planner, because an edit made for it would void the review that raised
-   it, and a round whose findings are all notes would never let the gate open on the text it read.
+   carries from an earlier round stays settled.
 3. **Settle.** The planner's session, resumed with the findings, gives every finding still to
    settle a disposition in its return, and that disposition is incorporated (the spec changed).
    `spec-settle` reads it: a discard, or a finding left out, is refused and goes back to the
@@ -5681,7 +5679,7 @@ integration review or survey lost), `declared` (what rests on a declaration — 
 
 `items.jsonl` holds `{kind: 'item', item, seq}` and `{kind: 'judged', id, ruling: holds | fails |
 unsure, at, seq}` (a `holds` that could not be re-anchored is stored as `unsure` with `requested`
-and `why`). An item is `{id, question, topic, ground[], kind, claim, spans[{path, start, end, at}],
+and `why`; a one-shot's retirement is a `fails` with `by` and `why`). An item is `{id, question, topic, ground[], kind, claim, spans[{path, start, end, at}],
 queries[{pattern, scope[], result[{path, text}]}], sources[{url, version, retrieved}], rests_on[],
 detail?, from_return}`; `at` is a commit sha or `snapshot:<hash>`. Raw returns sit in
 `returns/<stamp>[-<n>]-<kind>.json` (`survey`, `probe`, `solutions`, `approach`; an `approach`
@@ -6197,6 +6195,15 @@ escalation of the verify task a folder's park names: the task runs again and its
 rewrite. Under a root with a sentence that states no form the park stays and is listed. Archived
 efforts are read and never written. A dry run by default, `--yes` writes, `--store <dir>` reads a
 store directory and never writes it, and a second run finds only what stays.
+
+`tools/migrate-drop-notes.mjs`, run once after upgrading to the release where a prober's findings
+are ambiguities and gaps alone ([Probe](#probe)), retires every `challenge:` evidence item whose
+latest revision holds `detail.severity: note` and which no later judgement already put out of the
+pool: one `judged {ruling: fails, by: migration}` line each, appended to the project's evidence log,
+so a narrowed review never carries a note forward, and a stored finding with no severity on the
+ladder reads as an ambiguity. It lists the ids by artefact. A dry run by default, `--yes` writes,
+`--store <dir>` names a store directory in place of the repository's `.agentics/`, and a second run
+finds nothing.
 
 `tools/migrate-dial-to-rows.mjs`, run once after upgrading to the release where every tier comes from
 the tier table ([Model tier](#model-tier)), keeps each execution opened at the `low` or `max` dial on

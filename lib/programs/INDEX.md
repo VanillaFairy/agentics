@@ -67,6 +67,9 @@ returns its result and writes no result file itself.
   only the new files its brief carried whole (`handedOf`), so it reads `not_read` on any other named
   file, and keys on what its brief showed alone, so a later landing on a file it opened leaves the
   read standing.
+- `unusedOf` (`boundaries/leaf-close.mjs`) reads a producer's opened files from the same `tool_used`
+  Reads, which `runLeaf` gets by passing `recordReads`; a producer dispatched without it has every
+  handed path recorded in `close.unused`.
 - The read's thread key (`readUnit`) names the release that voided its last read (`voided` from
   `marksOwed`). Without it a retry of a `contract_drift` park asks a question equal to the gone
   read's, and `dispatch` replays the stored `gone` instead of reading again.
@@ -86,6 +89,14 @@ returns its result and writes no result file itself.
   appends again on every re-run.
 - The read at open runs only on a new round (`leafOpen`'s `reopened`): a round reopened after a
   kill was read when it first opened, and its `premise_check` is already on its thread.
+
+- `keptAxes` (`probe.mjs`) reuses derived axes for any folder whose guidance reads the same
+  (`guidanceKey`), across efforts. The key holds neither `axesBrief`'s text nor the analyst's tier,
+  so a change to how axes are derived is met by the kept files under the evidence store's `axes/`
+  until they are removed.
+- `specReviewed` (`boundaries/spec.mjs`) writes the `scout_cut` skip only on a probe result whose
+  `repo_ground.status` is `looked_up`. Rename that status in `probe.mjs` and the cut stops being
+  counted, with no error.
 
 ## DEPENDENCIES
 

@@ -71,17 +71,34 @@ programs. `lib/programs/` and `lib/boundaries/` orchestrate over these; skills c
   `by: 'recomposition'`) under a folder the user wrote. A task the run added has no spec entry, so a
   reader that finds a task through `ownerEntry` finds nothing for it; `designCitedBy` falls back to
   its asker's entry, and a new reader of a task's entry needs the same (`ownedOf`).
-- `closeItem` restores the user's list only on a choice equal to `VETO` (`reactions.mjs`), a copy of
-  the text in `CHOICES.veto` (`items.mjs`). Change one alone and a veto closes its item with the
-  run's rewrite still in force. `standingRecompositions` reads the same text off stored
-  `item_closed` records, so a rename ships a migration.
+- `closeItem` (`answers.mjs`) restores the user's list only on a choice equal to `VETO`, one of the
+  `VETO_CHOICES` every veto item offers (`reactions.mjs`). `standingRecompositions` reads the same
+  text off stored `item_closed` records, so rewording a choice ships a migration.
 - A cause's line (`lineOf`) and key (`causeOf`, a hash over `ASKED`) are stored on `recomposed`,
-  `parked` and `reopened` records and recomputed from each new request. A renamed request status
-  splits every open line, which starts again at the planner rung; a changed `ASKED` leaves no stored
-  key equal to a new one, so `asked_equal` and `key_returns` never end a line open across it.
-- A finding request's `paths` are its units with the `file:` prefix `fileUnits` (`review-delta.mjs`)
-  mints (`findingRequest`), and `reachesPast` lets a rewrite replace or drop only tasks whose
-  `expects` hold one. Rename the prefix and every such rewrite reaches past and climbs to rung 4.
+  `parked` and `reopened` records and recomputed from each new request. A renamed request kind
+  (`REQUEST_KINDS` in `schemas.mjs`) or a changed `nameKey` spelling splits every open line, which
+  starts again at the planner rung; a changed `ASKED` leaves no stored key equal to a new one, so
+  `asked_equal` and `key_returns` never end a line open across it.
+- A new request kind needs a row in each table that reads it, since each defaults silently: with no
+  `CHECKS` row (`reactions.mjs`) its unmet check reads "the check of"; missing from `REVISES`
+  (`programs/execute/folder.mjs`) it reaches the planner as a fresh answer brief, and any spec edit
+  passes as its answer without revising the asking leaf (`replanOf`); `WANTING` (`skips.mjs`)
+  decides whether it counts as a find against a cut check.
+- Kind `finding` is both a folder review's request and a verify task's. `checkOf`, `parksOf`
+  (`programs/execute/recompose.mjs`) and `findingLines` (`briefs/execute.mjs`) tell them apart only
+  by the asker's name, `folder` or `task` (`requestOf`'s `asker`): a folder's request built without
+  `asker: 'folder'` is handled as a verify task's.
+- `findingRequest` turns a review's units into names through `nameOf`, so a `file:<path>` unit
+  (`fileUnits` in `review-delta.mjs`) becomes a `file` name, and `reachesPast` lets a rewrite replace
+  or drop only tasks whose `expects` hold a named file. Rename the prefix and every such rewrite
+  reaches past and climbs to rung 4.
+- `skipsOf` drops, with no error, a `skip` whose `check` has no `CUTS` row. `freshRecords` has no
+  `stands` case for `skip`, so each writer keeps its record single: `evidenceCut` (leaf-open) reads
+  the events first, and the `scout_cut` skip is written inside `specReviewed`'s journal step. A
+  writer that does neither inflates the cost block's cut line on every re-run.
+- `carriedFinding` (`evidence.mjs`) reads a stored severity outside `SEVERITIES` as `ambiguity`, so
+  a store `tools/migrate-drop-notes.mjs` has not run on carries every old `note` back into a
+  narrowed review as a blocking ambiguity.
 
 ## CONCURRENCY MODEL
 

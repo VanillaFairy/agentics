@@ -59,6 +59,15 @@ put back where it started.
 - A conflict's rebase counts as sent once a `rebase` message names the conflict's head (`replay`),
   whichever batch sent it: the loop guard dedupes a second one at the same round, so checking for a
   message newer than the batch line would send none and never take the conflict up.
+- `SEND_BACKS` (`loop-guard.mjs`) is copied into `tools/rules/send-back-guard.mjs`. A kind added
+  to the guard alone is not linted, so a `message` built for it elsewhere starts a loop nothing ends.
+- `routeOf` (leaf-close) reads a routed close whose status is not `request` as a verify task's
+  finding, so in a store `tools/migrate-request-cause.mjs` has not run on, an old `decompose` or
+  `premise_mismatch` route replays as a finding.
+- `shortOpen` (`spec.mjs`) opens a gate short of a gap on text the closing review did not read only
+  when every disposition after that review carries the spec's current `hash`, which
+  `recordDisposition` (`lib/approval.mjs`) stamps. A disposition written without it keeps that gate
+  shut.
 
 ## DEPENDENCIES
 

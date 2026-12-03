@@ -974,11 +974,12 @@ test('spec-gate: the narrowed round after an ambiguity-only round closes the rev
   assert.equal(specGate(xc, { folder: 'p', edited: true }).ratifiable, false, 'a later edit is no text the settlement left')
 })
 
-test('spec-reviewed: a gap in either round, or a round before that settled nothing, closes nothing short', (t) => {
+test('spec-reviewed: a gap in either round, a round before that settled nothing, or a settled finding back closes nothing short', (t) => {
   const cases = {
     'a gap in the round before': [[finding('P1', 'ambiguity', 'Two meanings of tick', { item: 'Ia' }), finding('P2', 'gap', 'No retry', { item: 'Ig' })], [finding('P1', 'ambiguity', 'Which tick', { item: 'Ib' })]],
     'a gap in the narrowed round': [[finding('P1', 'ambiguity', 'Two meanings of tick', { item: 'Ia' })], [finding('P1', 'gap', 'No retry', { item: 'Ig' })]],
     'a clean round before': [[], [finding('P1', 'ambiguity', 'Which tick', { item: 'Ib' })]],
+    'the incorporated ambiguity carried back': [[finding('P1', 'ambiguity', 'Two meanings of tick', { item: 'Ia' })], [finding('P1', 'ambiguity', 'Two meanings of tick', { item: 'Ia', carried: true })]],
   }
   for (const [name, [before, after]] of Object.entries(cases)) {
     const xc = rig(t)

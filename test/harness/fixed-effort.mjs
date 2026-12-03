@@ -72,7 +72,7 @@ const SUMMARY_TEST = [
 const REPORT_SPEC = [
   '# The report', '', '## Intent', '', 'Print the report of a text.', '', '## Decisions', '',
   '## Design', '', 'One banner file the report prints first.', '', '## Plan', '',
-  '- **banner** — task · realises: D2 · rigor: trivial · expects: src/banner.txt',
+  '- **banner** — task · realises: D2 · goal: G3 · rigor: trivial · expects: src/banner.txt',
   '  Write the banner', '  - [ ] the banner says ok — check: `node check.mjs banner`', '',
   '## Open questions', '', '## Evidence', '', "The root's.", '',
 ].join('\n')
@@ -102,7 +102,7 @@ const PREMISE = {
 const REOPENED_SPEC = REPORT_SPEC.replace('One banner file the report prints first.', 'One banner file the report prints first, one line ending in a newline.')
   .replace('  Write the banner', '  Write the banner, one line ending in a newline')
 const FINDING_SPEC = REOPENED_SPEC.replace('## Open questions', [
-  '- **banner-test** — task · realises: D2 · rigor: trivial · after: banner · expects: test/banner-test.mjs',
+  '- **banner-test** — task · realises: D2 · goal: G3 · rigor: trivial · after: banner · expects: test/banner-test.mjs',
   '  Test the banner', '  - [ ] a test reads the banner — check: `node --test test/banner-test.mjs`', '', '## Open questions'].join('\n'))
 const FINDING = (units) => ({
   id: 'F1', severity: 'critical', claim: 'no test reads the banner', evidence: 'src/banner.txt:1', failure_scenario: 'a banner edit breaks the report unseen',

@@ -1,6 +1,6 @@
-{"kind":"planned","node":".","execution":"","by":"compile","seq":8,"written_at":"2026-12-02T22:16:33.318Z","plugin":"7.13.0"}
-{"kind":"planned","node":"count-red","execution":"","by":"compile","seq":9,"written_at":"2026-12-02T22:16:33.318Z","plugin":"7.13.0"}
-{"kind":"planned","node":"count-green","execution":"","by":"compile","seq":10,"written_at":"2026-12-02T22:16:33.318Z","plugin":"7.13.0"}
-{"kind":"planned","node":"count-audit","execution":"","by":"compile","seq":11,"written_at":"2026-12-02T22:16:33.318Z","plugin":"7.13.0"}
-{"kind":"planned","node":"summary","execution":"","by":"compile","seq":12,"written_at":"2026-12-02T22:16:33.318Z","plugin":"7.13.0"}
-{"kind":"planned","node":"report","execution":"","by":"compile","seq":13,"written_at":"2026-12-02T22:16:33.318Z","plugin":"7.13.0"}
+{"kind":"planned","node":".","execution":"","by":"compile","seq":8,"written_at":"2026-12-03T11:10:52.897Z","plugin":"7.14.0"}
+{"kind":"planned","node":"count-red","execution":"","by":"compile","seq":9,"written_at":"2026-12-03T11:10:52.897Z","plugin":"7.14.0"}
+{"kind":"planned","node":"count-green","execution":"","by":"compile","seq":10,"written_at":"2026-12-03T11:10:52.897Z","plugin":"7.14.0"}
+{"kind":"planned","node":"count-audit","execution":"","by":"compile","seq":11,"written_at":"2026-12-03T11:10:52.897Z","plugin":"7.14.0"}
+{"kind":"planned","node":"summary","execution":"","by":"compile","seq":12,"written_at":"2026-12-03T11:10:52.897Z","plugin":"7.14.0"}
+{"kind":"planned","node":"report","execution":"","by":"compile","seq":13,"written_at":"2026-12-03T11:10:52.897Z","plugin":"7.14.0"}

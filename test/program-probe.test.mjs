@@ -82,7 +82,7 @@ function proberOut(units, { findings = [], skip = [], extra = [], over = {} } = 
     units: ruled.map((unit) => ({
       unit, ruling: findings.some((f) => f.axis + '@' + f.section === unit) ? 'findings' : 'clean', ids: [], why: 'why ' + unit,
     })),
-    notes: '', stop_reason: 'exhausted', not_reached: '', ...over,
+    stop_reason: 'exhausted', not_reached: '', ...over,
   }
 }
 const FAIL = { status: 'failed', cause: 'host_error' }
@@ -719,7 +719,7 @@ test("what a prober names in not_reached is read into the coverage's unreached",
 // --- the record --------------------------------------------------------------------------------
 
 test('every prober returned: the round is recorded once, anchored to the snapshot', async (t) => {
-  const findings = [finding('yagni', 'gap', 'intent', 4), finding('invariants', 'note', 'design', 8)]
+  const findings = [finding('yagni', 'gap', 'intent', 4), finding('invariants', 'gap', 'design', 8)]
   const { script } = scriptFor(DOC, STANDING, { probers: { 1: (u) => [{ output: proberOut(u, { findings }) }] } })
   const { rig, args, result } = await probeIn(t, { script })
   const returns = probeReturns(rig.repo)
@@ -844,7 +844,7 @@ test('a ruling for a unit the prober was not handed rules nothing', async (t) =>
 })
 
 test('every ambiguity is listed and keeps the probe unratifiable', async (t) => {
-  const findings = [finding('ambiguity', 'ambiguity', 'intent', 4), finding('yagni', 'gap', 'design', 8), finding('invariants', 'note', 'design', 8)]
+  const findings = [finding('ambiguity', 'ambiguity', 'intent', 4), finding('yagni', 'gap', 'design', 8), finding('invariants', 'gap', 'design', 8)]
   const { script } = scriptFor(DOC, STANDING, { probers: { 1: (u) => [{ output: proberOut(u, { findings }) }] } })
   const { result } = await probeIn(t, { script })
   const ambiguous = result.findings.filter((f) => f.severity === 'ambiguity').map((f) => f.id)
@@ -854,8 +854,8 @@ test('every ambiguity is listed and keeps the probe unratifiable', async (t) => 
   assert.equal(result.ratifiable, false)
 })
 
-test('a gap or a note leaves a complete probe ratifiable', async (t) => {
-  const findings = [finding('yagni', 'gap', 'design', 8), finding('invariants', 'note', 'design', 8)]
+test('gaps leave a complete probe ratifiable', async (t) => {
+  const findings = [finding('yagni', 'gap', 'design', 8), finding('invariants', 'gap', 'design', 8)]
   const { script } = scriptFor(DOC, STANDING, { probers: { 1: (u) => [{ output: proberOut(u, { findings }) }] } })
   const { result } = await probeIn(t, { script })
   assert.deepEqual(result.ambiguities, [])

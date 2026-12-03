@@ -48,7 +48,7 @@ test('reviewScope narrows a re-review to the changed lines and carries what no e
   const finding = (start, end, axis) => record(repo, {
     question: path, topic: 'challenge:' + axis, ground: [path], kind: 'behaviour',
     claim: axis + ' finding at ' + start, spans: [{ path, start, end, at: first.snapshot }],
-    detail: { axis, severity: 'note', section: '§1', evidence: 'e' },
+    detail: { axis, severity: 'gap', section: '§1', evidence: 'e' },
   })
   const kept = finding(5, 7, 'yagni')
   const touched = finding(30, 32, 'ambiguity')
@@ -103,7 +103,7 @@ test('reviewScope carries a finding anchored two snapshots before since and unto
   const finding = (file, at, extra = {}) => record(repo, {
     question: file, topic: 'challenge:yagni', ground: [file], kind: 'behaviour',
     claim: 'a yagni finding in ' + file, spans: [{ path: file, start: 5, end: 7, at }],
-    detail: { axis: 'yagni', severity: 'note', section: '§1', evidence: 'e' }, ...extra,
+    detail: { axis: 'yagni', severity: 'gap', section: '§1', evidence: 'e' }, ...extra,
   })
   const s1 = reviewScope(repo, path).snapshot
   const old = finding(path, s1)

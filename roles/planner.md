@@ -221,7 +221,7 @@ is checked and reviewed before it resumes. An answer that states or changes a de
 ## Settling the review's findings
 
 The autonomous review's ambiguities and gaps come back to you as a message, in full, with the ids
-to settle; its notes are advisory and never reach you. Incorporate each one: change the spec's
+to settle. Incorporate each one: change the spec's
 Design, Plan or Open questions because of it, and give it the disposition **incorporated**. Change
 nothing the findings do not ask for: every edit is reviewed again. A finding whose fix would state
 or change a decision is not yours: return `needs_decision` with the question. Edit the spec, then

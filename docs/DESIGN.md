@@ -2662,12 +2662,12 @@ checks a leaf against its own criteria.
 
 The `probe` program attacks a written artefact — a design, a proposal, a spec — before anyone
 builds from it. The probers are not the author: each is an analyst handed the document and the
-repository's excerpts and nothing from the author. Findings sit on the design ladder
-(**ambiguity** blocks ratification; **gap** is designed away or accepted out loud; **note** is
-advisory). A question the artefact's level of detail leaves to its builder — a type, a call order,
-a timing, an edge a planned test's criterion pins — is a note, not an ambiguity: the layer below or
-the red test settles it, and a review that blocked on it would keep finding precision in the text
-written to answer the last round, never converging. When a person drives it there is no fix loop: the probe reports and a human rules. The
+repository's excerpts and nothing from the author. A prober's findings sit on two rungs
+(**ambiguity** blocks ratification; **gap** is designed away or accepted out loud), and its return
+holds nothing else: an advisory grade is output the prober pays for and nothing reads. A question the artefact's level of detail leaves to its builder — a
+type, a call order, a timing, an edge a planned test's criterion pins — is no finding: the layer
+below or the red test settles it, and a review that blocked on it would keep finding precision in
+the text written to answer the last round, never converging. When a person drives it there is no fix loop: the probe reports and a human rules. The
 one loop is the [autonomous review](#autonomous-review) of a planner-written spec. The ladder's and
 the disposition's wording are the verbatim blocks `design-severity-ladder` and `probe-disposition`
 in the `design` and `challenge-idea` skills; every prober's brief carries the ladder word for word
@@ -2683,7 +2683,7 @@ them. The coverage declares the specs handed over; an ancestor whose spec cannot
 
 **A probe attacks what the artefact adds, reshapes or removes.** Every prober's brief says so: a
 finding whose claim holds of the repository with the artefact unapplied — a cost the code already
-carries that the artefact neither creates nor changes — is a `note`, however real, and an axis on
+carries that the artefact neither creates nor changes — is no finding, however real, and an axis on
 which the artefact adds and reshapes nothing is ruled `clean` by the prober, its why saying so.
 Only a prober's ruling reads `clean`; code never rules a unit.
 
@@ -2910,9 +2910,7 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
    its ambiguities; one that left a unit unruled escalates `review_incomplete`. A round a prober's
    role fault cut short records nothing and holds the folder on that fault. The findings still to
    settle are the ambiguities and gaps no disposition on the ledger has settled: a finding the probe
-   carries from an earlier round stays settled. A note is advisory: it stays in the round's record
-   and never reaches the planner, because an edit made for it would void the review that raised
-   it, and a round whose findings are all notes would never let the gate open on the text it read.
+   carries from an earlier round stays settled.
 3. **Settle.** The planner's session, resumed with the findings, gives every finding still to
    settle a disposition in its return, and that disposition is incorporated (the spec changed).
    `spec-settle` reads it: a discard, or a finding left out, is refused and goes back to the
@@ -2924,10 +2922,23 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
    reviewed hash and its `P<n>` when it has none).
 4. **Converge.** `spec-reviewed` escalates `review_not_converging` when a finding still to settle
    has the same axis, section and claim as one the previous round's file holds and the ledger shows
-   incorporated: a computed exit, never a round counter (L2).
+   incorporated: a computed exit, never a round counter (L2). The review also ends **short of a
+   gap** (the user's rule R8): when the round before returned ambiguities alone, each one
+   incorporated, the narrowed round after it closes the review unless it returns a gap still to
+   settle (`closesShort`). Each round digs into the text the last one wrote, so a round of
+   ambiguities on it finds finer detail, not structure, and one more round is all it earns. That
+   round's `reviewed` line carries `closed_short {round}`, the folder's review round it is; its
+   ambiguities still go to the planner, and its settlement is not reviewed again. The end is a state
+   of the records, not a count of rounds.
 5. **Prepare.** The gate is the `spec-gate` boundary, `approvalGate` on the ledger, the one the
    design session reads: the latest review of the spec as it stands is complete and every
-   ambiguity it returned has a disposition. An incorporation edited the spec, so it buys a
+   ambiguity it returned has a disposition. It also opens on a review closed short of a gap
+   (`shortOpen`): the folder's latest `reviewed` line carries `closed_short`, no preparation
+   followed it, every ambiguity it returned has a disposition, and the spec is the text that round
+   read or the text the dispositions after it left, each disposition recording the spec's hash as it
+   was written; any other edit shuts it. The sections that settlement changed since the round's
+   snapshot read "not reviewed after round n" (`unreviewedOf` in `lib/approval.mjs`, the snapshot's
+   folder entry), never as reviewed. An incorporation edited the spec, so it buys a
    narrowed re-review; a gate still shut on a round that edited nothing escalates
    `review_not_converging`. Then `spec-prepare` records the `prepared` ledger line naming the raw
    return the passing review recorded (an empty one when it found nothing new; its snapshot, else
@@ -5024,10 +5035,12 @@ one read-only call — it writes no file, no lock and no `seq`. The payload:
 `folders`, `nodes` and `cost`.
 
 `folders` is every folder that holds a spec, root first, each `{id, title, approval, blocking,
-recomposed, spec: {path}}`: `title` and `blocking` (its open `blocking` questions) from `parseSpec`,
-`approval` from `approvalState`, `recomposed` the run's rewrites of its tasks open for veto; a node's
+recomposed, unreviewed, spec: {path}}`: `title` and `blocking` (its open `blocking` questions) from `parseSpec`,
+`approval` from `approvalState`, `recomposed` the run's rewrites of its tasks open for veto,
+`unreviewed` the sections of a prepared spec no review read, as "<sections>: not reviewed after
+round n" (`unreviewedOf`, [Autonomous review](#autonomous-review)), else ''; a node's
 `files.spec` carries `recomposed`, the seq of the record that wrote it, while the run's rewrite holds
-it. Both are additive and the format stays 4. `nodes` is every live node, the root’s subtree first and then any node the tree
+it. All three are additive and the format stays 4. `nodes` is every live node, the root’s subtree first and then any node the tree
 cannot reach, each `{id, label, parent, kind, author, title, intent, context, rigor, role, expects,
 deps, acceptance, status, event, stage, branch, worktree, commits, live, files, card}`: `label` is
 the node's own label, else the last segment of its id (the effort's name at the root); `author` is
@@ -5224,10 +5237,12 @@ their questions to the run) · `answer_read {folder, park, state: settled | not_
 reading, open, opens, by: planner}` (the planner's account of the user's answer to its question, the
 reading marked as the asker's; [Items](#items)) · `prepared {folder, hash,
 review, by: planner, rules[], renamed_from?}` · `compiled {folder, hash}` · `disposition {folder, finding,
-outcome: incorporated | discarded, by: user | planner | session}` (`session` never for an ambiguity) · `review_skipped {folder, hash, reason}` ·
-`reviewed {folder, hash, complete, remaining[], ambiguities[], clean[], sections{}}` (one per
+outcome: incorporated | discarded, by: user | planner | session, hash}` (`session` never for an ambiguity; `hash` the spec as it
+stood when the disposition was written) · `review_skipped {folder, hash, reason}` ·
+`reviewed {folder, hash, complete, remaining[], ambiguities[], clean[], sections{}, closed_short?{round}}` (one per
 review round; `clean` the sections every unit of which the round ruled with no finding, each once,
-and `sections` the section of each settlement id; `lib/next.mjs` reads the latest, and the gate
+and `sections` the section of each settlement id; `closed_short` on a complete round that closed
+the autonomous review short of a gap, `round` the folder's review round it is; `lib/next.mjs` reads the latest, and the gate
 reads the latest at the current hash and every later line's `clean`, a line without them read as
 empty). `renamed_from` is the old
 folder id, on the line `effort.mjs rename` appends for a renamed folder. A finding is named by its
@@ -5712,7 +5727,7 @@ integration review or survey lost), `declared` (what rests on a declaration — 
 
 `items.jsonl` holds `{kind: 'item', item, seq}` and `{kind: 'judged', id, ruling: holds | fails |
 unsure, at, seq}` (a `holds` that could not be re-anchored is stored as `unsure` with `requested`
-and `why`). An item is `{id, question, topic, ground[], kind, claim, spans[{path, start, end, at}],
+and `why`; a one-shot's retirement is a `fails` with `by` and `why`). An item is `{id, question, topic, ground[], kind, claim, spans[{path, start, end, at}],
 queries[{pattern, scope[], result[{path, text}]}], sources[{url, version, retrieved}], rests_on[],
 detail?, from_return}`; `at` is a commit sha or `snapshot:<hash>`. Raw returns sit in
 `returns/<stamp>[-<n>]-<kind>.json` (`survey`, `probe`, `solutions`, `approach`; an `approach`
@@ -6242,6 +6257,15 @@ to its kind. What it cannot carry it lists: a step two old statuses would key th
 recomposition's or a draft's session named by an old status, with what its calls cost; either is
 bought again only when next used. It moves no stamp. A dry run by default, `--yes` writes, `--store
 <dir>` reads a store directory and never writes it, and a second run rewrites nothing.
+
+`tools/migrate-drop-notes.mjs`, run once after upgrading to the release where a prober's findings
+are ambiguities and gaps alone ([Probe](#probe)), retires every `challenge:` evidence item whose
+latest revision holds `detail.severity: note` and which no later judgement already put out of the
+pool: one `judged {ruling: fails, by: migration}` line each, appended to the project's evidence log,
+so a narrowed review never carries a note forward, and a stored finding with no severity on the
+ladder reads as an ambiguity. It lists the ids by artefact. A dry run by default, `--yes` writes,
+`--store <dir>` names a store directory in place of the repository's `.agentics/`, and a second run
+finds nothing.
 
 `tools/migrate-dial-to-rows.mjs`, run once after upgrading to the release where every tier comes from
 the tier table ([Model tier](#model-tier)), keeps each execution opened at the `low` or `max` dial on

@@ -85,7 +85,7 @@ test('a reviewer grades findings, rules fixes and rules claims on the fixed ladd
 })
 
 test('a prober grades findings on the design ladder', () => {
-  assert.deepEqual(schemaOf('prober').properties.findings.items.properties.severity.enum, ['ambiguity', 'gap', 'note'])
+  assert.deepEqual(schemaOf('prober').properties.findings.items.properties.severity.enum, ['ambiguity', 'gap'])
 })
 
 test('schemaOf and kindOf answer for every name and refuse an unknown one', () => {

@@ -404,7 +404,7 @@ test('a probe of another artefact refuses not_this_spec, recording nothing', (t)
 
 test('a round whose record kept no snapshot, its findings unrecorded, is recorded incomplete at the spec\'s current hash', (t) => {
   const repo = specRepo(t)
-  const findings = [{ ...ambiguity('P1', ''), severity: 'note' }]
+  const findings = [{ ...ambiguity('P1', ''), severity: 'gap' }]
   const out = fromRun(repo, result(repo, PROBE_RUN, probe(repo, { findings, snapshot: '', unrecorded: ['P1'] })))
   assert.equal(out.ok, true, JSON.stringify(out))
   const [line] = reviewedLines(repo)

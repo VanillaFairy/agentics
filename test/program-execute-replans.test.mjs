@@ -56,7 +56,7 @@ const putSpec = (rig, folder, text) => {
 }
 const STANDING = [...STANDING_AXES, PLAN_AXIS, QUIET_AXIS].map((a) => a.key)
 const cleanProber = (units) => ({
-  findings: [], units: units.map((unit) => ({ unit, ruling: 'clean', ids: [], why: 'why ' + unit })), notes: '', stop_reason: 'exhausted', not_reached: '',
+  findings: [], units: units.map((unit) => ({ unit, ruling: 'clean', ids: [], why: 'why ' + unit })), stop_reason: 'exhausted', not_reached: '',
 })
 /** Probe round `n` over `text` for folder `p`: a locate turn that ends every ask, and one prober that rules every unit clean. */
 const probing = (n, text) => ({

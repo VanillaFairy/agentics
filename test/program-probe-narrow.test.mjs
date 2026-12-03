@@ -67,16 +67,16 @@ const proberOut = (units, findings = []) => ({
   units: units.map((unit) => ({
     unit, ruling: findings.some((f) => f.axis + '@' + f.section === unit) ? 'findings' : 'clean', ids: [], why: 'why ' + unit,
   })),
-  notes: '', stop_reason: 'exhausted', not_reached: '',
+  stop_reason: 'exhausted', not_reached: '',
 })
 const FAIL = { status: 'failed', cause: 'host_error' }
 
 // The last review's findings on DOC: one on the line EDITED changes (9), the others on lines it leaves.
-const NOTE = finding('yagni', 'note', 'intent', 4, 'CARRIED_NOTE_TOKEN the key is never defined')
+const INTENT_GAP = finding('yagni', 'gap', 'intent', 4, 'CARRIED_INTENT_GAP_TOKEN the key is never defined')
 const AMBIGUITY = finding('ambiguity', 'ambiguity', 'intent', 5, 'CARRIED_AMBIGUITY_TOKEN which hint the callers see')
 const ON_CHANGED = finding('invariants', 'gap', 'risks', 9, 'SUSPECT_GAP_TOKEN drift is never bounded')
 const GAP = finding('reinvention', 'gap', 'design', 12, 'CARRIED_GAP_TOKEN a token bucket exists already')
-const LAST = [NOTE, AMBIGUITY, ON_CHANGED, GAP]
+const LAST = [INTENT_GAP, AMBIGUITY, ON_CHANGED, GAP]
 const NEW = finding('invariants', 'gap', 'risks', 9, 'NEW_FINDING_TOKEN load is never defined')
 
 // --- what a round is expected to buy, by the rule ----------------------------------------------
@@ -266,8 +266,8 @@ test('a finding on a changed line is not carried', async (t) => {
 test("a finding the spec's folder settled as its gate counts it is not carried; an incorporation not yet ruled clean is", async (t) => {
   const path = '.agentics/e1/DESIGN.md'
   const w = reviewedThenEdited(t, { path })
-  const [ambiguity, gap, note] = [AMBIGUITY, GAP, NOTE].map((f) => w.itemOf[f.claim])
-  for (const [finding, outcome] of [[ambiguity, 'incorporated'], [gap, 'incorporated'], [note, 'discarded']]) {
+  const [ambiguity, gap, intentGap] = [AMBIGUITY, GAP, INTENT_GAP].map((f) => w.itemOf[f.claim])
+  for (const [finding, outcome] of [[ambiguity, 'incorporated'], [gap, 'incorporated'], [intentGap, 'discarded']]) {
     assert.equal(recordDisposition(w.rig.repo, 'e1', '.', { finding, outcome, by: 'planner' }).ok, true)
   }
   // A later review ruled the ambiguity's section clean: the gate counts its incorporation settled.
@@ -277,11 +277,11 @@ test("a finding the spec's folder settled as its gate counts it is not carried; 
   const carried = result.findings.filter((f) => f.carried).map((f) => f.item)
   assert.deepEqual(carried, [gap], 'the gap whose incorporation no review has ruled on yet is still carried')
   const told = proberCalls(w.rig).map((c) => c.brief).join('\n')
-  assert.ok(!told.includes('CARRIED_AMBIGUITY_TOKEN') && !told.includes('CARRIED_NOTE_TOKEN'), 'no prober is told a settled finding')
+  assert.ok(!told.includes('CARRIED_AMBIGUITY_TOKEN') && !told.includes('CARRIED_INTENT_GAP_TOKEN'), 'no prober is told a settled finding')
 })
 
 test("a narrowed round's anchor checks leave the event loop free, so the run's heartbeat keeps beating", async (t) => {
-  const many = Array.from({ length: 160 }, (_, i) => finding('yagni', 'note', 'intent', 4, 'MANY_' + i + ' the key is never defined'))
+  const many = Array.from({ length: 160 }, (_, i) => finding('yagni', 'gap', 'intent', 4, 'MANY_' + i + ' the key is never defined'))
   const w = reviewedThenEdited(t, { findings: many })
   const t0 = Date.now()
   assert.equal(reviewScope(w.rig.repo, w.file, w.since).carried.length, many.length)
@@ -532,7 +532,7 @@ async function unchangedRound(t, findings) {
 }
 
 test('an artefact unchanged since since buys no agent', async (t) => {
-  const { rig, run, file, since, rec, result } = await unchangedRound(t, [NOTE, GAP])
+  const { rig, run, file, since, rec, result } = await unchangedRound(t, [INTENT_GAP, GAP])
   assert.equal(run.calls.length, 0)
   assert.deepEqual(result.units, { total: 0, ruled: 0, open: [] })
   assert.deepEqual(result.axes, [])
@@ -552,7 +552,7 @@ test('an artefact unchanged since since buys no agent', async (t) => {
 
 test('an edit outside every section, the title alone, moves no anchor and is still probed', async (t) => {
   const edited = editLine(DOC, 1, '# Rate limiter')
-  const w = reviewedThenEdited(t, { edited, findings: [NOTE] })
+  const w = reviewedThenEdited(t, { edited, findings: [INTENT_GAP] })
   const run = w.rig.relaunch(narrowed(edited, w.scope).script)
   const result = await probe(run.ctx, argsFor(w.rig.repo, ART, { since: w.since }))
   assert.deepEqual(result.scope.changed, [{ start: 1, end: 1 }])
@@ -560,14 +560,14 @@ test('an edit outside every section, the title alone, moves no anchor and is sti
 })
 
 test('an unchanged artefact with nothing open is ratifiable', async (t) => {
-  const { result } = await unchangedRound(t, [NOTE])
+  const { result } = await unchangedRound(t, [INTENT_GAP])
   assert.deepEqual(result.ambiguities, [])
   assert.equal(result.coverage.complete, true, JSON.stringify(result.coverage))
   assert.equal(result.ratifiable, true)
 })
 
 test('an unchanged artefact with a carried ambiguity is not ratifiable', async (t) => {
-  const { scope, itemOf, result } = await unchangedRound(t, [NOTE, AMBIGUITY])
+  const { scope, itemOf, result } = await unchangedRound(t, [INTENT_GAP, AMBIGUITY])
   const ambiguity = carriedFindings(scope).find((f) => f.item === itemOf[AMBIGUITY.claim])
   assert.ok(ambiguity)
   assert.deepEqual(result.ambiguities, [ambiguity.id])
@@ -619,7 +619,7 @@ test('a store-refused finding in a narrowed round leaves the snapshot empty', as
 test('carried findings stand in the result when a prober fails', async (t) => {
   const probers = Object.fromEntries([1, 2, 3, 4].map((n) => [n, (u) => (n === 2
     ? [FAIL]
-    : [{ output: proberOut(u, [finding(STANDING[n - 1], 'note', 'risks', 9, 'NEW_NOTE_' + n + '_TOKEN')]) }])]))
+    : [{ output: proberOut(u, [finding(STANDING[n - 1], 'gap', 'risks', 9, 'NEW_GAP_' + n + '_TOKEN')]) }])]))
   const { scope, result } = await narrowRound(t, { perAxis: true, probers })
   const carried = carriedFindings(scope)
   const k = carried.length
@@ -645,7 +645,7 @@ test('a relaunch calls nothing that returned', async (t) => {
 })
 
 test('a relaunch of an unchanged round records nothing twice', async (t) => {
-  const { rig, args, result } = await unchangedRound(t, [NOTE])
+  const { rig, args, result } = await unchangedRound(t, [INTENT_GAP])
   assert.equal(probeReturns(rig.repo).length, 2)
   const again = rig.relaunch({})
   const second = await probe(again.ctx, args)

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 import { append } from '../lib/ledger.mjs'
-import { BRIEF_BYTES, PART_BYTES } from '../lib/roles.mjs'
+import { PART_BYTES } from '../lib/roles.mjs'
 import { checkFolder } from '../lib/spec.mjs'
 import { specPath } from '../lib/store.mjs'
 
@@ -43,27 +43,19 @@ test('text a spec links to in the store still counts as the spec', (t) => {
   assert.match(sizeProblems(repo, '.')[0], /split it into sub-efforts/)
 })
 
-test('an effort past one brief is refused at every spec, naming separate efforts, though no spec alone is over', (t) => {
-  const each = Math.floor(BRIEF_BYTES / 3) + 1
-  const names = ['a', 'b', 'c']
-  assert.ok(each < PART_BYTES, 'the fixture: each spec fits alone')
-  const specs = Object.fromEntries(names.map((n) => [n, body(n, '', 'x'.repeat(each))]))
-  const repo = world(t, { '.': body('Root', names.map(sub).join('\n')), ...specs })
-  for (const folder of ['.', 'a']) assert.match(sizeProblems(repo, folder).join(), /separate efforts that land in turn/)
+test('once work has merged under a folder its plan is past splitting, so its size refuses nothing', (t) => {
+  const repo = world(t, { '.': body('Root', sub('a')), a: body('a', '', 'x'.repeat(PART_BYTES + 1)) })
+  assert.equal(append(repo, E, 'events', [{ kind: 'merged', node: 'a/t', into: 'b', merged_sha: 's', head_sha: 's' }]).ok, true)
+  assert.deepEqual(sizeProblems(repo, 'a'), [])
 })
 
-test('once work has merged the plan is past splitting, so its size refuses nothing', (t) => {
-  const repo = world(t, { '.': body('Root', '', 'x'.repeat(PART_BYTES + 1)) })
-  assert.equal(append(repo, E, 'events', [{ kind: 'merged', node: 'a', into: 'b', merged_sha: 's', head_sha: 's' }]).ok, true)
-  assert.deepEqual(sizeProblems(repo, '.'), [])
+test('a sub-effort designed after work merged elsewhere is still refused past one part, while it can be split', (t) => {
+  const repo = world(t, { '.': body('Root', sub('a') + '\n' + sub('b')), a: body('a', ''), b: body('b', '', 'x'.repeat(PART_BYTES + 1)) })
+  assert.equal(append(repo, E, 'events', [{ kind: 'merged', node: 'a', into: 'r', merged_sha: 's', head_sha: 's' }]).ok, true)
+  assert.match(sizeProblems(repo, 'b').join(), /split it into sub-efforts/)
 })
 
-test('a spec the plan no longer names is not counted', (t) => {
-  const repo = world(t, { '.': body('Root', sub('a')), a: body('a', ''), gone: body('gone', '', 'x'.repeat(BRIEF_BYTES + 1)) })
-  assert.deepEqual(sizeProblems(repo, '.'), [])
-})
-
-test('an effort within both bounds has no size problem', (t) => {
+test('a spec within its bound has no size problem', (t) => {
   const repo = world(t, { '.': body('Root', sub('a')), a: body('a', '', 'x'.repeat(PART_BYTES - 1000)) })
   assert.deepEqual(sizeProblems(repo, '.'), [])
 })

@@ -212,7 +212,7 @@ test('suite-gate refuses a target that is no composite, and one with no integrat
   assert.deepEqual(kindOf(eventsOf(w.r), 'escalated'), [], 'a refusal records nothing')
 })
 
-test('the gate measures a goal sentence whose nodes have all merged; a red one is shown and fails nothing', SLOW, async (t) => {
+test('the gate measures a goal sentence whose nodes have all merged; a red one fails nothing and draws a request', SLOW, async (t) => {
   const w = world(inTest(t), [root(), addOne('a', { goal: ['G1'] })])
   const integ = integrationOf(w)
   w.xc.log.append('merged', { node: 'a', merged_sha: integ.head })
@@ -222,4 +222,6 @@ test('the gate measures a goal sentence whose nodes have all merged; a red one i
 
   assert.equal(out.passed, true, JSON.stringify(readJson(out.record).failures))
   assert.deepEqual(kindOf(eventsOf(w.r), 'goal').map((g) => g.lines.map((l) => l.id + ' ' + l.state)), [['G1 red', 'G2 no task']])
+  assert.deepEqual(out.requests.map((r) => [r.folder, r.request.status, r.request.goal, r.request.at]),
+    [['.', 'goal', 'G1', 'goal:G1@' + out.head_sha], ['.', 'goal', 'G2', 'goal:G2@' + out.head_sha]], 'a red line and a part with no task each draw a request')
 })

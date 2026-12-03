@@ -192,3 +192,16 @@ test('a draft is not written over a spec that changed since the planner read it'
   assert.deepEqual([out.ok, out.error.kind], [false, 'spec_moved'])
   assert.equal(readFileSync(path, 'utf8'), moved)
 })
+
+test('a goal line drawn on a folder the user wrote is the run\'s rewrite of its tasks, keyed by its sentence, and releases no folder', async (t) => {
+  const rig = executionRig(t, { spec: rootSpec() })
+  const root = readTree(rig.repo, E).nodes.get(ROOT_ID)
+  const request = { node: ROOT_ID, status: 'goal', goal: 'G1', at: 'goal:G1@h1', paths: ['src/a.mjs'], checks: [CRITERION.check], text: 'Root criterion G1 is red' }
+  const added = { op: 'add', name: 'a-fix', title: 'Make a return 1', goal: ['G1'], acceptance: [CRITERION], expects: ['src/a.mjs'], rigor: 'tdd' }
+  rig.script({ ['planner|.|recompose:.:.:goal:' + (root.seq || 0) + ':goal:G1@h1']: [{ output: { status: 'recomposed', entries: [added], proof: CRITERION.check, text: 'a fix' } }] })
+  assert.equal((await planFolder(rig.ctx, rig.xc, { folder: ROOT_ID, request })).outcome, 'prepared')
+  const [r] = ofKind(rig, 'recomposed')
+  assert.deepEqual([r.check, r.cause.names, r.change.added], ['root criterion G1', ['.', 'goal:G1', 'src/a.mjs'], ['a-fix']])
+  assert.deepEqual(ofKind(rig, 'replanned').filter((e) => e.node === ROOT_ID), [])
+  assert.match(itemsOf(tree(rig), [], []).find((i) => i.reason === 'recomposed').text, /because root criterion G1 failed with no owner/)
+})

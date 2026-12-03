@@ -1728,8 +1728,16 @@ nodes have all merged under the folder is measured in the gate's own measurement
 `equivalent`, `red` on `under`, `over`, `deviates` or `spec_defect`, and `not run` while no root
 review stands or its ruling is `cant_tell`. The root review's brief lists the claim sentences and
 asks for each as a claim its id leads (`G2: …`), and that prefix is how code finds the ruling: a
-claim stated without it reads `not run`, never `passed`. A red line fails no gate and draws no task:
-only the folder's criterion checks fail it. The landing view shows the latest test, its claim
+claim stated without it reads `not run`, never `passed`. A red line fails no gate: only the folder's
+criterion checks fail it. It draws a task instead, the effort's row of the reactions: a gate that
+passed hands on what its lines draw (`goalRequests`), and the folder's review waits while each goes
+to its author once at that head (journaled `drawn:<at>`, the review unit's outcome `drawn`). A
+check sentence red with every task realising it merged is a request of kind `goal` to the nearest
+folder owning those tasks, naming their files and the sentence's check; a sentence no task realises
+is a request to the root's author, to add a task that does. Each is answered as any request
+([Reactions](#reactions)): a folder the planner wrote edits its spec, one the user wrote is the
+run's rewrite of its tasks, listed for veto ("because root criterion G<n> failed with no owner"). A
+red claim is the root review's finding, and draws nothing here. The landing view shows the latest test, its claim
 sentences ruled by the root's latest review (`withClaims`), since that review runs after the root's
 gate recorded the test. A root approved before the rule
 reads "not computed: n of n sentences have no form" until the user gives its sentences their forms;
@@ -2207,7 +2215,7 @@ verify task returns today.
 **The run rewrites a task list the user wrote** (L4.4). A request for a change of tasks — `decompose`,
 `unsplittable`, `premise_mismatch`, a verify task's finding, a read's `gone` at open, a leaf's own work
 past its budget, a round of the folder review's findings (`finding`, its asker the folder, one request
-per round: its check reads "the folder review of <folder>", [Landing and drift](#landing-and-drift)) — under a folder the user wrote routes to that folder like any other
+per round: its check reads "the folder review of <folder>", [Landing and drift](#landing-and-drift)), a goal line the suite gate found red or a part no task realises (`goal`, its asker the folder, its cause naming the sentence, [The goal](#the-goal)) — under a folder the user wrote routes to that folder like any other
 (`recomposeFolder` in `lib/programs/execute/recompose.mjs`, reached through `planFolder`). Its planner
 is asked once per request, read-only, in its own session (`recompose:<folder>:<asker>:<kind>:<rev>`,
 brief mode `recompose`, schema `planner_recompose`): it edits no file and returns entries — `add`,

@@ -6214,6 +6214,17 @@ rewrite. Under a root with a sentence that states no form the park stays and is 
 efforts are read and never written. A dry run by default, `--yes` writes, `--store <dir>` reads a
 store directory and never writes it, and a second run finds only what stays.
 
+`tools/migrate-request-cause.mjs`, run once after upgrading to the release where a producer asks with
+one request shape ([Replanning](#replanning)), rewrites in place, under each effort's lock, archived
+efforts too: each `recomposed` cause and the `line` of each rung-4 park, `reopened` record and `unmet`
+escalation to the kind and `<what>:<ref>` names a cause holds now, its asker named first; each
+`needs_context` message to a `request` of kind `ground`; each producer's stored return and its close
+record with an old status to a `request` of that kind; and each step keyed by a request's old status
+to its kind. What it cannot carry it lists: a step two old statuses would key the same, and a
+recomposition's or a draft's session named by an old status, with what its calls cost; either is
+bought again only when next used. It moves no stamp. A dry run by default, `--yes` writes, `--store
+<dir>` reads a store directory and never writes it, and a second run rewrites nothing.
+
 `tools/migrate-dial-to-rows.mjs`, run once after upgrading to the release where every tier comes from
 the tier table ([Model tier](#model-tier)), keeps each execution opened at the `low` or `max` dial on
 the tiers that dial gave it: for every execution with no `closed` record whose `execution.json`

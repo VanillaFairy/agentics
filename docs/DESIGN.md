@@ -2907,10 +2907,23 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
    reviewed hash and its `P<n>` when it has none).
 4. **Converge.** `spec-reviewed` escalates `review_not_converging` when a finding still to settle
    has the same axis, section and claim as one the previous round's file holds and the ledger shows
-   incorporated: a computed exit, never a round counter (L2).
+   incorporated: a computed exit, never a round counter (L2). The review also ends **short of a
+   gap** (the user's rule R8): when the round before returned ambiguities alone, each one
+   incorporated, the narrowed round after it closes the review unless it returns a gap still to
+   settle (`closesShort`). Each round digs into the text the last one wrote, so a round of
+   ambiguities on it finds finer detail, not structure, and one more round is all it earns. That
+   round's `reviewed` line carries `closed_short {round}`, the folder's review round it is; its
+   ambiguities still go to the planner, and its settlement is not reviewed again. The end is a state
+   of the records, not a count of rounds.
 5. **Prepare.** The gate is the `spec-gate` boundary, `approvalGate` on the ledger, the one the
    design session reads: the latest review of the spec as it stands is complete and every
-   ambiguity it returned has a disposition. An incorporation edited the spec, so it buys a
+   ambiguity it returned has a disposition. It also opens on a review closed short of a gap
+   (`shortOpen`): the folder's latest `reviewed` line carries `closed_short`, no preparation
+   followed it, every ambiguity it returned has a disposition, and the spec is the text that round
+   read or the text the dispositions after it left, each disposition recording the spec's hash as it
+   was written; any other edit shuts it. The sections that settlement changed since the round's
+   snapshot read "not reviewed after round n" (`unreviewedOf` in `lib/approval.mjs`, the snapshot's
+   folder entry), never as reviewed. An incorporation edited the spec, so it buys a
    narrowed re-review; a gate still shut on a round that edited nothing escalates
    `review_not_converging`. Then `spec-prepare` records the `prepared` ledger line naming the raw
    return the passing review recorded (an empty one when it found nothing new; its snapshot, else
@@ -5007,10 +5020,12 @@ one read-only call — it writes no file, no lock and no `seq`. The payload:
 `folders`, `nodes` and `cost`.
 
 `folders` is every folder that holds a spec, root first, each `{id, title, approval, blocking,
-recomposed, spec: {path}}`: `title` and `blocking` (its open `blocking` questions) from `parseSpec`,
-`approval` from `approvalState`, `recomposed` the run's rewrites of its tasks open for veto; a node's
+recomposed, unreviewed, spec: {path}}`: `title` and `blocking` (its open `blocking` questions) from `parseSpec`,
+`approval` from `approvalState`, `recomposed` the run's rewrites of its tasks open for veto,
+`unreviewed` the sections of a prepared spec no review read, as "<sections>: not reviewed after
+round n" (`unreviewedOf`, [Autonomous review](#autonomous-review)), else ''; a node's
 `files.spec` carries `recomposed`, the seq of the record that wrote it, while the run's rewrite holds
-it. Both are additive and the format stays 4. `nodes` is every live node, the root’s subtree first and then any node the tree
+it. All three are additive and the format stays 4. `nodes` is every live node, the root’s subtree first and then any node the tree
 cannot reach, each `{id, label, parent, kind, author, title, intent, context, rigor, role, expects,
 deps, acceptance, status, event, stage, branch, worktree, commits, live, files, card}`: `label` is
 the node's own label, else the last segment of its id (the effort's name at the root); `author` is
@@ -5207,10 +5222,12 @@ their questions to the run) · `answer_read {folder, park, state: settled | not_
 reading, open, opens, by: planner}` (the planner's account of the user's answer to its question, the
 reading marked as the asker's; [Items](#items)) · `prepared {folder, hash,
 review, by: planner, rules[], renamed_from?}` · `compiled {folder, hash}` · `disposition {folder, finding,
-outcome: incorporated | discarded, by: user | planner | session}` (`session` never for an ambiguity) · `review_skipped {folder, hash, reason}` ·
-`reviewed {folder, hash, complete, remaining[], ambiguities[], clean[], sections{}}` (one per
+outcome: incorporated | discarded, by: user | planner | session, hash}` (`session` never for an ambiguity; `hash` the spec as it
+stood when the disposition was written) · `review_skipped {folder, hash, reason}` ·
+`reviewed {folder, hash, complete, remaining[], ambiguities[], clean[], sections{}, closed_short?{round}}` (one per
 review round; `clean` the sections every unit of which the round ruled with no finding, each once,
-and `sections` the section of each settlement id; `lib/next.mjs` reads the latest, and the gate
+and `sections` the section of each settlement id; `closed_short` on a complete round that closed
+the autonomous review short of a gap, `round` the folder's review round it is; `lib/next.mjs` reads the latest, and the gate
 reads the latest at the current hash and every later line's `clean`, a line without them read as
 empty). `renamed_from` is the old
 folder id, on the line `effort.mjs rename` appends for a renamed folder. A finding is named by its

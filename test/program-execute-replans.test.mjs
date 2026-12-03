@@ -107,7 +107,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     assert.deepEqual(kinds(rig, 'read').map((r) => [r.node, r.state]), [['p/x', 'gone']])
   })
 
-  test('a moved premise the planner answers without changing the leaf escalates replan_not_converging, and the leaf never runs', T, async (t) => {
+  test('a moved premise the planner answers without changing the leaf reopens its section once, then escalates replan_not_converging, and the leaf never runs', T, async (t) => {
     const w = plannerWorld(t)
     const { rig } = w
     const head = moveBase(rig, 'src/x.txt')
@@ -115,7 +115,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     w.jobs['planner|p#1'] = () => putSpec(rig, 'p', untouched)
     w.script(
       reader('p/x', reading('p/x', 'gone', 'Does p/x still hold?')),
-      { [PLANNER]: [{ output: { status: 'written', text: '' } }], [IMPL('q')]: [done()] },
+      { [PLANNER]: [{ output: { status: 'written', text: '' } }, { output: { status: 'written', text: '' } }], [IMPL('q')]: [done()] },
       probing(1, untouched),
       rootReview(1, claim('D1 holds')),
     )

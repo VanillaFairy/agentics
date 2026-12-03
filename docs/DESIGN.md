@@ -1097,7 +1097,8 @@ sent where is the routing table (`ROUTES`):
 | `findings` of a probe | the autonomous review | the planner session that wrote the spec | dispositions |
 | `problems` | the spec check (code) | the planner session that wrote the spec | a corrected spec |
 | `chosen` | the spec check (code), on the details it sorted the run's | the planner session that asked | the spec realising each as chosen |
-| `reaches_past` | code, when a recomposition rewrites or retires a task its request names neither as asker nor by a file (`reachesPast`, [Reactions](#reactions)) | the recomposition's planner session | the whole rewrite again, `planner_recompose`; still past, the request's line ends |
+| `reaches_past` | code, when a recomposition, or a planner's edit answering a request, rewrites or retires a task its request names neither as asker nor by a file (`reachesPast`, [Reactions](#reactions)) | the recomposition's planner session, or the folder's planner session | the whole rewrite again, `planner_recompose`, or the spec edited again; still past, the request's line ends |
+| `reopen_section` | code, at rung 4 on a folder its planner wrote: the Design part the asker cites, listed priced (`reopened`) | the folder's planner session | the part rewritten in its spec, the writing return |
 | `restate` | code, on an integration review's remedied critical that names no unit from its list or no check that fails now (`restateOf`, [Landing and drift](#landing-and-drift)) | the thread whose return it reads, the integration reviewer's | the whole review again; still naming no unit, the finding is refused |
 | `answered` | the plan of a folder the session edited over the planner's own question (code) | the planner session that asked | `planner_answer` |
 | `refusals` | the evidence recorder, settling a probe's findings, or settling a changed spec (code) | the thread whose return was refused: the judge's session for items, the planner's for dispositions, the ruler's for rulings | corrected items, dispositions or rulings |
@@ -2280,7 +2281,9 @@ rewrite on the line answered; a rewrite left it equal. A request at an equal key
 again: its step's journal answers it, and the line step is keyed by the line's latest reaction, so a
 request back after one is a new state. A rewrite that changes or retires a task its request names
 neither as asker nor by a file (`reachesPast`) is handed back once (message `reaches_past`); still
-past, its line ends. An end moves the cause one rung (`climbOf` in
+past, its line ends. A planner's edit of its own spec answering a request is held to the same
+breadth once it checks: the tasks its entries add, ask differently (`askedMoved`) or drop, against
+the folder's live tasks (`specEditOf`). An end moves the cause one rung (`climbOf` in
 `lib/programs/execute/recompose.mjs`, journaled by the rung it leaves). Rung 4 reopens the Design
 section the asker's entry cites, once. For a folder the user wrote, a `needs_respec` park on the
 asker carrying `line`, `section`, `end` and `checks` lists it priced before anything is bought —
@@ -2296,7 +2299,13 @@ the section's heading in their spec (`withDesignSection` in `lib/spec.mjs`) as t
 one write the run makes into a spec the user wrote, refused `spec_moved` when the spec changed
 since the draft read it — and that edit is ruled and relaunched as any re-spec. Rejecting writes
 nothing, and the park stands as the question it was. A draft that does not come back leaves the
-park as it is. Past rung 4 the cause is a reported failure,
+park as it is. For a folder its planner wrote, a line ends where its preparation finds the asker as
+it was asked (`specPrepare` with `reopen`, the end `asked_equal`), or where the planner's edit still
+reaches past its request once handed back: a `reopened` record lists the section priced the same
+way (`sectionOf` in `lib/programs/execute/recompose.mjs`; the status prints it under the items), and
+the planner rewrites that part in its own session (message `reopen_section`), checked, reviewed and
+prepared as any edit. Past it, or with no check to name, the asker escalates `replan_not_converging`
+as before. Past rung 4 the cause is a reported failure,
 `escalated {reason: unmet}` with `unmet {criterion, evidence, tried[{reaction, cause, usd}], stands[],
 decision}` (`unmetOf`), the item "Not met: <criterion>. Evidence: <the check's output>. Tried:
 <reaction>, <its cause>, $x (one line each). Stands: <what landed and verified>." with the choices
@@ -4948,7 +4957,9 @@ lines[{id, form, state, text}]}` (the goal test at a folder's suite gate, [The g
 {asker, cause{kind, key, names[]}, check, text, change{added[], replaced[], dropped[]}, before[], after[],
 proof, said}` (node the folder; the run's rewrite of its tasks, `before` and `after` whole node
 revisions, [Reactions](#reactions)) · `drafted {park, asker, section, before, after, spec_hash, said}`
-(node the folder; its planner's draft of a section a rung-4 park reopened, an item until closed). A boundary appends an event only while it is not
+(node the folder; its planner's draft of a section a rung-4 park reopened, an item until closed) ·
+`reopened {asker, line, section, end, checks[], text}` (node a folder its planner wrote; rung 4
+reopening a Design part of its own spec, listed priced before its round, [Reactions](#reactions)). A boundary appends an event only while it is not
 already the node's word (`freshRecords` in `lib/boundaries/records.mjs`, [Boundaries](#boundaries)). A
 `judged` event an earlier version wrote, a contention or conflict ruler's, is read by nothing.
 

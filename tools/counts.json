@@ -7,6 +7,8 @@
     "lib/programs/execute/folder.mjs:planFolder:dynamic#4",
     "lib/programs/execute/folder.mjs:planFolder:dynamic#5",
     "lib/programs/execute/folder.mjs:planFolder:dynamic#6",
+    "lib/programs/execute/folder.mjs:planFolder:dynamic#7",
+    "lib/programs/execute/folder.mjs:planFolder:dynamic#8",
     "lib/programs/execute/integrate.mjs:reviewUnit:reviewer",
     "lib/programs/execute/integrate.mjs:reviewUnit:reviewer#2",
     "lib/programs/execute/leaf.mjs:investigate:investigator",

@@ -803,22 +803,50 @@ test("a decompose request is answered from the planner's answer brief, reviewed,
   assert.equal(liveNode(w.rig, 'p/x'), null, 'p/x is retired')
 })
 
-test('a replan that leaves the leaf as it was escalates replan_not_converging on the leaf', async (t) => {
+const REOPENED = folderSpec({ design: 'A design paragraph the reopened section rewrote, and x still whole.' })
+/** A request whose first answer leaves `p/x` as it was asked: the section reopened once in the planner's session. */
+const reopening = (t, untouched) => planned(t, {
+  steps: { ...planner(written, written), ...probing(1, untouched), ...probing(2, REOPENED, [], { after: untouched }) }, writes: { 1: untouched, 2: REOPENED },
+})
+
+test('a replan that leaves the leaf as it was reopens the section its entry cites once, listed priced first, then escalates replan_not_converging', async (t) => {
   const untouched = folderSpec({ design: 'A design paragraph that says nothing about the split.' })
-  const w = planned(t, { steps: clean(untouched), writes: { 1: untouched } })
+  const w = reopening(t, untouched)
   const before = nodeOf(w.rig, 'p/x').seq
   const out = await w.run({ request: request('decompose', 'x is two functions: split it') })
   assert.equal(out.outcome, 'stopped')
-  assert.deepEqual(escalations(w.rig, 'p/x').map((e) => e.reason), ['replan_not_converging'])
+  const [r] = events(w.rig, 'reopened')
+  assert.deepEqual([r.node, r.asker, r.section, r.end, r.checks], ['p', 'p/x', 'Design', 'asked_equal', ['node --test test/x.test.mjs']])
+  assert.match(r.text, /^Reopen "Design" of p: .*Price: a draft by the planner, about \$\d+\.\d\d, then a round on new text, .*Should be green after: node --test test\/x\.test\.mjs$/)
+  const [sent] = messages(w.rig, 'reopen_section')
+  assert.ok(sent.seq > r.seq, 'listed priced before its round is bought')
+  assert.deepEqual([sent.payload.section, sent.payload.checks], ['Design', ['node --test test/x.test.mjs']])
+  assert.equal(plannerCalls(w.rig).length, 2)
+  assert.deepEqual(escalations(w.rig, 'p/x').map((e) => e.reason), ['replan_not_converging'], 'past rung 4 the line ends as before')
   assert.equal(nodeOf(w.rig, 'p/x').seq, before, 'the fixture: p/x is as it was')
 })
 
-test('a needs_context answered without changing the asking leaf escalates replan_not_converging on the leaf', async (t) => {
+test('a needs_context answered without changing the asking leaf reopens the section once, then escalates replan_not_converging', async (t) => {
   const untouched = folderSpec({ design: 'A design paragraph that answers nothing about x.' })
-  const w = planned(t, { steps: clean(untouched), writes: { 1: untouched } })
+  const w = reopening(t, untouched)
   const out = await w.run({ request: request('needs_context', 'What does x return for empty input?') })
   assert.equal(out.outcome, 'stopped')
+  assert.equal(events(w.rig, 'reopened').length, 1)
   assert.deepEqual(escalations(w.rig, 'p/x').map((e) => e.reason), ['replan_not_converging'])
+})
+
+test('an answer that rewrites a task its request does not name is handed back once, and an answer within it goes on', async (t) => {
+  const two = (xTitle, yTitle) => folderSpec({ plan: [
+    '- **x** — task · realises: D1 · rigor: tdd · expects: src/x.mjs, test/x.test.mjs', '  ' + xTitle, '  Write x.', '  - [ ] x works — check: `node --test test/x.test.mjs`', '',
+    '- **y** — task · realises: D1 · rigor: tdd · expects: src/y.mjs, test/y.test.mjs', '  ' + yTitle, '  Write y.', '  - [ ] y works — check: `node --test test/y.test.mjs`'] })
+  const past = two('Add x, empty for empty input.', 'Add y, rewritten too.')
+  const within = two('Add x, empty for empty input.', 'Add y.')
+  const w = planned(t, { planned: two('Add x.', 'Add y.'), steps: { ...planner(written, written), ...probing(2, within) }, writes: { 1: past, 2: within } })
+  const out = await w.run({ request: request('needs_context', 'What does x return for empty input?') })
+  assert.equal(out.outcome, 'prepared')
+  assert.deepEqual(messages(w.rig, 'reaches_past').map((m) => m.payload.past), [['p/y']])
+  assert.equal(nodeOf(w.rig, 'p/y').title, 'Add y.')
+  assert.equal(nodeOf(w.rig, 'p/x').title, 'Add x, empty for empty input.')
 })
 
 test('a verify finding on a planner folder is replanned in its own spec and reviewed again', async (t) => {
@@ -842,12 +870,13 @@ test('a verify finding on a planner folder is replanned in its own spec and revi
   assert.equal(ledger(w.rig, 'prepared').length, 1)
 })
 
-test('a verify finding answered with neither the leaf nor the spec changed escalates replan_not_converging', async (t) => {
-  const w = planned(t, { steps: clean(folderSpec()), writes: {} })
+test('a verify finding answered with neither the leaf nor the spec changed reopens the section, whose new text answers it', async (t) => {
+  const w = reopening(t, folderSpec())
   const out = await w.run({ request: request('verify_finding', 'the suite fails on the empty input') })
-  assert.equal(out.outcome, 'stopped')
-  assert.deepEqual(escalations(w.rig, 'p/x').map((e) => e.reason), ['replan_not_converging'])
-  assert.equal(events(w.rig, 'replanned', (e) => e.node === 'p/x').length, 0, 'nothing clears the leaf')
+  assert.equal(out.outcome, 'prepared')
+  assert.equal(events(w.rig, 'reopened').length, 1)
+  assert.deepEqual(escalations(w.rig, 'p/x'), [])
+  assert.deepEqual(events(w.rig, 'replanned', (e) => e.node === 'p/x').map((e) => e.reason), ['spec_answered'])
 })
 
 test('a spec_changed park on a planner folder is re-derived from its spec as it stands, and prepared', async (t) => {

@@ -51,9 +51,9 @@ Your brief is the first message of this conversation. Everything you need is in 
   `<folder>/<task>/DESIGN.md`, or `<folder>/<group>/<task>/DESIGN.md` for a task in a group.
   Compile then builds it as a composite that realises the task's decisions and carries its
   criteria.
-- **finding**: one result of a review, graded `ambiguity` (blocks until settled), `gap` (designed
-  away or accepted out loud) or `note` (advisory). To **settle** a finding is to incorporate it
-  into the spec or to discard it.
+- **finding**: one result of a review, graded `ambiguity` (blocks until settled) or `gap` (designed
+  away or accepted out loud). To **settle** a finding is to incorporate it into the spec or to
+  discard it.
 - **claim ruling**: `met`, `equivalent` (same behaviour, another name or shape) or `accepted` (the
   session's call on a drift) pass; `under`, `over`, `deviates` (drift) park when they name what
   goes wrong, else wait for landing; `spec_defect` (can't be met as written); `cant_tell` (the

@@ -56,9 +56,9 @@ or agent can talk to the user.
   `<folder>/<task>/DESIGN.md`, or `<folder>/<group>/<task>/DESIGN.md` for a task in a group.
   Compile then builds it as a composite that realises the task's decisions and carries its
   criteria.
-- **finding**: one result of a review, graded `ambiguity` (blocks until settled), `gap` (designed
-  away or accepted out loud) or `note` (advisory). To **settle** a finding is to incorporate it
-  into the spec or to discard it.
+- **finding**: one result of a review, graded `ambiguity` (blocks until settled) or `gap` (designed
+  away or accepted out loud). To **settle** a finding is to incorporate it into the spec or to
+  discard it.
 - **claim ruling**: `met`, `equivalent` (same behaviour, another name or shape) or `accepted` (the
   session's call on a drift) pass; `under`, `over`, `deviates` (drift) park when they name what
   goes wrong, else wait for landing; `spec_defect` (can't be met as written); `cant_tell` (the
@@ -448,10 +448,9 @@ probe the whole spec, no `--since`. An edit shuts the gate until a review reads 
   document: every consumer implements one of them, the mismatch is invisible until
   integration, and it costs a rework round rather than a sentence. A question the document's
   level of detail leaves to its builder — a type, a call order, a timing, an edge a planned
-  test's criterion pins — is a note, however precise the answer it lacks.
+  test's criterion pins — is no finding, however precise the answer it lacks.
 - **gap** — a growth axis or requirement the design names but cannot absorb without rework.
   Resolved, or explicitly accepted by the user with the cost stated. Never silently carried.
-- **note** — advisory. Recorded in the design document, never blocks, never loops.
 <!-- /agentics:verbatim -->
 
 <!-- agentics:verbatim probe-disposition -->
@@ -460,22 +459,18 @@ overlap, so handed over raw it is a wall of text that costs more attention than 
 did. Open with a count and a table — one row per topic, never one per finding:
 
 ```
-46 findings across 16 axes. 12 block ratification, in 4 topics:
+21 findings across 16 axes. 12 block ratification, in 4 topics:
 
   topic              blocking  what goes wrong if it stands
   bundle identity        5     two consumers implement different id rules, and the
                                mismatch first shows up at integration
   path derivation        4     ...
 
-Also 9 gaps to accept or design away, and 25 notes recorded without asking.
+Also 9 gaps to accept or design away.
 ```
 
 The consequence column is the point of the summary. A reader deciding how much attention
 this deserves needs to know what it costs to be wrong, not what the claim was.
-
-**Notes are never questions.** Record them in the artefact and move on. A note that reaches
-the user as a question spends their afternoon on advisory text — the exact failure the
-ladder's inflation warning names.
 
 **Consolidate questions, never findings.** Every finding is reported as it was returned;
 that rule does not move. But several findings turning on a single decision are ONE question
@@ -499,8 +494,8 @@ resolution that is a decision is a Decisions row with an id) or discarded. An `a
 user's to rule. **Settle with the smallest edit, in one place**: drop the reading you do not keep;
 state a rule once and point to it elsewhere, never restate it, since a restatement is the next
 round's ambiguity. A `gap` is designed away, or accepted out loud as a Decisions row in the user's
-words with the cost stated. A note is incorporated or discarded without asking. Record each as it
-is ruled, `--by session` for a note or a gap you designed away, else `--by user`:
+words with the cost stated. Record each as it is ruled, `--by session` for a gap you designed
+away, else `--by user`:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/lib/approval.mjs" dispose --repo . --effort <e> --folder <id> --finding <finding id> --outcome incorporated|discarded --by user|session
@@ -518,7 +513,7 @@ design (a new interface, a data shape, which part owns a decision); name the one
 and pass `--since <the first round's snapshot>` so only the changed lines are attacked (an empty
 `snapshot` means that round recorded nothing: probe the whole spec again). A narrowed round's
 ambiguities sit in text a settlement wrote; one that asks only for precision below this layer's
-level, or that a planned red criterion pins, is a misgraded note: recommend `discarded`, so the
+level, or that a planned red criterion pins, is no finding: recommend `discarded`, so the
 loop ends on the user's ruling rather than on another round. If the probe cannot
 run, start it once more; failing again, it is a failure you report, never a question: say so in
 one line, with what was tried; the gate stays shut. Never substitute a self-review.

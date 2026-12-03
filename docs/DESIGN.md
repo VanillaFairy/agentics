@@ -443,9 +443,9 @@ thing in every prompt.
   `<folder>/<task>/DESIGN.md`, or `<folder>/<group>/<task>/DESIGN.md` for a task in a group.
   Compile then builds it as a composite that realises the task's decisions and carries its
   criteria.
-- **finding**: one result of a review, graded `ambiguity` (blocks until settled), `gap` (designed
-  away or accepted out loud) or `note` (advisory). To **settle** a finding is to incorporate it
-  into the spec or to discard it.
+- **finding**: one result of a review, graded `ambiguity` (blocks until settled) or `gap` (designed
+  away or accepted out loud). To **settle** a finding is to incorporate it into the spec or to
+  discard it.
 - **claim ruling**: `met`, `equivalent` (same behaviour, another name or shape) or `accepted` (the
   session's call on a drift) pass; `under`, `over`, `deviates` (drift) park when they name what
   goes wrong, else wait for landing; `spec_defect` (can't be met as written); `cant_tell` (the
@@ -2572,7 +2572,7 @@ at any depth, and each stage writes what it settles into the spec at once.
 | Analyze | write back the understanding; survey this layer's question, and search for existing solutions when it would build a capability, the two programs side by side; cite every item their runs returned in one `lib/evidence.mjs cite --from-run` | the user confirms or corrects the understanding |
 | Grill | one question at a time, recommendation first; each answer is a Decisions row at once; a cheap choice nothing consumes is defaulted and ruled with the rest at Review; approach drafts when the decision space is open, from the `drafts` program, each recorded as it returns | no `blocking` question is open |
 | Draft | Design and Plan at this layer's level of detail, shown section by section | `lib/spec.mjs check` passes; no decision is unrealised |
-| Review | the `probe` program when earned (by length, or a contract other entries consume); a second round, earned by a resolution that reshaped the design, narrowed by `--since`, the previous round's snapshot; a partial round that left only units open finished by the next narrowed round, and one that lost a channel, ground or a finding probed whole; every round recorded from its run (`lib/approval.mjs reviewed --from-run`); its findings settled with the user, incorporated or discarded, each a recorded disposition, the session's own for a note or a gap it designed away and the user's for an ambiguity or an accepted gap, each settled by one edit in one place; then the user reads the spec | `lib/approval.mjs gate` ratifiable, or the review not earned; and the user's answer chose `Approve` |
+| Review | the `probe` program when earned (by length, or a contract other entries consume); a second round, earned by a resolution that reshaped the design, narrowed by `--since`, the previous round's snapshot; a partial round that left only units open finished by the next narrowed round, and one that lost a channel, ground or a finding probed whole; every round recorded from its run (`lib/approval.mjs reviewed --from-run`); its findings settled with the user, incorporated or discarded, each a recorded disposition, the session's own for a gap it designed away and the user's for an ambiguity or an accepted gap, each settled by one edit in one place; then the user reads the spec | `lib/approval.mjs gate` ratifiable, or the review not earned; and the user's answer chose `Approve` |
 | Approve | a spec never compiled: `lib/approval.mjs approve`, which confirms the user's answer, then `lib/compile.mjs`; a spec compiled before: the `rule` program, which approves the change by ruling or hands back the questions the user must answer ([A changed spec](#a-changed-spec)) | — |
 | Move on | `lib/next.mjs` offers: design a sub-effort, develop, or stop | the user picks |
 
@@ -2624,13 +2624,13 @@ at any depth, and each stage writes what it settles into the spec at once.
   disposition from any round, an incorporated ambiguity counting only once a later round ruled its
   section clean. An edit leaves no review of the new text, so the gate shuts until one reads it. The
   design session and develop's autonomous review read the same gate.
-- **Who settles which finding.** The design session records the notes and the gaps it designs away
-  under its own name (`by: session`), so the ledger never names the user for a ruling they did not
+- **Who settles which finding.** The design session records the gaps it designs away under its
+  own name (`by: session`), so the ledger never names the user for a ruling they did not
   make, and a narrowed round does not carry those findings back. An ambiguity, and a gap accepted
   rather than designed away, is the user's; develop's planner settles its own spec's. The recorder
   refuses the session a finding any `reviewed` line of the folder returned as an ambiguity, and the
   gate and the carry (`settles` in `lib/approval.mjs`) count no session disposition of one, so a
-  note a later round returns as an ambiguity is open again.
+  finding a later round returns as an ambiguity is open again.
 
 **Why:** most design errors are errors of intent or of contract, and both are cheapest to catch in
 the layer that states them; writing lower layers early pays for detail the upper layers will

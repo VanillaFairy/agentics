@@ -143,13 +143,12 @@ with it if they live nowhere else.
   document: every consumer implements one of them, the mismatch is invisible until
   integration, and it costs a rework round rather than a sentence. A question the document's
   level of detail leaves to its builder — a type, a call order, a timing, an edge a planned
-  test's criterion pins — is a note, however precise the answer it lacks.
+  test's criterion pins — is no finding, however precise the answer it lacks.
 - **gap** — a growth axis or requirement the design names but cannot absorb without rework.
   Resolved, or explicitly accepted by the user with the cost stated. Never silently carried.
-- **note** — advisory. Recorded in the design document, never blocks, never loops.
 <!-- /agentics:verbatim -->
 
-Lead with `ambiguities` — they block. Then gaps, then notes. For each: the axis, the section,
+Lead with `ambiguities` — they block. Then gaps. For each: the axis, the section,
 the claim, and the evidence, read by its id from `result.findings_file`, which holds every
 finding in full. Never soften a finding and never merge two into one.
 
@@ -187,22 +186,18 @@ overlap, so handed over raw it is a wall of text that costs more attention than 
 did. Open with a count and a table — one row per topic, never one per finding:
 
 ```
-46 findings across 16 axes. 12 block ratification, in 4 topics:
+21 findings across 16 axes. 12 block ratification, in 4 topics:
 
   topic              blocking  what goes wrong if it stands
   bundle identity        5     two consumers implement different id rules, and the
                                mismatch first shows up at integration
   path derivation        4     ...
 
-Also 9 gaps to accept or design away, and 25 notes recorded without asking.
+Also 9 gaps to accept or design away.
 ```
 
 The consequence column is the point of the summary. A reader deciding how much attention
 this deserves needs to know what it costs to be wrong, not what the claim was.
-
-**Notes are never questions.** Record them in the artefact and move on. A note that reaches
-the user as a question spends their afternoon on advisory text — the exact failure the
-ladder's inflation warning names.
 
 **Consolidate questions, never findings.** Every finding is reported as it was returned;
 that rule does not move. But several findings turning on a single decision are ONE question

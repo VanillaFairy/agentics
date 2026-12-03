@@ -101,7 +101,7 @@ test('reviewScope reads the root it is given, and maps a worktree path to the sa
   const finding = record(repo, {
     question: spec, topic: 'challenge:yagni', ground: [spec], kind: 'behaviour',
     claim: 'a yagni finding at 5', spans: [{ path: spec, start: 5, end: 7, at: s }],
-    detail: { axis: 'yagni', severity: 'note', section: '§1', evidence: 'e' },
+    detail: { axis: 'yagni', severity: 'gap', section: '§1', evidence: 'e' },
   })
   write(wt, spec, text(withLine(lines(20, 'spec'), 6, 'spec 6, edited')))
   assert.deepEqual(reviewScope(repo, spec, s).carried.map((i) => i.id), [finding], 'the main checkout never saw the edit')

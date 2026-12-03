@@ -107,7 +107,7 @@ const finding = (axis, severity, section, start, claim) => ({ axis, severity, se
 const proberOut = (units, findings = []) => ({
   findings,
   units: units.map((unit) => ({ unit, ruling: findings.some((f) => f.axis + '@' + f.section === unit) ? 'findings' : 'clean', ids: [], why: 'why ' + unit })),
-  notes: '', stop_reason: 'exhausted', not_reached: '',
+  stop_reason: 'exhausted', not_reached: '',
 })
 /** The locate script that ends every ask of the search over `text`: a closing turn, the stall, and the ruling. */
 function locateScript(text) {

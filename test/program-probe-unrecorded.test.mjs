@@ -39,7 +39,7 @@ const proberOut = (units, findings) => ({
   units: units.map((unit) => ({
     unit, ruling: findings.some((f) => f.axis + '@' + f.section === unit) ? 'findings' : 'clean', ids: [], why: 'why ' + unit,
   })),
-  notes: '', stop_reason: 'exhausted', not_reached: '',
+  stop_reason: 'exhausted', not_reached: '',
 })
 
 /** The locate script: one scout session that finds nothing. */

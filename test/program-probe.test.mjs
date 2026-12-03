@@ -82,7 +82,7 @@ function proberOut(units, { findings = [], skip = [], extra = [], over = {} } = 
     units: ruled.map((unit) => ({
       unit, ruling: findings.some((f) => f.axis + '@' + f.section === unit) ? 'findings' : 'clean', ids: [], why: 'why ' + unit,
     })),
-    notes: '', stop_reason: 'exhausted', not_reached: '', ...over,
+    stop_reason: 'exhausted', not_reached: '', ...over,
   }
 }
 const FAIL = { status: 'failed', cause: 'host_error' }

@@ -309,9 +309,9 @@ test('a section a finding of the round names is not clean, a carried finding inc
   const carried = handle('P1', 'design', { item: 'Icarried1', severity: 'gap', carried: true })
   const line = recorded(repo, round(repo, { findings: [carried] }))
   assert.deepEqual(sorted(line.clean), designOnly(), 'design is named by a carried finding, every ruling of it clean')
-  const fresh = handle('P1', 'growth', { item: 'Ifresh001', severity: 'note' })
+  const fresh = handle('P1', 'growth', { item: 'Ifresh001', severity: 'gap' })
   const next = recorded(repo, round(repo, { findings: [fresh] }))
-  assert.deepEqual(sorted(next.clean), sorted(SECTIONS.filter((s) => s !== 'growth')), 'a note names its section too')
+  assert.deepEqual(sorted(next.clean), sorted(SECTIONS.filter((s) => s !== 'growth')), 'a gap names its section too')
 })
 
 test('a round whose findings file cannot be read rules no section clean', (t) => {
@@ -343,7 +343,7 @@ test('reviewedFromResult records the section of each ambiguity under its settlem
 
 test('a round with unrecorded findings is recorded incomplete, remaining naming each', (t) => {
   const repo = specRepo(t)
-  const findings = [handle('P1', 'intent', { severity: 'gap' }), handle('P2', 'design', { severity: 'note' })]
+  const findings = [handle('P1', 'intent', { severity: 'gap' }), handle('P2', 'design', { severity: 'gap' })]
   const unrecorded = ['P1', 'P2']
   for (const over of [{ snapshot: '' }, {}]) {
     const result = round(repo, { findings, over: { unrecorded, ...over } })
@@ -361,7 +361,7 @@ test('reviewedFromResult lists what remains: open units, failed channels, incomp
   const incomplete = ['the locating search never finished']
   const dropped = ['a dropped channel']
   const unreached = ['prober:1 did not reach: growth']
-  const findings = [handle('P1', 'design', { severity: 'note' })]
+  const findings = [handle('P1', 'design', { severity: 'gap' })]
   const result = round(repo, {
     findings, open, over: { snapshot: '', unrecorded: ['P1'], coverage: coverage({ complete: false, failed_channels: failed, incomplete, dropped, unreached }) },
   })
@@ -389,7 +389,7 @@ test('a coverage partial with no loss named is recorded partial, never complete'
 
 test('a round recorded without a snapshot rules no section clean', (t) => {
   const repo = specRepo(t)
-  const findings = [handle('P1', 'design', { severity: 'note' })]
+  const findings = [handle('P1', 'design', { severity: 'gap' })]
   const result = round(repo, { findings, over: { snapshot: '', unrecorded: ['P1'] } })
   const line = recorded(repo, result)
   assert.deepEqual(line.clean, [], 'its findings file rules every unit clean, and the round is still not trusted')

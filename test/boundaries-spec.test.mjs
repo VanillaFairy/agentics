@@ -620,15 +620,6 @@ test('spec-reviewed: an unanchored finding back unchanged is matched at the hash
   assert.ok(detailOf(xc).includes('P1'), detailOf(xc))
 })
 
-test('spec-reviewed: a note is no finding to settle', (t) => {
-  const xc = rig(t)
-  const out = specReviewed(xc, {
-    folder: 'p', result: probeResult(xc, { findings: [finding('P1', 'note', 'Name it better'), finding('P2', 'gap', 'No retry')] }),
-  })
-  assert.equal(out.status, 'recorded')
-  assert.deepEqual(out.fresh, ['P2'])
-})
-
 test('spec-reviewed: a finding back after it was discarded does not escalate', (t) => {
   const xc = rig(t)
   const first = probeResult(xc, { findings: [finding('P1', 'gap', 'No retry', { item: 'Ip1badc0de' })] })

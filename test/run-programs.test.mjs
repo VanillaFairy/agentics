@@ -38,7 +38,7 @@ const FILES = {
 const PROBE_SCRIPT = {
   ...closedSearch({ name: 'locate' }),
   'analyst||axes': [{ output: { axes: [], guidance_read: ['CLAUDE.md'], notes: '', stop_reason: 'completed' } }],
-  'analyst||prober:1': [{ output: { findings: [], units: [], notes: '', stop_reason: 'exhausted', not_reached: '' } }],
+  'analyst||prober:1': [{ output: { findings: [], units: [], stop_reason: 'exhausted', not_reached: '' } }],
 }
 
 const git = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', windowsHide: true }).trim()

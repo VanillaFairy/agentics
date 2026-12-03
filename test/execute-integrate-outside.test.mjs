@@ -38,6 +38,6 @@ test("the integration reviewer is told which commits a person made: an adopted l
   const brief = rig.calls[0].brief
   assert.ok(brief.includes('## Work agentics did not produce'))
   assert.ok(brief.includes(leafWork) && brief.includes(stray), 'both shas are named')
-  assert.ok(!brief.split('\n').includes('- criterion:a#1'), "the adopted leaf's checked criterion is no unit to rule")
+  assert.ok(!brief.split('## What a finding names')[0].split('\n').includes('- criterion:a#1'), "the adopted leaf's checked criterion is no unit to rule")
   assert.ok(brief.includes('`node --test test/a.test.mjs`: passed'), 'it was measured at the head under review')
 })

@@ -330,7 +330,7 @@ test('repo_ground counts the hits and the hits no file holds', async (t) => {
   const files = { [ART]: DOC, ...GROUND_FILES }
   const { result } = await probeIn(t, { files, script: scriptFor(DOC, STANDING, located(hits)).script })
   assert.deepEqual(result.repo_ground, {
-    status: 'done', hits: hits.length, unresolved: hits.filter((h) => !(h.path in files)).length,
+    status: 'done', paths: [], hits: hits.length, unresolved: hits.filter((h) => !(h.path in files)).length,
   })
 })
 
@@ -366,7 +366,7 @@ test('a locate stopped at its budget keeps its hits and is incomplete', async (t
 test('a locate that found nothing says no hits', async (t) => {
   const { result } = await probeIn(t, { script: scriptFor(DOC, STANDING).script })
   assert.ok(result.coverage.declared.includes('locate: done, 0 calls, no hits, 1 round (the last added 0)'), JSON.stringify(result.coverage))
-  assert.deepEqual(result.repo_ground, { status: 'done', hits: 0, unresolved: 0 })
+  assert.deepEqual(result.repo_ground, { status: 'done', paths: [], hits: 0, unresolved: 0 })
 })
 
 test('the search budget caps the locate', async (t) => {

@@ -2738,7 +2738,11 @@ included. It finds the guidance and the code the artefact rests on, its hits lab
 are resolved by `resolveCitations` and handed over as the shared ground. Every prober gets every
 hit's excerpts (`hitExcerpts`); the axes analyst gets the `guidance`-labelled ones, and is bought
 when the repository has guidance (`guidanceOf`: the `CLAUDE.md` chain and `config.guidance`,
-resolved by code) or any hit is labelled `guidance`. The probe builds its coverage from the search
+resolved by code) or any hit is labelled `guidance`. It is bought once per guidance text: a completed
+return is kept in the evidence store under the digest of what it derived from (`guidanceKey` in
+`lib/programs/probe.mjs`: the roots, the guidance files' text and each located guidance place's
+excerpt without the scout's words on it, as `axes/<digest>.json`), and a later round of any folder whose
+guidance reads the same reuses it, saying so in `declared`. The probe builds its coverage from the search
 through `searchCoverage` ([Searches](#searches)): a `done` or `stalled` locate is a `declared` line
 and complete, so a stalled locate closes no gate; a `budget` locate leaves `locate` incomplete and
 a `failed` one fails the `locate` channel, each with its line in `unreached`. A locate that is

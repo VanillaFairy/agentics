@@ -408,6 +408,20 @@ test('a round on new text over kept ground searches the whole text as a first ro
   assert.equal(result.repo_ground.status, 'done')
 })
 
+test('a first round on another artefact whose located guidance reads the same buys no axes analyst', async (t) => {
+  const { rig } = await keptThenEdited(t)
+  const OTHER = 'docs/other.md'
+  writeFileSync(native(rig.repo, OTHER), DOC)
+  const run = rig.relaunch({
+    'scout||locate': [hitTurn(KEPT_HITS.map((h) => ({ ...h, note: h.note + ', worded anew' }))), closingRound()],
+    'analyst||prober:1': [{ output: proberOut(unitsOf(KEYS, sectionsOf(DOC))) }],
+  }, '20260101-000002-other')
+  const result = await probe(run.ctx, argsFor(rig.repo, OTHER))
+  assert.deepEqual(run.calls.map((c) => c.thread.key).filter((k) => k !== 'locate'), ['prober:1'])
+  assert.deepEqual(result.axes.map((a) => a.key), KEYS)
+  assert.ok(result.coverage.declared.includes('axes reused from an earlier round whose guidance reads the same'), JSON.stringify(result.coverage.declared))
+})
+
 test('a round whose axes analyst failed keeps no ground, so the next round derives its axes again', async (t) => {
   const rig = rigFor(t, KEPT_FILES)
   const first = rig.relaunch({

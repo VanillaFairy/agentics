@@ -70,7 +70,7 @@ function readBack(rig, result) {
   return lines[0]
 }
 
-const refused = (axisKey, section, start) => finding(axisKey, 'note', section, start, { claim: '' })
+const refused = (axisKey, section, start) => finding(axisKey, 'gap', section, start, { claim: '' })
 
 test('a probe round with unrecorded findings is not ratifiable', { timeout: 120_000 }, async (t) => {
   const { result } = await probeRound(t, [refused('yagni', 'intent', 3)])
@@ -81,7 +81,7 @@ test('a probe round with unrecorded findings is not ratifiable', { timeout: 120_
 })
 
 test('a complete probe round whose findings were all recorded, with no ambiguity, is ratifiable', { timeout: 120_000 }, async (t) => {
-  const { result } = await probeRound(t, [finding('yagni', 'note', 'intent', 3)])
+  const { result } = await probeRound(t, [finding('yagni', 'gap', 'intent', 3)])
   assert.deepEqual(result.unrecorded, [])
   assert.equal(result.coverage.complete, true)
   assert.deepEqual(result.ambiguities, [])

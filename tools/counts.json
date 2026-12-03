@@ -54,7 +54,6 @@
     "escalated:merge_batch_failed",
     "escalated:merge_conflict",
     "escalated:merge_no_progress",
-    "escalated:not_converging",
     "escalated:open_refused",
     "escalated:planner_wrote_nothing",
     "escalated:prepare_refused",
@@ -103,6 +102,11 @@
       "what": "escalated:lib/boundaries/judge.mjs:judgeClose:dynamic",
       "admitted_by": "step 3 of the order of change: contention_unruled and the judge's merge_conflict and review_incomplete were stops of the contention and conflict ruler, which leaves by replay; a conflict whose rebase already failed still escalates merge_conflict from merge-batch",
       "next_catch": "lib/contention.mjs:rebaseDue"
+    },
+    {
+      "what": "escalated:not_converging",
+      "admitted_by": "step 5 of the order of change, rung 3 of the ladder: a fix loop the convergence ruler finds not converging after its raised round is a failure the run's means have not run out on; the leaf's folder author is asked once with what the last two rounds were sent back on, in place of the run's one retry of the stop",
+      "next_catch": "lib/reactions.mjs:failureRequest"
     }
   ],
   "shown": {

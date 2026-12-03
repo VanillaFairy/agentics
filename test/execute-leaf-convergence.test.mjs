@@ -1,6 +1,6 @@
 // test/execute-leaf-convergence.test.mjs — pins the convergence ruling in the leaf unit (`runLeaf`):
 // before a round that answers a send-back opens, when `rulingDue` picks the leaf's loop, a fresh
-// ruler rules whether it converges; `not_converging` escalates the leaf, `converging` lets it go on,
+// ruler rules whether it converges; `not_converging` routes the leaf to its folder's author, `converging` lets it go on,
 // and a relaunch resumes or reads back the ruling of a round, never asking twice.
 //
 // The rig, the scripted answers and the worlds are in test/harness/execute-leaf-world.mjs.
@@ -89,15 +89,15 @@ describe('the convergence ruling on a leaf\'s loop', { concurrency: 4 }, () => {
   describe('a ruling of not_converging at review round 3', { concurrency: 4 }, () => {
     after(() => notConverging.end())
 
-    test('a third round sent back asks a ruler before it opens, and not_converging escalates the leaf', T, async () => {
+    test('a third round sent back asks a ruler before it opens, and not_converging routes the leaf to its folder author (rung 3)', T, async () => {
       const { w, out } = await notConverging.get()
-      assert.equal(out.outcome, 'stopped')
+      assert.equal(out.outcome, 'route')
       assert.equal(out.round, 3)
       assert.equal(out.review_rounds, 3)
-      const stops = ofKind(w.rig, 'escalated', 'b')
-      assert.deepEqual(stops.map((e) => e.reason), ['not_converging'])
-      assert.equal(stops[0].said, keyOf('b', 'ruler', 'ruler:converge:b:3', 3), "said is the ruler's dispatch")
-      assert.ok(stops[0].detail.includes('WHY-ROUNDS-2-AND-3'), "the detail carries the ruler's why")
+      assert.deepEqual(ofKind(w.rig, 'escalated', 'b'), [], 'no stop: the run retries nothing')
+      const { request } = out.route
+      assert.deepEqual([request.node, request.status, request.at], ['b', 'failure', keyOf('b', 'ruler', 'ruler:converge:b:3', 3)])
+      assert.ok(request.text.includes('WHY-ROUNDS-2-AND-3'), "the request carries the ruler's why")
       assert.equal(startsOf(w.rig, 'ruler', 'b').length, 1)
       assert.equal(startsOf(w.rig, 'implementer', 'b').length, 3, 'no producer round follows the ruling')
       assert.deepEqual(faultsOf(w.rig), [])
@@ -140,7 +140,7 @@ describe('the convergence ruling on a leaf\'s loop', { concurrency: 4 }, () => {
       [RULER(3)]: [ruling('converging')], [RULER(6)]: [ruling('not_converging')],
     })
     const out = await w.run('b')
-    assert.equal(out.outcome, 'stopped')
+    assert.equal(out.outcome, 'route')
     assert.equal(out.round, 6)
     assert.equal(out.review_rounds, 6)
     const rulers = startsOf(w.rig, 'ruler', 'b')
@@ -149,9 +149,7 @@ describe('the convergence ruling on a leaf\'s loop', { concurrency: 4 }, () => {
     const ruledThree = ofKind(w.rig, 'returned').find((e) => e.dispatch === rulers[0].dispatch)
     const roundFour = ofKind(w.rig, 'dispatched', 'b').find((e) => e.role === 'implementer' && e.round === 4)
     assert.ok(ruledThree.seq < roundFour.seq, 'round 4 runs after the converging ruling')
-    const stops = ofKind(w.rig, 'escalated', 'b')
-    assert.deepEqual(stops.map((e) => e.reason), ['not_converging'])
-    assert.deepEqual(stops.map((e) => e.said), [keyOf('b', 'ruler', 'ruler:converge:b:6', 6)])
+    assert.equal(out.route.request.at, keyOf('b', 'ruler', 'ruler:converge:b:6', 6))
   })
 
   test('a third review round that approves sends nothing back and asks no ruling', T, async (t) => {
@@ -213,7 +211,7 @@ describe('the convergence ruling on a leaf\'s loop', { concurrency: 4 }, () => {
     const again = w.relaunch()
     again.rig.script({ [RULER(3)]: [ruling('not_converging')] })
     const out = await again.run('b')
-    assert.equal(out.outcome, 'stopped')
+    assert.equal(out.outcome, 'route')
     assert.equal(out.review_rounds, 3)
     assert.equal(again.rig.calls.length, 1, "the relaunch's only call is the ruler's")
     const [call] = again.rig.calls
@@ -222,7 +220,7 @@ describe('the convergence ruling on a leaf\'s loop', { concurrency: 4 }, () => {
     assert.equal(call.resume, true)
     assert.equal(call.thread.session, cut.thread.session)
     assert.equal(call.brief, renderMessage({ msg: 'cut_off' }))
-    assert.deepEqual(ofKind(again.rig, 'escalated', 'b').map((e) => e.reason), ['not_converging'])
+    assert.equal(out.route.request.status, 'failure')
   })
 
   test('a ruling that returned before a kill is read back on relaunch, not asked again', T, async (t) => {

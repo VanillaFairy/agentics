@@ -124,24 +124,6 @@ describe('a retry after a review-loop stop', { concurrency: 4 }, () => {
     assert.equal(approvals(w.rig).length, 1)
   })
 
-  test('a retry after a not_converging ruling opens the next round with the open findings and the retried message', T, async (t) => {
-    const w = loopWorld(t, 4)
-    w.rig.script({
-      [IMPL]: producerSteps(4), ...reviewSteps([...THREE, verdict({ fix: [fixed('F2')] })]),
-      [RULER(3)]: [ruling('not_converging')],
-    })
-    const first = await w.run('b')
-    assert.equal(first.outcome, 'stopped')
-    retry(w)
-    const second = await w.run('b')
-    assert.equal(second.outcome, 'approved')
-    assert.equal(second.round, 4)
-    assert.equal(ofKind(w.rig, 'escalated', 'b').length, 1, 'the replayed ruling lands no second escalation')
-    assert.equal(startsOf(w.rig, 'ruler', 'b').length, 1, 'the ruler is not asked again')
-    assertRoundFour(w, 'F2', 'not_converging')
-    assert.equal(approvals(w.rig).length, 1)
-  })
-
   test('a cleared review stop cut off in its next round lands each message once on relaunch', T, async (t) => {
     const w = loopWorld(t, 4)
     w.rig.script({ [IMPL]: [...producerSteps(3), stopped()], ...reviewSteps(ESCALATING) })

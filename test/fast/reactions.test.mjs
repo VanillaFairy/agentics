@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { END_WORDS, VETO, causeOf, causeOfTask, checkOf, findingRequest, growingOf, lineEnd, narrowedOf, nextRung, ownedOf, planEditProblems, raiseDue, reachesPast, recomposedText, recompositionOf, restateOf, rungOf, sectionText, unmetChoices, unmetText, vetoOf } from '../../lib/reactions.mjs'
+import { END_WORDS, VETO, causeOf, causeOfTask, checkOf, failureRequest, findingRequest, growingOf, lineEnd, narrowedOf, nextRung, ownedOf, planEditProblems, raiseDue, reachesPast, recomposedText, recompositionOf, restateOf, rungOf, sectionText, unmetChoices, unmetText, vetoOf } from '../../lib/reactions.mjs'
 import { normalizeNode } from '../../lib/tree.mjs'
 import { num } from '../../lib/numbers.mjs'
 
@@ -207,4 +207,12 @@ test('a round of folder findings with a check is one request to the folder\'s au
   assert.deepEqual(out.request.mutations, [{ file: 'src/b.js', find: 'x', replace: 'y', expect_failing: ['b.test.js'] }])
   assert.equal(findingRequest('api', [finding('F4', { check: '', cannot: 'none' })], closed, 'r.1').request, null)
   assert.equal(checkOf({ status: 'finding', node: 'api' }), 'the folder review of api')
+})
+
+test('a fix loop the ruler finds not converging is a request of kind failure to the folder author, with both last rounds', () => {
+  const msg = (round, claim) => ({ round, messages: [{ msg: 'failures', payload: { failures: [{ check: 'test', claim, evidence: 'a.test.js:4' }] } }] })
+  const r = failureRequest('api/a', [msg(1, 'old'), msg(2, 'expected 2'), msg(3, 'expected 3')], 'the same test fails each round', 'd.7')
+  assert.deepEqual([r.node, r.status, r.at], ['api/a', 'failure', 'd.7'])
+  assert.ok(r.text.includes('the same test fails each round') && r.text.includes('expected 2') && r.text.includes('expected 3') && !r.text.includes('old'), r.text)
+  assert.equal(checkOf(r), 'the checks of api/a')
 })

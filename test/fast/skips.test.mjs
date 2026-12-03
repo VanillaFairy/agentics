@@ -21,6 +21,18 @@ test('a skip counts the finds made after it on its unit and below, never before 
   assert.deepEqual(skipsOf(events), [{ check: 'evidence_block', units: 1, finds: 2 }])
 })
 
+test("a producer's request for ground or on a premise is a find on its asker, wherever it was answered", () => {
+  const events = [
+    skipAt(1, 'a/x'),
+    rec(2, 'message', { node: 'a', msg: 'request', payload: { node: 'a/x', kind: 'premise' } }),
+    rec(3, 'message', { node: 'a/x', msg: 'ground', payload: { paths: ['src/b.mjs'] } }),
+    rec(4, 'recomposed', { node: 'a', asker: 'a/x', cause: { kind: 'ground', key: 'k', names: ['task:a/x'] } }),
+    rec(5, 'message', { node: 'a', msg: 'request', payload: { node: 'a/x', kind: 'does_not_fit' } }),
+    rec(6, 'recomposed', { node: 'a', asker: 'a/x', cause: { kind: 'failure', key: 'k', names: ['task:a/x'] } }),
+  ]
+  assert.deepEqual(skipsOf(events), [{ check: 'evidence_block', units: 1, finds: 3 }])
+})
+
 test('each check is its own row; a skip of a check no cut names is not read', () => {
   const events = [skipAt(1, 'a'), skipAt(2, 'b'), skipAt(3, 'f', 'scout_cut'), rec(4, 'skip', { node: 'q', check: 'gone' })]
   assert.deepEqual(skipsOf(events), [{ check: 'evidence_block', units: 2, finds: 0 }, { check: 'scout_cut', units: 1, finds: 0 }])

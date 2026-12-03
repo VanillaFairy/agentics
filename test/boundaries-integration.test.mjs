@@ -110,7 +110,7 @@ test('a critical with a remedy, a unit from the list and a check is a request to
   const fix = { ...critical, remedy: 'code', units: ['file:src/a.mjs'], check: 'npm test' }
   const closed = ['file:src/a.mjs']
   const out = folderReview(xc, { target: '.', head: 'h1', dispatch: review(xc, { claims: [claim('met')], findings: [fix] }), spec_path: 'S', closed })
-  assert.deepEqual([out.stops, out.request.status, out.request.paths], [[], 'finding', ['src/a.mjs']])
+  assert.deepEqual([out.stops, out.request.kind, out.request.names], [[], 'finding', [{ what: 'folder', ref: '.' }, { what: 'file', ref: 'src/a.mjs' }]])
   assert.deepEqual(events(r, 'claims').at(-1).routed, [fix.id])
   const unnamed = folderReview(xc, { target: '.', head: 'h2', dispatch: review(xc, { claims: [claim('met')], findings: [{ ...fix, units: ['file:gone.mjs'] }] }), spec_path: 'S', closed })
   assert.deepEqual([unnamed.request, unnamed.stops.map((s) => s.reason), events(r, 'claims').at(-1).refused], [null, ['integration_critical'], [fix.id]])

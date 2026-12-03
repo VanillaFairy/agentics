@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { goalLines, goalRequests, goalSummary, withClaims } from '../../lib/goal.mjs'
+import { namedAs } from '../../lib/reactions.mjs'
 import { goalOf, parseSpec, rulesOf } from '../../lib/spec.mjs'
 
 const spec = (intent) => parseSpec('# T\n\n## Intent\n\n' + intent + '\n\n## Decisions\n\n## Design\n\n## Plan\n\n## Open questions\n\n## Evidence\n')
@@ -65,7 +66,7 @@ test('a red check line with every realising task merged draws one request from t
     { id: 'G4', form: 'check', state: 'red', text: 'other' }, { id: 'G5', form: 'check', state: 'no task', text: 'nobody' },
   ]
   const out = goalRequests({ goal, lines, nodes: more, head: 'h1', target: '.' })
-  assert.deepEqual(out.map((r) => [r.folder, r.request.node, r.request.status, r.request.goal, r.request.at, r.request.paths, r.request.checks]), [
+  assert.deepEqual(out.map((r) => [r.folder, r.request.node, r.request.kind, namedAs(r.request, 'goal')[0], r.request.at, namedAs(r.request, 'file'), r.request.checks]), [
     ['a', 'a', 'goal', 'G1', 'goal:G1@h1', ['src/x.mjs'], ['npm test']],
     ['.', '.', 'goal', 'G4', 'goal:G4@h1', [], ['npm run other']],
     ['.', '.', 'goal', 'G5', 'goal:G5@h1', [], ['x']],

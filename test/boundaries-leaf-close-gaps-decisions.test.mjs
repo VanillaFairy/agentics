@@ -138,7 +138,7 @@ describe('G6: [D3] a verify finding under a planner\'s folder', () => {
     const o = open(w, 'c/v')
     const out = await close(w, { node: 'c/v', role: '', round: 1, thread: '', dispatch: '', base_sha: o.base_sha })
     assert.equal(out.decision.next, 'route')
-    assert.equal(out.route.request.status, 'verify_finding')
+    assert.equal(out.route.request.kind, 'finding')
     const replanned = addNodes(w.r, E, [{ ...planner(), title: 'c, rewritten by its planner' }], { by: 'planner', reason: 'verify_finding' })
     assert.equal(replanned.ok, true, JSON.stringify(replanned.problems))
     const tree = readTree(w.r, E)

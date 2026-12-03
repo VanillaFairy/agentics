@@ -84,34 +84,38 @@ describe('leaf-close before it measures', { concurrency: 4 }, () => {
   test("a route to the folder's planner records nothing and hands back the producer's request", SLOW, async (t) => {
     const w = world(t, [root(), planner(), lf('c/a', { expects: ['src/a.mjs', 'test/a.test.mjs'] })])
     const o = open(w, 'c/a')
-    const ret = { status: 'needs_context', text: 'which tokenizer does the source use?' }
+    const ret = { status: 'request', kind: 'premise', names: [{ what: 'member', ref: 'tokenize' }], tried: 'read src/a.mjs', text: 'which tokenizer does the source use?' }
     const dispatch = stored(w, { node: 'c/a', role: 'implementer', round: 1, ret })
     const before = sizes(w)
     const out = await close(w, { node: 'c/a', role: 'implementer', round: 1, dispatch, base_sha: o.base_sha })
-    assert.equal(out.decision.next, 'route')
-    assert.equal(out.decision.reason, 'needs_context')
-    assert.equal(out.route.to, 'planner')
-    assert.equal(out.route.folder, 'c')
-    assert.equal(out.route.request.node, 'c/a')
-    assert.equal(out.route.request.status, 'needs_context')
-    assert.equal(out.route.request.text, ret.text)
-    assert.deepEqual(out.route.request.paths, [])
+    assert.deepEqual([out.decision.next, out.decision.reason, out.route.to, out.route.folder], ['route', 'request', 'planner', 'c'])
+    assert.deepEqual(out.route.request, { node: 'c/a', kind: 'premise', names: [{ what: 'task', ref: 'c/a' }, ...ret.names], tried: ret.tried, text: ret.text })
     assert.deepEqual(out.stops, [])
     assert.deepEqual(sizes(w), before, 'nothing recorded beyond the round\'s own dispatched and returned')
-    assert.equal(rec(w, 'c/a', 'implementer', 1).status, 'needs_context')
-
-    const second = await run(w, { node: 'c/a', role: 'implementer', round: 2, base_sha: o.base_sha, ret: { status: 'decompose', text: 'two jobs' } })
-    assert.equal(second.out.decision.next, 'route')
-    assert.equal(second.out.decision.reason, 'decompose')
+    assert.equal(rec(w, 'c/a', 'implementer', 1).status, 'request')
   })
 
-  test('a request for a change of tasks under a folder the user wrote routes to its folder, parking nothing', SLOW, async (t) => {
+  test('a request under a folder the user wrote routes to its folder, parking nothing', SLOW, async (t) => {
     const { w, o } = tdd(t)
-    const { out } = await run(w, { node: 'a', role: 'implementer', round: 1, base_sha: o.base_sha, ret: { status: 'decompose', text: 'two jobs' } })
+    const { out } = await run(w, { node: 'a', role: 'implementer', round: 1, base_sha: o.base_sha, ret: { status: 'request', kind: 'ground', names: [], text: 'where is the tokenizer?' } })
     assert.equal(out.decision.next, 'route')
-    assert.deepEqual([out.route.folder, out.route.request.status], ['.', 'decompose'])
+    assert.deepEqual([out.route.folder, out.route.request.kind], ['.', 'ground'])
     assert.equal(recs(w, 'parked', 'a').length, 0)
     assert.equal(observed(w, 'a').length, 0)
+  })
+
+  test('a ground request for files the worktree holds is answered by code once; asked again for them, its folder\'s author is', SLOW, async (t) => {
+    const w = world(t, [root(), planner(), lf('c/a', { expects: ['src/a.mjs'] })])
+    const o = open(w, 'c/a')
+    commit(o.worktree, { 'src/tokenize.mjs': 'export const tokenize = (s) => s.split(" ")\n' }, 'the tokenizer')
+    const ret = { status: 'request', kind: 'ground', names: [{ what: 'file', ref: 'src/tokenize.mjs' }], tried: 'searched src/', text: 'where is the tokenizer?' }
+    const first = await run(w, { node: 'c/a', role: 'implementer', round: 1, base_sha: o.base_sha, ret })
+    assert.deepEqual([first.out.decision.next, first.out.decision.reason, first.out.route], ['fix', 'ground', undefined])
+    assert.deepEqual(msgs(w, 'ground', 'c/a').map((m) => [m.thread, m.round, m.payload.paths]), [['producer:c/a', 2, ['src/tokenize.mjs']]])
+    assert.equal(observed(w, 'c/a').length, 0, 'nothing is measured')
+    const again = await run(w, { node: 'c/a', role: 'implementer', round: 2, base_sha: o.base_sha, ret })
+    assert.deepEqual([again.out.decision.next, again.out.route.folder, again.out.route.request.kind], ['route', 'c', 'ground'])
+    assert.equal(msgs(w, 'ground', 'c/a').length, 1)
   })
 
   test("a green implementer's needs_tests writes the close record with its status and what the round answered", SLOW, async (t) => {

@@ -31,7 +31,7 @@ import { TIERS } from '../lib/tiers.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
 import { checkFolder, hashSpec } from '../lib/spec.mjs'
 import { GitHung, dispatchKey, mainCheckout, posix, readConfig, readJson, sessionOf, specPath } from '../lib/store.mjs'
-import { mutationsOf } from '../lib/reactions.mjs'
+import { mutationsOf, requestOf } from '../lib/reactions.mjs'
 import { readTree } from '../lib/tree.mjs'
 import { closedSearch, closingRound, hitTurn } from './fast/harness/scout.mjs'
 import { retryOf } from '../lib/keys.mjs'
@@ -738,21 +738,21 @@ test('a folder compiled with nothing beneath it escalates planner_wrote_nothing'
 
 /** An unknown-ground world whose p is planned already (so `p/x` is its leaf): a request is never surveyed. */
 const planned = (t, over = {}) => world(t, { known: false, planned: folderSpec(), ...over })
-const request = (status, text, paths = []) => ({ node: 'p/x', status, text, paths })
+const request = (kind, text, names = []) => requestOf('p/x', { kind, text, names })
 
-test('a needs_context request reaches the planner as a needs_context message, and the edit that answers it is reviewed and prepared', async (t) => {
+test('a ground request reaches the planner as a request message, and the edit that answers it is reviewed and prepared', async (t) => {
   const answer = folderSpec({ title: 'Add x, returning an empty result for empty input.' })
   const w = planned(t, { steps: clean(answer), writes: { 1: answer } })
   const before = nodeOf(w.rig, 'p/x').seq
-  const ask = request('needs_context', 'What does x return for empty input?')
+  const ask = request('ground', 'What does x return for empty input?', [{ what: 'member', ref: 'x' }])
   const out = await w.run({ request: ask })
   assert.deepEqual(out, { outcome: 'prepared', survey: null })
-  const sent = messages(w.rig, 'needs_context')
+  const sent = messages(w.rig, 'request')
   assert.equal(sent.length, 1)
-  assert.deepEqual(sent[0].payload, { node: 'p/x', text: ask.text })
+  assert.deepEqual(sent[0].payload, { node: 'p/x', kind: 'ground', names: [{ what: 'member', ref: 'x' }], tried: '', text: ask.text })
   const [call] = plannerCalls(w.rig)
   assert.ok(call.carries.includes(sent[0].seq), 'the first call carries the message')
-  assert.ok(call.brief.includes(renderMessage({ msg: 'needs_context', payload: sent[0].payload })))
+  assert.ok(call.brief.includes(renderMessage({ msg: 'request', payload: sent[0].payload })))
   assert.equal(under(w.rig, 'survey:').length, 0)
   const reviewed = ledger(w.rig, 'reviewed')
   assert.equal(reviewed.length, 1)
@@ -761,7 +761,7 @@ test('a needs_context request reaches the planner as a needs_context message, an
   assert.ok(nodeOf(w.rig, 'p/x').seq > before, 'p/x has a new revision')
 })
 
-test("an answered needs_context leaves the asker's thread brief changed, so its next resume carries brief_changed", async (t) => {
+test("an answered ground request leaves the asker's thread brief changed, so its next resume carries brief_changed", async (t) => {
   const answer = folderSpec({ title: 'Add x, returning an empty result for empty input.' })
   const producer = { role: 'implementer', schema: 'producer', thread: 'producer:p/x', node: 'p/x' }
   const done = { output: { status: 'done', text: 'finished' } }
@@ -770,7 +770,7 @@ test("an answered needs_context leaves the asker's thread brief changed, so its 
   const before = open(w.rig)
   const first = await dispatch(w.rig.ctx, { ...producer, round: 1, threadBrief: before.text, briefParts: before.parts })
   assert.equal(first.status, 'returned')
-  const out = await w.run({ request: request('needs_context', 'What does x return for empty input?') })
+  const out = await w.run({ request: request('ground', 'What does x return for empty input?') })
   assert.equal(out.outcome, 'prepared')
   const after = open(w.rig)
   assert.notEqual(after.digest, before.digest, 'the answer moved the leaf\'s brief')
@@ -783,18 +783,14 @@ test("an answered needs_context leaves the asker's thread brief changed, so its 
   assert.ok(call.carries.includes(changed[0].seq), 'the resumed dispatch carries the message')
 })
 
-test("a decompose request is answered from the planner's answer brief, reviewed, prepared and compiled into the split", async (t) => {
+test('a does_not_fit request reaches the planner as a request message, and is reviewed, prepared and compiled into the split', async (t) => {
   const w = planned(t, { steps: clean(SPLIT), writes: { 1: SPLIT } })
-  const before = readSpec(w.rig)
-  const held = folderNodes(readTree(w.rig.repo, E), 'p')
-  const ask = request('decompose', 'x is two functions: split it into x1 and x2')
+  const ask = request('does_not_fit', 'x is two functions: split it into x1 and x2')
   const out = await w.run({ request: ask })
   assert.equal(out.outcome, 'prepared')
   const [call] = plannerCalls(w.rig)
-  sameBrief(call.brief, briefFor(w.rig, { mode: 'answer', spec: before, request: { node: 'p/x', status: 'decompose', text: ask.text }, nodes: held }))
-  assert.ok(call.brief.includes(ask.text) && call.brief.includes('decompose'))
-  assert.deepEqual(call.carries, [])
-  assert.equal(messages(w.rig).length, 0, 'an answer brief is no message')
+  assert.deepEqual(call.carries, messages(w.rig, 'request').map((m) => m.seq))
+  assert.ok(call.brief.includes(ask.text) && call.brief.includes('does_not_fit'))
   assert.equal(ledger(w.rig, 'reviewed').length, 1)
   assert.equal(ledger(w.rig, 'prepared').length, 1)
   assert.equal(liveNode(w.rig, 'p/x1').kind, 'leaf')
@@ -812,7 +808,7 @@ test('a replan that leaves the leaf as it was reopens the section its entry cite
   const untouched = folderSpec({ design: 'A design paragraph that says nothing about the split.' })
   const w = reopening(t, untouched)
   const before = nodeOf(w.rig, 'p/x').seq
-  const out = await w.run({ request: request('decompose', 'x is two functions: split it') })
+  const out = await w.run({ request: request('does_not_fit', 'x is two functions: split it') })
   assert.equal(out.outcome, 'stopped')
   const [r] = events(w.rig, 'reopened')
   assert.deepEqual([r.node, r.asker, r.section, r.end, r.checks], ['p', 'p/x', 'Design', 'asked_equal', ['node --test test/x.test.mjs']])
@@ -825,10 +821,10 @@ test('a replan that leaves the leaf as it was reopens the section its entry cite
   assert.equal(nodeOf(w.rig, 'p/x').seq, before, 'the fixture: p/x is as it was')
 })
 
-test('a needs_context answered without changing the asking leaf reopens the section once, then reports its criterion not met', async (t) => {
+test('a ground request answered without changing the asking leaf reopens the section once, then reports its criterion not met', async (t) => {
   const untouched = folderSpec({ design: 'A design paragraph that answers nothing about x.' })
   const w = reopening(t, untouched)
-  const out = await w.run({ request: request('needs_context', 'What does x return for empty input?') })
+  const out = await w.run({ request: request('ground', 'What does x return for empty input?') })
   assert.equal(out.outcome, 'stopped')
   assert.equal(events(w.rig, 'reopened').length, 1)
   assert.deepEqual(escalations(w.rig, 'p/x').map((e) => e.reason), ['unmet'])
@@ -841,7 +837,7 @@ test('an answer that rewrites a task its request does not name is handed back on
   const past = two('Add x, empty for empty input.', 'Add y, rewritten too.')
   const within = two('Add x, empty for empty input.', 'Add y.')
   const w = planned(t, { planned: two('Add x.', 'Add y.'), steps: { ...planner(written, written), ...probing(2, within) }, writes: { 1: past, 2: within } })
-  const out = await w.run({ request: request('needs_context', 'What does x return for empty input?') })
+  const out = await w.run({ request: request('ground', 'What does x return for empty input?') })
   assert.equal(out.outcome, 'prepared')
   assert.deepEqual(messages(w.rig, 'reaches_past').map((m) => m.payload.past), [['p/y']])
   assert.equal(nodeOf(w.rig, 'p/y').title, 'Add y.')
@@ -854,11 +850,11 @@ test('a verify finding on a planner folder is replanned in its own spec and revi
   const before = nodeOf(w.rig, 'p/x').seq
   const was = readSpec(w.rig)
   const held = folderNodes(readTree(w.rig.repo, E), 'p')
-  const ask = request('verify_finding', 'the suite fails on the empty input')
+  const ask = request('finding', 'the suite fails on the empty input')
   const out = await w.run({ request: ask })
   assert.equal(out.outcome, 'prepared', 'a spec that changed answers a verify finding')
   const [call] = plannerCalls(w.rig)
-  sameBrief(call.brief, briefFor(w.rig, { mode: 'answer', spec: was, request: { node: 'p/x', status: 'verify_finding', text: ask.text }, nodes: held }))
+  sameBrief(call.brief, briefFor(w.rig, { mode: 'answer', spec: was, request: ask, nodes: held }))
   assert.equal(nodeOf(w.rig, 'p/x').seq, before, 'the fixture: p/x is as it was')
   assert.equal(escalations(w.rig, 'p/x').length, 0)
   assert.deepEqual(events(w.rig, 'replanned', (e) => e.node === 'p/x').map((e) => e.reason), ['spec_answered'],
@@ -871,7 +867,7 @@ test('a verify finding on a planner folder is replanned in its own spec and revi
 
 test('a verify finding answered with neither the leaf nor the spec changed reopens the section, whose new text answers it', async (t) => {
   const w = reopening(t, folderSpec())
-  const out = await w.run({ request: request('verify_finding', 'the suite fails on the empty input') })
+  const out = await w.run({ request: request('finding', 'the suite fails on the empty input') })
   assert.equal(out.outcome, 'prepared')
   assert.equal(events(w.rig, 'reopened').length, 1)
   assert.deepEqual(escalations(w.rig, 'p/x'), [])
@@ -902,7 +898,7 @@ test('planner rounds run on from the thread\'s latest round in the execution, an
   const first = folderSpec({ title: 'Add x, first answer to the verify finding.' })
   const second = folderSpec({ title: 'Add x, second answer to the verify finding.' })
   const w = planned(t, { steps: { ...planner(written, written), ...probing(1, first), ...probing(2, second, [], { after: first }) }, writes: { 1: first, 2: second } })
-  const ask = request('verify_finding', 'the suite fails')
+  const ask = request('finding', 'the suite fails')
   const before = nodeOf(w.rig, 'p/x').seq
   assert.equal((await w.run({ request: ask })).outcome, 'prepared')
   const between = nodeOf(w.rig, 'p/x').seq
@@ -1169,7 +1165,7 @@ test("a folder finding's answer by its planner's own edit holds the tasks it wri
     '- **x-guard** — task · realises: D1 · rigor: tests-only · expects: test/x-guard.test.mjs', '  Guard x', '  Pin x.', '  - [ ] the guard fails under the break — check: `node --test test/x-guard.test.mjs`'] })
   const w = planned(t, { steps: clean(answer), writes: { 1: answer } })
   const m = { file: 'src/x.mjs', find: 'a', replace: 'b', expect_failing: ['test/x-guard.test.mjs'] }
-  const ask = { node: 'p', status: 'finding', at: 'd9', units: ['file:src/x.mjs'], paths: ['src/x.mjs'], checks: [], mutations: [m], text: 'x is unpinned' }
+  const ask = requestOf('p', { kind: 'finding', asker: 'folder', at: 'd9', names: [{ what: 'file', ref: 'src/x.mjs' }], checks: [], mutations: [m], text: 'x is unpinned' })
   assert.equal((await w.run({ request: ask })).outcome, 'prepared')
   const tree = readTree(w.rig.repo, E)
   assert.deepEqual(events(w.rig, 'held_to').map((e) => e.tasks.map((x) => x.id)), [['p/x-guard']])

@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 import {
   folderNodes, integrationBrief, investigatorBrief, plannerBrief, readBrief, reviewerBrief,
 } from '../../lib/briefs/execute.mjs'
+import { requestOf } from '../../lib/reactions.mjs'
 import { deriveStatus, liveNodes, normalizeNode } from '../../lib/tree.mjs'
 
 const leaf = (extra = {}) => normalizeNode({
@@ -259,10 +260,10 @@ test('a planner settling findings that arrive as messages is told so, never that
 
 test("a planner answering a producer is handed the spec and the producer's request", () => {
   const spec = '# The api layer\n'
-  const request = { node: 'api/parse', status: 'needs_context', text: 'Which encoding do config files use?' }
+  const request = requestOf('api/parse', { kind: 'premise', names: [{ what: 'file', ref: 'src/enc.js' }], tried: 'read the parser', text: 'Which encoding do config files use?' })
   const text = plannerBrief(planner({ mode: 'answer', spec, request }))
   assert.ok(text.includes('planner_write'))
-  for (const s of ['api/parse', 'needs_context', 'Which encoding do config files use?', spec.trim()]) assert.ok(text.includes(s), s)
+  for (const s of ['api/parse', 'premise', 'file `src/enc.js`', 'read the parser', 'Which encoding do config files use?', spec.trim()]) assert.ok(text.includes(s), s)
 })
 
 test("a planner is handed each node beneath its folder with its derived status, a merged one's head included", () => {

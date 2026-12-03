@@ -96,7 +96,9 @@ const WRITES = {
  * round the script answers with the banner's entry rewritten. The report's first folder review
  * returns a finding with a check, which goes to its planner as one request, answered by a task.
  */
-const PREMISE = { status: 'premise_mismatch', text: 'the banner should end with a newline, which its entry does not say', concerns: [] }
+const PREMISE = {
+  status: 'request', kind: 'premise', names: [{ what: 'file', ref: 'src/banner.txt' }], tried: 'read the entry', text: 'the banner should end with a newline, which its entry does not say', concerns: [],
+}
 const REOPENED_SPEC = REPORT_SPEC.replace('One banner file the report prints first.', 'One banner file the report prints first, one line ending in a newline.')
   .replace('  Write the banner', '  Write the banner, one line ending in a newline')
 const FINDING_SPEC = REOPENED_SPEC.replace('## Open questions', [

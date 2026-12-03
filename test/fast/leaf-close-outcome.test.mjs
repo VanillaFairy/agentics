@@ -70,7 +70,7 @@ test("an auditor's return is read the same with a status field as without one", 
   const at = (ret) => po({ leaf: AUDIT, role: 'auditor', round: 2, head_before: 'h1', head: 'h1', answering: 'needs_tests', red: 'r', ret })
   const without = at(AUDITOR_RETURN)
   assert.equal(without.next, 'measure')
-  for (const status of ['needs_tests', 'blocked', 'declined', 'needs_decision', 'decompose']) {
+  for (const status of ['needs_tests', 'blocked', 'declined', 'needs_decision', 'request']) {
     assert.deepEqual(at({ ...AUDITOR_RETURN, status }), without, status)
   }
 })
@@ -122,36 +122,26 @@ test('contract_changed parks the leaf on it, said the dispatch', () => {
   assert.deepEqual(out.records, [parked('a', 'contract_changed', '', 'd7')])
 })
 
-const ROUTED = ['needs_context', 'decompose', 'unsplittable', 'premise_mismatch']
-const routedReturn = (status) => ({ status, text: TEXT })
+const file = (ref) => ({ what: 'file', ref })
+const request = (kind, names = []) => ({ status: 'request', kind, names, tried: 'read the entry', text: TEXT })
 
-for (const status of ROUTED) {
-  test(`${status} goes to the planner when the planner wrote the folder`, () => {
-    const out = po({ author: 'planner', ret: routedReturn(status) })
-    assert.equal(out.next, 'route')
-    assert.equal(out.to, 'planner')
-    assert.deepEqual(out.records, [])
-  })
-}
-
-test('needs_context parks the leaf needs_context under a folder the user wrote', () => {
-  const out = po({ author: 'you', ret: routedReturn('needs_context') })
-  assert.equal(out.next, 'route')
-  assert.equal(out.to, 'park')
-  assert.deepEqual(out.records, [parked('a', 'needs_context', '', 'd7')])
-})
-
-test('a request for a change of tasks under a folder the user wrote routes to its recomposition, parking nothing', () => {
-  for (const status of ['decompose', 'unsplittable', 'premise_mismatch']) {
-    assert.deepEqual(po({ author: 'you', ret: routedReturn(status) }), { next: 'route', to: 'planner', records: [] }, status)
+test("a request goes to its folder's author, whoever wrote the folder, from an implementer and a test-author alike, parking nothing", () => {
+  for (const kind of ['does_not_fit', 'premise', 'ground']) {
+    for (const author of ['planner', 'you']) {
+      for (const role of ['implementer', 'test-author']) {
+        assert.deepEqual(po({ role, author, ret: request(kind, [file('src/gone.mjs')]) }), { next: 'route', to: 'planner', records: [] }, kind + ' ' + author + ' ' + role)
+      }
+    }
   }
 })
 
-test('a route is the same from an implementer and from a test-author', () => {
-  for (const role of ['implementer', 'test-author']) {
-    const out = po({ role, author: 'planner', ret: routedReturn('decompose') })
-    assert.deepEqual([out.next, out.to], ['route', 'planner'], role)
-  }
+test('a ground request whose every name is a file the tree holds is answered by code, each path as a brief spells it', () => {
+  const holds = (refs) => refs.filter((r) => r !== 'src/gone.mjs')
+  assert.deepEqual(po({ ret: request('ground', [file('./src/b.mjs'), file('src/c.mjs')]), lookup: holds }), { next: 'ground', paths: ['src/b.mjs', 'src/c.mjs'] })
+  assert.equal(po({ ret: request('ground', [file('src/b.mjs'), file('src/gone.mjs')]), lookup: holds }).next, 'route', 'one name the tree lacks')
+  assert.equal(po({ ret: request('ground', [file('src/b.mjs'), { what: 'member', ref: 'count' }]), lookup: holds }).next, 'route', 'a member is no lookup')
+  assert.equal(po({ ret: request('ground'), lookup: holds }).next, 'route', 'nothing named')
+  assert.equal(po({ ret: request('premise', [file('src/b.mjs')]), lookup: holds }).next, 'route', 'only ground is looked up')
 })
 
 test("a green's implementer returning needs_tests asks the cycle's test session in the next round", () => {

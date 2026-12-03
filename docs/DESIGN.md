@@ -868,7 +868,9 @@ The runner records every renewal it makes as `thread_renewed {thread, gen, why}`
 `session_missing`, `context_exceeded` or `host_stop` (the call after a host stop's wait), and the thread's next session id is minted from its new
 generation. `dispatch` records it too when it starts a thread's next session itself: on a `fresh`
 call, and, for a call with `renewOnChange` (a search's), when the thread's last `dispatched` entry
-ran under another system prompt or cwd (`prompt_changed`, `cwd_changed`) — even over a started
+ran under another system prompt or cwd (`prompt_changed`, `cwd_changed`), or with `renewOnPrompt` (a
+leaf's producer's, whose cycle test session moves between worktrees) under another system prompt,
+so a session opened under an older role prompt, its return schema with it, is opened fresh once — even over a started
 call, which then gets `cut_off` and its brief; and for a composed call that would resume a thread
 no message waits for and whose brief has not moved (`nothing_pending`): resumed, its session
 would be sent nothing; and, for a call with `renewCold` (a folder's planner's), when the thread's last
@@ -1059,9 +1061,9 @@ treats `charge` as a prompt key beside `brief`, `threadBrief` and `prompt`.
 
 An agent's return is the JSON its role's schema states (`lib/schemas.mjs`), validated by the host
 and stored by the runner. A producer returns its status (`done`, `done_with_concerns`, `blocked`,
-`needs_context`, `needs_tests`, `declined` — the cycle's test session's alone — or a
-[replanning return](#replanning)) with what it established, tried and needs as text in the same
-return; with its gotchas, the mutations it declares and its concerns. A status is the only way a
+`needs_tests`, `declined` — the cycle's test session's alone — `needs_decision`, `contract_changed`,
+or a `request` in one shape, [Replanning](#replanning)) with what it established, tried and needs
+as text in the same return; with its gotchas, the mutations it declares and its concerns. A status is the only way a
 producer asks for anything ([Conversations](#conversations)). A searcher returns the `search`
 schema, `{summary, unsearched}`: its findings are the `hit` records the tool server journaled as it
 went, and `unsearched` declares where the find pointed that it did not look. That declaration steers
@@ -1090,12 +1092,13 @@ sent where is the routing table (`ROUTES`):
 | `consolidate` | code, when the review of a cycle's last member would approve it ([Rigor](#rigor)) | the cycle's test session | the cycle's tests made lean, with the breaks they must still catch declared, or nothing written |
 | `tests_ready` | code, once the test round is measured | the green's implementer session | a round against the new tests |
 | `declined` | the cycle's test session, declining an implementer's `needs_tests` | that implementer's session | a round without the tests, or `blocked` |
-| `needs_context` | a producer, as its status | the folder's planner session when the planner wrote the folder; otherwise the node parks for the user | a spec edit, checked, probed and prepared like any; the asker then receives `brief_changed` |
+| `request` | a producer, as its status, or code for a leaf it could not brief or a read found gone ([Replanning](#replanning)) | the folder's planner session when the planner wrote the folder; under a folder the user wrote, the run's rewrite of its tasks ([Reactions](#reactions)) | a spec edit, checked, probed and prepared like any, the asker then receiving `brief_changed`; or a recomposition |
+| `ground` | code, for a producer's `request` of kind `ground` naming only files its worktree holds (`lookupOf`) | the producer's session | the round goes on with the files named; asked again for the same files, the request goes to the folder's author |
 | `rebase` | code, when a leaf's merge conflicted and its executor can conclude a merge (`rebaseDue`, [The judge](#the-judge)) | the leaf's producer session | a round whose worktree holds the merge of the folder's head in progress: the conflict resolved and the merge concluded, then the work checked against what merged |
 | `brief_changed` | code, when a thread's brief no longer matches the records | the thread's session | the work goes on against the new brief, told what changed |
 | `retried` | code, when the user's `retry` released a leaf's stop, or a relaunch its fault (a fault holds its node only in the run that recorded it), after a round this execution dispatched on the thread | the thread's session | the round goes on from where its series stands, told the released stop's reason and the text of each note left on the leaf since the stop or the thread's latest return, whichever is later |
 | `predecessor_moved` | code, on a new round of a cycle member whose predecessor was approved again at another head since the member's latest round (`predecessorMoved`) | the member's thread | the round goes on against the predecessor's new head, which leaf-open merged into its branch, told the files between the two heads |
-| `premise_check` | code, when the read of a leaf at its round's open could not tell, or saw none of what the entry names ([Landing and drift](#landing-and-drift)) | the round's producer thread | the round, after checking what it names first, or `premise_mismatch` naming what no longer holds |
+| `premise_check` | code, when the read of a leaf at its round's open could not tell, or saw none of what the entry names ([Landing and drift](#landing-and-drift)) | the round's producer thread | the round, after checking what it names first, or a `request` of kind `premise` naming what no longer holds |
 | `notes` | code, on a new round of a thread this execution never dispatched | the thread's session | the round goes on, told the text of every note left on the leaf since the latest dispatch of any execution on it, the notes no session of it has seen |
 | `findings` of a probe | the autonomous review | the planner session that wrote the spec | dispositions |
 | `problems` | the spec check (code) | the planner session that wrote the spec | a corrected spec |
@@ -2133,7 +2136,7 @@ any fails:
    with headroom for its turns, computed by script from file sizes, at the bytes a token a first
    read measured (`bytes_per_token` in [the numbers table](#the-numbers-table)), and the model's limit. The brief itself
    is checked again when a round builds it: one past its budget is never sent, and the leaf goes
-   to its planner as a `decompose` ([Replanning](#replanning)).
+   to its planner as a `does_not_fit` request ([Replanning](#replanning)).
 
 **A plan too big for one reader is split when it is planned.** Every spec check (`checkFolder`, so
 the draft's gate, approval and compile alike) refuses what `specSizeProblems` in `lib/atomicity.mjs`
@@ -2152,8 +2155,9 @@ whose silence meant nothing.
 
 **Stop.** A node that satisfies all seven is not split further. A split that yields a child failing
 4 or 5 is forbidden. A node that fails a condition and has no permitted split — for example a
-change to a closed set whose every consumer must change with it — is **`unsplittable`**: it expects
-every consumer, and if that breaks condition 7 it escalates, naming the condition.
+change to a closed set whose every consumer must change with it — is **unsplittable**: it expects
+every consumer, and if that breaks condition 7 its producer's request (`does_not_fit`) or its
+planner's `unsplittable` names the condition.
 
 **Recovery grain.** An executor commits at every passing step and marks an unfinished series with a
 checkpoint commit (the `agentics-checkpoint` trailer), and its session is resumed where it stopped,
@@ -2165,10 +2169,19 @@ independently correct.
 
 ### Replanning
 
-A leaf's producer or a planner returns one of these instead of finishing; a read's `gone` at a round's open
-([Landing and drift](#landing-and-drift)) is handled as a `premise_mismatch`, and a dispatch of a
+A leaf's producer returns a **request** instead of finishing when its entry cannot be done as
+written: one shape, `{status: 'request', kind, names[{what, ref}], tried, text}`, `kind` the reason
+(`does_not_fit`, `premise`, `ground`), `names` what it is about (a `file`, a `member`, a `contract`,
+a `check`, a `task`, a `decision`, a `criterion`, a `design` part), `tried` what the asker tried.
+Code routes it as `{node, kind, names, tried, text}`, the asker named first (`requestOf` in
+`lib/reactions.mjs`); its own requests take the same shape with the kinds `failure`, `goal` and
+`finding` ([Reactions](#reactions)). A `ground` request naming only files the producer's worktree
+holds is answered by code before any model is asked (`lookupOf` in `lib/search/pin.mjs`): a `ground`
+message hands the files on and the round goes on; asked again for the same files, the request goes
+to the folder's author. A read's `gone` at a round's open
+([Landing and drift](#landing-and-drift)) is a `premise` request, and a dispatch of a
 leaf refused `brief_too_large` for a part of the leaf's own work ([The agent
-runner](#the-agent-runner)) as a `decompose`, the refusal its text (`tooLarge` in
+runner](#the-agent-runner)) a `does_not_fit` one, the refusal its text (`tooLarge` in
 `lib/programs/execute/leaf.mjs`); a part only the user can shrink, such as a `CLAUDE.md`, never
 reaches the planner, whose own brief carries the same file. A split always revises the asker, so the
 refusal is journaled with the leaf's revision, its folder, the part and its bytes; a leaf of that
@@ -2177,15 +2190,16 @@ asking the planner again — its split left the part as large as it was:
 
 | return | meaning | who acts |
 |---|---|---|
-| `decompose` | the task violates atomicity | the folder's planner, when it wrote the folder: it rewrites the folder's spec, the task split into entries that realise every decision it realised; under a folder the user wrote, the run rewrites its tasks ([Reactions](#reactions)) |
-| `unsplittable` | no permitted split exists | the same: the planner widens the entry or escalates; under a folder the user wrote, the run's rewrite |
-| `premise_mismatch` | the brief's premise does not match the code | the same: the planner re-derives the entry; under a folder the user wrote, the run's rewrite |
+| `request`, kind `does_not_fit` | the task violates atomicity, or no permitted split exists | the folder's planner, when it wrote the folder: it rewrites the folder's spec, the task split into entries that realise every decision it realised, or widened; under a folder the user wrote, the run rewrites its tasks ([Reactions](#reactions)) |
+| `request`, kind `premise` | the brief's premise does not match the code | the same: the planner re-derives the entry; under a folder the user wrote, the run's rewrite |
+| `request`, kind `ground` | something the task needs could not be found | code, when it names only files the tree holds; else the same as above |
 | `needs_decision` | condition 6 failed | the user |
 | `contract_changed` | a `provides` contract cannot hold as written | the user — a contract is a decision |
 
 The planner answers a leaf's request in the folder's one planner session (`planner:<folder>`),
-writing the folder's spec and nothing else: `needs_context` reaches it as its message, any other
-request as a brief of its own. No planner writes a spec outside its own folder,
+writing the folder's spec and nothing else: a request about the asking leaf (`does_not_fit`,
+`premise`, `ground`) reaches it as a `request` message, code's own (`failure`, `goal`, `finding`) as a
+brief of its own. No planner writes a spec outside its own folder,
 so a task is promoted only by a spec the user writes. The answer goes through the
 [autonomous review](#autonomous-review) and is compiled; a replan that leaves the asking leaf at
 the revision it asked from escalates `replan_not_converging`, unless it answers a verify finding
@@ -2232,9 +2246,9 @@ is priced by the entries it rewrites, never by the folder. The kinds of surprise
 of states code reads from the records; [Replanning](#replanning) holds the requests a producer or a
 verify task returns today.
 
-**The run rewrites a task list the user wrote** (L4.4). A request for a change of tasks — `decompose`,
-`unsplittable`, `premise_mismatch`, a verify task's finding, a read's `gone` at open, a leaf's own work
-past its budget, a round of the folder review's findings (`finding`, its asker the folder, one request
+**The run rewrites a task list the user wrote** (L4.4). A request for a change of tasks — a
+producer's `request` of any kind, a verify task's finding (`finding`, its asker the task), a read's
+`gone` at open (`premise`), a leaf's own work past its budget (`does_not_fit`), a round of the folder review's findings (`finding`, its asker the folder, one request
 per round: its check reads "the folder review of <folder>", [Landing and drift](#landing-and-drift)), a goal line the suite gate found red or a part no task realises (`goal`, its asker the folder, its cause naming the sentence, [The goal](#the-goal)) — under a folder the user wrote routes to that folder like any other
 (`recomposeFolder` in `lib/programs/execute/recompose.mjs`, reached through `planFolder`). Its planner
 is asked once per request, read-only, in its own session (`recompose:<folder>:<asker>:<kind>:<rev>`,
@@ -2255,7 +2269,8 @@ the review of the changed sections: is anything narrowed. Until that review is a
 that is not empty is the user's: nothing is written and the request parks as a question.
 
 Written, the rewrite is a `recomposed` record — the cause (the request's kind, the asker's asked key,
-the things named), the check that failed with no owner, the change, the entries before and after, the
+the things it names as `<what>:<ref>`, its asker among them, sorted: `causeOf`; the check each kind
+says failed with no owner is `CHECKS`, by kind), the check that failed with no owner, the change, the entries before and after, the
 proof, a folder finding's mutation checks, which hold each task it wrote (`causeOfTask`; a planner's
 own edit answering a finding holds the tasks it added or asked differently by a `held_to` record,
 and each task's measurement reads both, `mutationsOf`) — and a `veto` item in the one list ([Items](#items)) in the approved words: "Tasks rewritten
@@ -2268,7 +2283,7 @@ measured again against the tasks as rewritten. Vetoing restores the user's list 
 the question it answered. A later compile of the user's unchanged spec keeps the run's tasks
 (`ownedOf`): a task the rewrite holds is left as written until the user writes or drops its entry,
 and a task it added, which no entry stands behind, is never retired by compile. The park stays —
-`needs_respec` on the asking task, or on the folder beside a verify task's `verify_finding` — on a root
+`needs_respec` on the asking task, or on the folder beside a verify task's `verify_finding` escalation — on a root
 with no success sentence that states a form, and wherever the planner's return is refused, needs a
 decision or narrows a criterion.
 
@@ -3981,8 +3996,8 @@ the same way, and a fallback is no longer a separate path but the empty prior.
 - **Producers** are a leaf's sessions: implementer and test-author (an auditor judges). Each is
   handed its brief as its prompt, writes a focused commit series its role may write (no amends, no
   rebases, [Role rules](#role-rules)) or, shell-less, the files the program commits for it, and
-  returns its status: `done`, `done_with_concerns`, `blocked`, `needs_context`, `needs_tests`, or a
-  [replanning](#replanning) return, with what it established, tried and needs in the same return.
+  returns its status: `done`, `done_with_concerns`, `blocked`, `needs_tests`, `needs_decision`,
+  `contract_changed`, or a [request](#replanning), with what it established, tried and needs in the same return.
   leaf-close reads that return: on done it journals the series as `series-done` from git, after
   committing a shell-less author's files. A producer's return without a string `status` holds the
   leaf on a `role` fault; an auditor judges and returns no status, so any return of its reads as
@@ -4361,8 +4376,8 @@ removed, those created since marked new, and the diff in full only of the files 
 consumes changed (`shownOf`). It rules each leaf:
 
 - `stands` — the round dispatches, or the leaf merges;
-- `gone`, naming what — at a round's open, a request to the leaf's planner, `premise_mismatch` as a
-  producer's own return is ([Replanning](#replanning)), or `needs_respec` in a folder the user wrote;
+- `gone`, naming what — at a round's open, a request to the leaf's planner, kind `premise` as a
+  producer's own is ([Replanning](#replanning)), or `needs_respec` in a folder the user wrote;
   before a merge, where work already stands on the plan, a `contract_drift` park with what is gone,
   and the leaf stays out of the batch. A `gone` nothing answered — no revision of the leaf, no
   release after it — stands (`goneStands`) and does the same again at the next open, asking nobody.
@@ -5617,7 +5632,7 @@ measured before any producer round ([Resume and checkpoints](#resume-and-checkpo
   `unread` entry is dropped; `leafClose`, which hands `upkeep` to verify through `upkeepAt` in
   `lib/verdict.mjs`.
 
-`{status, text, concerns[], unread[{kind, path, what}]?, gotchas[], gotchas_stale[], mutations[], upkeep[]?, commit?}`.
+`{status, kind?, names[{what, ref}]?, tried?, text, concerns[], unread[{kind, path, what}]?, gotchas[], gotchas_stale[], mutations[], upkeep[]?, commit?}`.
 `upkeep` names each test file of the leaf's diff that adds no test case, only keeping existing
 tests working, spelled as `unread`'s paths are (`repoPath`): a declaration the discriminator reads
 ([What a verdict is computed from](#what-a-verdict-is-computed-from)); a file it leaves out, or
@@ -5635,8 +5650,9 @@ matched, and no other entry is dropped. A return stored before `unread` was type
 `tools/migrate-to-1.mjs` ([Migrations](#migrations)). The reviewer's side of the
 same rule (`roles/reviewer.md`): a unit held to a document neither its brief nor the worktree carries
 is never ruled clean, but a major finding naming it. `status` is
-`done | done_with_concerns | blocked | needs_context | needs_tests | decompose | unsplittable |
-premise_mismatch | needs_decision | contract_changed | declined`; for any but `done`, `text` says what was established, tried and needed, its first line
+`done | done_with_concerns | blocked | request | needs_tests | needs_decision | contract_changed |
+declined`; a `request` adds `kind` (`REQUEST_KINDS` in `lib/schemas.mjs`), `names[{what, ref}]` and
+`tried` ([Replanning](#replanning)); for any but `done`, `text` says what was established, tried and needed, its first line
 the gist. `needs_tests` is offered to a green's implementer alone and `declined` to the cycle's
 test session alone ([Executors and review](#executors-and-review)); `commit` is the subject a
 shell-less author's files are committed under. `mutations` are `{file, find, replace,
@@ -5932,9 +5948,9 @@ context?, decisions?, goal?, acceptance?[{text, check}], expects?, reads?, after
 takes_over?}], proof, text, questions?}` (`recompositionOf` in `lib/reactions.mjs`). Drafting a reopened
 Design part of a folder the user wrote, in a session of its own: `planner_draft {status: drafted |
 needs_decision | blocked, section_text, text, questions?}`.
-Answering a leaf's request, in the same session — `needs_context` delivered as its message, any
-other (`decompose`, `unsplittable`, `premise_mismatch`, a verify leaf's
-finding, a ruler's question) as a brief of its own — the spec edited and the writing return; the
+Answering a leaf's request, in the same session — one about the asking leaf (`does_not_fit`,
+`premise`, `ground`) delivered as its `request` message, code's own (a verify leaf's finding, a
+failure, a goal line, a folder finding) as a brief of its own — the spec edited and the writing return; the
 edit goes through the autonomous review before the asker runs again.
 
 ### Ruler and investigator returns
@@ -6055,7 +6071,7 @@ which `recordCommands` writes as the investigator's.
   `test/fixtures/fixed-effort/`: a project, and its effort's store as the code wrote it — one
   folder, two lanes (a `tdd-triad`; a `tdd` task, then a folder the planner writes, whose survey and
   probe run), with one of each reaction its rows count scripted in: the banner task's first round
-  returns `premise_mismatch` to its planner, whose answer leaves it as it was asked, so its Design
+  returns a `premise` request to its planner, whose answer leaves it as it was asked, so its Design
   section is reopened (rung 4) and the script answers that round; and the report's first folder
   review returns a finding with a check, one request to its planner, answered by a task that a
   second review rules fixed. `test/harness/fixed-effort.mjs` runs the execute program over it with the scripted

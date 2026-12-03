@@ -96,7 +96,7 @@ describe('the convergence ruling on a leaf\'s loop', { concurrency: 4 }, () => {
       assert.equal(out.review_rounds, 3)
       assert.deepEqual(ofKind(w.rig, 'escalated', 'b'), [], 'no stop: the run retries nothing')
       const { request } = out.route
-      assert.deepEqual([request.node, request.status, request.at], ['b', 'failure', keyOf('b', 'ruler', 'ruler:converge:b:3', 3)])
+      assert.deepEqual([request.node, request.kind, request.at], ['b', 'failure', keyOf('b', 'ruler', 'ruler:converge:b:3', 3)])
       assert.ok(request.text.includes('WHY-ROUNDS-2-AND-3'), "the request carries the ruler's why")
       assert.equal(startsOf(w.rig, 'ruler', 'b').length, 1)
       assert.equal(startsOf(w.rig, 'implementer', 'b').length, 3, 'no producer round follows the ruling')
@@ -220,7 +220,7 @@ describe('the convergence ruling on a leaf\'s loop', { concurrency: 4 }, () => {
     assert.equal(call.resume, true)
     assert.equal(call.thread.session, cut.thread.session)
     assert.equal(call.brief, renderMessage({ msg: 'cut_off' }))
-    assert.equal(out.route.request.status, 'failure')
+    assert.equal(out.route.request.kind, 'failure')
   })
 
   test('a ruling that returned before a kill is read back on relaunch, not asked again', T, async (t) => {

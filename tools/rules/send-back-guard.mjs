@@ -10,7 +10,7 @@ export const id = 'send-back-guard'
 export const applies = /^lib\/.+\.mjs$/
 
 const GUARD = 'lib/boundaries/loop-guard.mjs'
-const SEND_BACKS = ['failures', 'rebase', 'surviving_mutations', 'needs_tests']
+const SEND_BACKS = ['failures', 'rebase', 'surviving_mutations', 'needs_tests', 'ground']
 const NAMED = '[\'"](' + SEND_BACKS.join('|') + ')[\'"]'
 /** A `message(` call naming one, however its arguments are laid out, and a record built by hand with `msg:` set to one. */
 const BUILT = [new RegExp('\\bmessage\\([^;()]*?' + NAMED, 'g'), new RegExp("kind:\\s*'message'[^}]*?msg:\\s*" + NAMED, 'g')]

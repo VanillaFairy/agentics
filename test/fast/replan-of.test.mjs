@@ -12,10 +12,10 @@ import { replanOf } from '../../lib/programs/execute/folder.mjs'
 
 test('a request about the leaf holds the planner to revising it; a verify finding to changing the leaf or the spec; a folder\'s own request to nothing', () => {
   const leaf = { kind: 'leaf', seq: 7 }
-  for (const status of ['needs_context', 'decompose', 'unsplittable', 'premise_mismatch']) {
-    assert.deepEqual(replanOf({ node: 'p/v', status }, leaf, 'h1'), { node: 'p/v', rev: leaf.seq }, status)
+  for (const kind of ['does_not_fit', 'premise', 'ground']) {
+    assert.deepEqual(replanOf({ node: 'p/v', kind }, leaf, 'h1'), { node: 'p/v', rev: leaf.seq }, kind)
   }
-  assert.deepEqual(replanOf({ node: 'p/v', status: 'verify_finding' }, leaf, 'h1'), { node: 'p/v', rev: leaf.seq, from: 'h1' })
-  assert.equal(replanOf({ node: 'p', status: 'premise_mismatch' }, { kind: 'composite', seq: 3 }, 'h1'), null)
+  assert.deepEqual(replanOf({ node: 'p/v', kind: 'finding' }, leaf, 'h1'), { node: 'p/v', rev: leaf.seq, from: 'h1' })
+  assert.equal(replanOf({ node: 'p', kind: 'premise' }, { kind: 'composite', seq: 3 }, 'h1'), null)
   assert.equal(replanOf(null, null), null)
 })

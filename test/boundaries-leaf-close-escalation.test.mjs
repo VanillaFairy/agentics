@@ -149,7 +149,7 @@ describe('leaf-close and the decision', { concurrency: 4 }, () => {
   test("a verify leaf's failing check under the folder the user wrote routes it to the run's rewrite of its tasks, stopping nothing", SLOW, async (t) => {
     const { w, out } = await verifyLeaf(t, 'v')
     assert.equal(out.decision.next, 'route')
-    assert.deepEqual([out.route.folder, out.route.request.status, out.route.request.node], ['.', 'verify_finding', 'v'])
+    assert.deepEqual([out.route.folder, out.route.request.kind, out.route.request.node], ['.', 'finding', 'v'])
     assert.deepEqual([...recs(w, 'escalated', 'v'), ...recs(w, 'parked', '.')], [])
   })
 
@@ -157,7 +157,7 @@ describe('leaf-close and the decision', { concurrency: 4 }, () => {
     const { w, out } = await verifyLeaf(t, 'c/v')
     assert.equal(out.decision.next, 'route')
     assert.equal(out.route.folder, 'c')
-    assert.equal(out.route.request.status, 'verify_finding')
+    assert.equal(out.route.request.kind, 'finding')
     assert.equal(out.route.request.node, 'c/v')
     assert.equal(recs(w, 'parked', 'c').length, 0)
     assert.equal(recs(w, 'escalated', 'c/v').filter((e) => e.reason === 'verify_finding').length, 0, 'the finding is the route: the leaf is not escalated')

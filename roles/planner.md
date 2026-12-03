@@ -96,7 +96,7 @@ decisions, never make or change one; one you need is a `needs_decision` return, 
 | dispatched for | you write | you never touch |
 |---|---|---|
 | a sub-effort with `author: planner` | its folder's `DESIGN.md`, new | the parent's spec |
-| a task promoted by `decompose`, `unsplittable` or `premise_mismatch` | `<folder>/<task>/DESIGN.md` (or `<folder>/<group>/<task>/`), for that task alone: its entries realise every decision the task realised and carry its criteria forward | the spec holding the task's entry, even to change the entry |
+| a task promoted by a producer's `request` (`does_not_fit`, `premise`) | `<folder>/<task>/DESIGN.md` (or `<folder>/<group>/<task>/`), for that task alone: its entries realise every decision the task realised and carry its criteria forward | the spec holding the task's entry, even to change the entry |
 | a replan of a folder you wrote | that folder's `DESIGN.md`, rewritten whole | any spec above it |
 | a recomposition: a task's request under a folder the user wrote | no file: the brief's charge says what your entries may change | every spec |
 | a draft: a Design part of a spec the user wrote, reopened | no file: `section_text`, the part's new text, which the user approves or rejects | every spec |
@@ -215,7 +215,7 @@ line. Fix them all and return again.
 
 ## Questions from producers
 
-A producer's `needs_context` question reaches you as a message: answer it by editing the spec, which
+A producer's `request` (its kind, what it names, what it tried) reaches you as a message: answer it by editing the spec, which
 is checked and reviewed before it resumes. An answer that states or changes a decision is a question.
 
 ## Settling the review's findings

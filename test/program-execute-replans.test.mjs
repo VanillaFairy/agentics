@@ -166,7 +166,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     const { rig } = w
     const ASK = 'which format does the folder want?'
     w.script(
-      { [IMPL('p/x')]: [said('needs_context', ASK)], [PLANNER]: [said('needs_decision', 'Which format?')], [IMPL('q')]: [done()] },
+      { [IMPL('p/x')]: [{ output: { status: 'request', kind: 'ground', names: [], text: ASK } }], [PLANNER]: [said('needs_decision', 'Which format?')], [IMPL('q')]: [done()] },
       rootReview(1, claim('D1 holds')),
     )
     const slotsAtPlanner = []
@@ -175,10 +175,10 @@ describe('the execute program', { concurrency: 4 }, () => {
 
     const planners = callsOf(w, 'planner')
     assert.equal(planners.length, 1)
-    const sent = kinds(rig, 'message').filter((e) => e.thread === 'planner:p' && e.msg === 'needs_context')
+    const sent = kinds(rig, 'message').filter((e) => e.thread === 'planner:p' && e.msg === 'request')
     assert.equal(sent.length, 1)
-    assert.deepEqual(sent[0].payload, { node: 'p/x', text: ASK })
-    assert.deepEqual(planners[0].carries, [sent[0].seq], 'the planner\'s call carries exactly the needs_context message')
+    assert.deepEqual(sent[0].payload, { node: 'p/x', kind: 'ground', names: [], tried: '', text: ASK })
+    assert.deepEqual(planners[0].carries, [sent[0].seq], 'the planner\'s call carries exactly the request message')
     assert.equal(slotsAtPlanner.length, 1)
     assert.ok(!slotsAtPlanner[0].includes('p/x'), 'no slot names p/x when the planner is called: ' + JSON.stringify(slotsAtPlanner[0]))
     assert.equal(dispatchedOf(rig, 'p/x').length, 1, 'p/x dispatched once')

@@ -114,7 +114,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     const w = world(t, { leaves: [leafEntry('v', { rigor: 'verify', expects: [], check: 'node check.mjs zz' })] })
     const out = await w.run('v')
     assert.equal(out.outcome, 'route')
-    assert.deepEqual([out.route.folder, out.route.request.status], ['.', 'verify_finding'])
+    assert.deepEqual([out.route.folder, out.route.request.kind], ['.', 'finding'])
     assert.equal(w.rig.calls.length, 0, 'nothing is dispatched')
     assert.deepEqual([...ofKind(w.rig, 'escalated', 'v'), ...ofKind(w.rig, 'parked', '.')], [])
     assert.equal(approvals(w.rig, 'v').length, 0)

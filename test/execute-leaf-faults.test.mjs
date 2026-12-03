@@ -4,7 +4,7 @@
 //
 // What is pinned here:
 //
-//   requeues, routes and faults  by cause: no slot, needs_context, a
+//   requeues, routes and faults  by cause: no slot, a request, a
 //                                failed dispatch, and a throw inside the unit, but a hung
 //                                git, which rejects as GitHung
 //   a relaunch                   rebuilt from the records
@@ -63,18 +63,18 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     assert.deepEqual(stopsOn(w.rig), [])
   })
 
-  test("needs_context under a planner's folder comes back as a route to that planner", T, async (t) => {
+  test("a request under a planner's folder comes back as a route to that planner", T, async (t) => {
     const root = specText([['- **f** — sub-effort · realises: D1 · author: planner', '  Fold f', '']])
     // A planner-written spec states no decision of its own: its task realises the root's D1.
     const sub = specText([leafEntry('b', { expects: ['src/b.txt'] })], { decisions: false })
     const w = world(t, { spec: { '.': root, f: sub } })
     const ASKED = 'which format does the folder want?'
-    w.rig.script({ 'implementer|f/b|producer:f/b': [said('needs_context', ASKED)] })
+    w.rig.script({ 'implementer|f/b|producer:f/b': [{ output: { status: 'request', kind: 'premise', names: [], text: ASKED } }] })
     const out = await w.run('f/b')
     assert.equal(out.outcome, 'route')
     assert.equal(out.route.folder, 'f')
     assert.equal(out.route.request.node, 'f/b')
-    assert.equal(out.route.request.status, 'needs_context')
+    assert.equal(out.route.request.kind, 'premise')
     assert.equal(out.route.request.text, ASKED)
     assert.deepEqual(stopsOn(w.rig, 'f/b'), [], 'the leaf is not parked')
     assert.deepEqual(stopsOn(w.rig, 'f'), [], 'nor the folder')
@@ -99,7 +99,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     assert.equal(w.rig.calls.length, 0, 'no producer is started')
     assert.equal(out.outcome, 'route')
     assert.equal(out.route.folder, 'f')
-    assert.deepEqual([out.route.request.node, out.route.request.status], ['f/b', 'decompose'])
+    assert.deepEqual([out.route.request.node, out.route.request.kind], ['f/b', 'does_not_fit'])
     assert.ok(out.route.request.text.includes('"Task"'), out.route.request.text)
     assert.deepEqual(faultsOf(w.rig, 'f/b'), [])
     assert.deepEqual(stopsOn(w.rig, 'f/b'), [])
@@ -141,24 +141,24 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     assert.deepEqual(faultsOf(w.rig), [])
   })
 
-  test('a leaf whose own task is past its budget, in a folder the user wrote, routes a decompose to its folder, nothing sent', T, async (t) => {
+  test('a leaf whose own task is past its budget, in a folder the user wrote, routes a does_not_fit request to its folder, nothing sent', T, async (t) => {
     const w = enlarge(world(t, { leaves: [hugeLeaf('b')] }), 'b')
     w.rig.script({})
     const out = await w.run('b')
     assert.equal(w.rig.calls.length, 0, 'no producer is started')
     assert.equal(out.outcome, 'route')
-    assert.deepEqual([out.route.folder, out.route.request.status], ['.', 'decompose'])
+    assert.deepEqual([out.route.folder, out.route.request.kind], ['.', 'does_not_fit'])
     assert.deepEqual(stopsOn(w.rig), [])
     assert.deepEqual(faultsOf(w.rig), [])
   })
 
-  test("a relaunch routes a needs_context round again while the leaf is unrevised, and opens the next round once a plan revised it", T, async (t) => {
+  test("a relaunch routes a request round again while the leaf is unrevised, and opens the next round once a plan revised it", T, async (t) => {
     const root = specText([['- **f** — sub-effort · realises: D1 · author: planner', '  Fold f', '']])
     const sub = specText([leafEntry('b', { expects: ['src/b.txt'] })], { decisions: false })
     const w = world(t, { spec: { '.': root, f: sub } })
     const WHY = 'src/c.txt must change too'
     w.job('implementer|f/b#1', (cwd) => work(cwd, { 'src/b.txt': 'ok\n' }, 'make b'))
-    w.rig.script({ 'implementer|f/b|producer:f/b': [{ output: { status: 'needs_context', text: WHY } }] })
+    w.rig.script({ 'implementer|f/b|producer:f/b': [{ output: { status: 'request', kind: 'premise', names: [{ what: 'file', ref: 'src/c.txt' }], text: WHY } }] })
     const first = await w.run('f/b')
     assert.equal(first.outcome, 'route')
 

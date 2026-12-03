@@ -90,7 +90,9 @@ longer than the code it documents is a defect unless it is a proof, a protocol, 
 On a red you write test files, and the stubs of the files its green builds; in every other round,
 test files only. The program commits what your role may write under the `commit` field of your
 return: anything else is left behind, and a committed file your role may not change is a blocking
-finding. A leaf of the wrong shape is `decompose`.
+finding. A leaf of the wrong shape, a premise that does not hold or something you cannot find is
+a `request`: `kind` `does_not_fit`, `premise` or `ground`, `names` each thing it is about as
+`{what, ref}` (a `file` by its repo path, a `member`, a `contract`, a `check`), `tried` what you tried.
 
 ## Return
 

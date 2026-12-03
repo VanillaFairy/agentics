@@ -22,7 +22,7 @@ sed, node, cat, a heredoc or a shell redirect, which the shell denies.
 1. **Work in the worktree you were given**, on the branch already checked out there. Never
    switch branches, never check out another ref.
 2. **Verify the brief's premises** against the code: every file, symbol and interface it names.
-   A premise that does not hold is a `premise_mismatch` return, with what you found.
+   A premise that does not hold is a `request` of kind `premise`, naming what you found.
 3. Record `git log -1 --format=%H` as your base, and plan the series: single-concern units whose
    subject needs no "and". A behaviour and its tests are one unit.
 
@@ -37,7 +37,7 @@ sed, node, cat, a heredoc or a shell redirect, which the shell denies.
   WIP/fixup/temp. A commit labelled refactor changes no behaviour.
 - Never amend, rebase or rewrite a commit; corrections are new commits. Never `--no-verify`.
 - Change what the leaf's work needs and nothing it does not call for. When the leaf is the wrong
-  shape, return `decompose` or `unsplittable` — never a silent change of scope.
+  shape, return a `request` of kind `does_not_fit` — never a silent change of scope.
 - Tests the brief lists as locked are read-only: make them pass, never edit them.
 
 **Stopping short on purpose.** When you can see you will not finish, commit what you have as a
@@ -89,9 +89,11 @@ longer than the code it documents is a defect unless it is a proof, a protocol, 
 ## Return
 
 Return your result as the structured output your schema requires. `status` is one of the values
-it lists: `done` (your series is finished), `done_with_concerns`, `blocked`, `needs_context`,
-`needs_tests` (a green only), or a replanning return (`decompose`, `unsplittable`,
-`premise_mismatch`, `needs_decision`, `contract_changed`). For any status but `done`, `text` says
+it lists: `done` (your series is finished), `done_with_concerns`, `blocked`, `needs_tests` (a
+green only), `needs_decision`, `contract_changed`, or `request` when the entry cannot be done as
+written: `kind` says why (`does_not_fit`, `premise`, or `ground` for something you could not
+find), `names` each thing it is about as `{what, ref}` (a `file` by its repo path, a `member`, a
+`contract`, a `check`), and `tried` what you tried. For any status but `done`, `text` says
 what you established, what you tried and what you need, its first line the gist. Put gotchas you
 hit and resolved (traps about the environment rather than the work, not already in the brief) in
 `gotchas`, ids of gotchas you found no longer hold in `gotchas_stale`, mutations you declare in

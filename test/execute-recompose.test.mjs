@@ -16,6 +16,7 @@ import { goalLines } from '../lib/goal.mjs'
 import { itemsOf } from '../lib/items.mjs'
 import { append, readLog } from '../lib/ledger.mjs'
 import { planFolder } from '../lib/programs/execute/folder.mjs'
+import { requestOf } from '../lib/reactions.mjs'
 import { designCitedBy, designSection, goalOf, parseSpec } from '../lib/spec.mjs'
 import { snapshotOf } from '../lib/status.mjs'
 import { ROOT_ID, specPath } from '../lib/store.mjs'
@@ -44,14 +45,14 @@ const SPLIT = [
 
 const DRAFT = 'One function in src/a.mjs, and one in src/wire.mjs that exports it.'
 
-function world(t, { forms = true, entries = SPLIT, status = 'recomposed', kind = 'decompose' } = {}) {
+function world(t, { forms = true, entries = SPLIT, status = 'recomposed', kind = 'does_not_fit' } = {}) {
   const rig = executionRig(t, { spec: rootSpec({ forms }) })
   const seq = readTree(rig.repo, E).nodes.get('a').seq
   rig.script({
     ['planner|.|recompose:.:a:' + kind + ':' + seq]: [{ output: { status, entries, proof: 'node --test test/a.test.mjs', text: 'a is two concerns' } }],
     ['planner|.|draft:.:a:' + kind + ':' + seq]: [{ output: { status: 'drafted', section_text: DRAFT, text: 'the Design names the wiring' } }],
   })
-  const request = { node: 'a', status: kind, text: 'a is two concerns: split it', paths: [] }
+  const request = requestOf('a', { kind, text: 'a is two concerns: split it' })
   return { rig, run: () => planFolder(rig.ctx, rig.xc, { folder: ROOT_ID, request }) }
 }
 const tree = (rig) => readTree(rig.repo, E)
@@ -59,7 +60,7 @@ const live = (rig) => [...tree(rig).nodes.keys()].filter((id) => id !== ROOT_ID)
 const ofKind = (rig, kind) => tree(rig).events.filter((e) => e.kind === kind)
 const answered = (rig, answer) => append(rig.repo, E, 'ledger', { kind: 'answered', asked: 0, typed: true, nodes: [], answers: [{ question: '', answer }], by: 'user', at: 'now' }).seqs[0]
 
-test('a decompose under a folder the user wrote is the run\'s rewrite of its tasks: written as the second writer, listed for veto, the spec untouched', async (t) => {
+test('a does_not_fit request under a folder the user wrote is the run\'s rewrite of its tasks: written as the second writer, listed for veto, the spec untouched', async (t) => {
   const w = world(t)
   const spec = readFileSync(specPath(w.rig.repo, E, ROOT_ID), 'utf8')
   const cited = designCitedBy(w.rig.repo, E, 'a')
@@ -70,7 +71,7 @@ test('a decompose under a folder the user wrote is the run\'s rewrite of its tas
   assert.equal(readFileSync(specPath(w.rig.repo, E, ROOT_ID), 'utf8'), spec)
   const [r] = ofKind(w.rig, 'recomposed')
   assert.deepEqual(r.change, { added: ['a-core', 'a-wire'], replaced: [], dropped: ['a'] })
-  assert.deepEqual([r.cause.kind, r.cause.names, r.check, r.proof], ['decompose', ['a'], 'the fit of a', 'node --test test/a.test.mjs'])
+  assert.deepEqual([r.cause.kind, r.cause.names, r.check, r.proof], ['does_not_fit', ['task:a'], 'the fit of a', 'node --test test/a.test.mjs'])
   assert.deepEqual(ofKind(w.rig, 'planned').filter((e) => e.by === 'recomposition').map((e) => e.node), ['a-core', 'a-wire'])
   assert.deepEqual(goalLines({ goal: goalOf(parseSpec(spec)), nodes: tree(w.rig).nodes, status: tree(w.rig).status }).map((l) => l.state), ['not yet'])
   assert.deepEqual(designCitedBy(w.rig.repo, E, 'a-wire'), cited, 'a task the run added reads the Design the entry of its asker cites')
@@ -103,7 +104,7 @@ test('a later compile of the unchanged spec keeps the run\'s tasks, and a veto r
 })
 
 test('an asking task the rewrite leaves as it was is released to be measured again, voiding only its step', async (t) => {
-  const w = world(t, { kind: 'verify_finding', entries: [{ ...SPLIT[2], after: [] }] })
+  const w = world(t, { kind: 'finding', entries: [{ ...SPLIT[2], after: [] }] })
   assert.equal((await w.run()).outcome, 'prepared')
   assert.deepEqual(ofKind(w.rig, 'replanned').filter((e) => e.node === 'a').map((e) => [e.reason, e.voids]), [['rewrite_answered', ['step']]])
   assert.deepEqual(live(w.rig), ['a', 'a-wire'])
@@ -136,7 +137,7 @@ test('a rewrite that narrows a criterion, or one the checks refuse, writes nothi
 
 /** A line ended once: its section park listed, priced, and its planner's draft of the section. */
 async function drafted(t) {
-  const w = world(t, { kind: 'verify_finding', entries: [{ ...SPLIT[2], after: [] }] })
+  const w = world(t, { kind: 'finding', entries: [{ ...SPLIT[2], after: [] }] })
   assert.equal((await w.run()).outcome, 'prepared')
   assert.equal((await w.run()).outcome, 'stopped')
   return { ...w, park: ofKind(w.rig, 'parked')[0], draft: ofKind(w.rig, 'drafted')[0] }
@@ -196,12 +197,12 @@ test('a draft is not written over a spec that changed since the planner read it'
 test('a goal line drawn on a folder the user wrote is the run\'s rewrite of its tasks, keyed by its sentence, and releases no folder', async (t) => {
   const rig = executionRig(t, { spec: rootSpec() })
   const root = readTree(rig.repo, E).nodes.get(ROOT_ID)
-  const request = { node: ROOT_ID, status: 'goal', goal: 'G1', at: 'goal:G1@h1', paths: ['src/a.mjs'], checks: [CRITERION.check], text: 'Root criterion G1 is red' }
+  const request = requestOf(ROOT_ID, { kind: 'goal', asker: 'folder', names: [{ what: 'goal', ref: 'G1' }, { what: 'file', ref: 'src/a.mjs' }], at: 'goal:G1@h1', checks: [CRITERION.check], text: 'Root criterion G1 is red' })
   const added = { op: 'add', name: 'a-fix', title: 'Make a return 1', goal: ['G1'], acceptance: [CRITERION], expects: ['src/a.mjs'], rigor: 'tdd' }
   rig.script({ ['planner|.|recompose:.:.:goal:' + (root.seq || 0) + ':goal:G1@h1']: [{ output: { status: 'recomposed', entries: [added], proof: CRITERION.check, text: 'a fix' } }] })
   assert.equal((await planFolder(rig.ctx, rig.xc, { folder: ROOT_ID, request })).outcome, 'prepared')
   const [r] = ofKind(rig, 'recomposed')
-  assert.deepEqual([r.check, r.cause.names, r.change.added], ['root criterion G1', ['.', 'goal:G1', 'src/a.mjs'], ['a-fix']])
+  assert.deepEqual([r.check, r.cause.names, r.change.added], ['root criterion G1', ['file:src/a.mjs', 'folder:.', 'goal:G1'], ['a-fix']])
   assert.deepEqual(ofKind(rig, 'replanned').filter((e) => e.node === ROOT_ID), [])
   assert.match(itemsOf(tree(rig), [], []).find((i) => i.reason === 'recomposed').text, /because root criterion G1 failed with no owner/)
 })

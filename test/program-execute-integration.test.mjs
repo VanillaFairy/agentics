@@ -191,7 +191,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     const [check] = kinds(rig, 'message', 'c').filter((m) => m.msg === 'premise_check')
     assert.deepEqual([check.thread, check.payload.state, check.payload.what], ['producer:c', 'cannot_tell', WHAT])
     const [round] = callsOf(w, 'implementer').filter((c) => c.node === 'c')
-    assert.ok(round.brief.includes(WHAT) && round.brief.includes('premise_mismatch'), 'the producer is told what to check and what to return')
+    assert.ok(round.brief.includes(WHAT) && round.brief.includes('of kind `premise`'), 'the producer is told what to check and what to return')
     assert.deepEqual(round.carries, [check.seq])
     assert.equal(statusOf(rig, 'c'), 'merged', 'a doubt stops nothing')
     assert.deepEqual(res.parked, [])

@@ -330,6 +330,21 @@ test('a folder the user retried after its loop stopped starts its rounds again, 
   assert.equal(ledger(w.rig, 'prepared').length, 1)
 })
 
+test('a retry of a review a prober left incomplete asks a fresh prober, not the stored one', async (t) => {
+  const units = unitsFor(S1)
+  const steps = { ...planner(written), ...closedSearch({ name: 'probe:p:1/locate' }),
+    'analyst||probe:p:1/prober:1': [{ output: proberOut(units.slice(1)) }, { output: proberOut(units) }] }
+  const w = world(t, { steps, writes: { 1: S1 } })
+  assert.equal((await w.run()).outcome, 'stopped')
+  assert.deepEqual(escalations(w.rig).map((e) => e.reason), ['review_incomplete'], 'the fixture: a unit left unruled')
+  append(w.rig.repo, E, 'events', [{ kind: 'replanned', execution: w.rig.stamp, ...retryOf(readTree(w.rig.repo, E), 'p', 'session') }])
+  const out = await w.run()
+  assert.equal(out.outcome, 'prepared')
+  const probers = under(w.rig, 'probe:p:1/prober:1')
+  assert.deepEqual(probers.map((c) => c.round), [1, 2], 'one fresh prober round for the retry')
+  assert.equal(escalations(w.rig).length, 1)
+})
+
 test('a planner dispatch that fails host_error is a host_error fault on the folder', async (t) => {
   const w = world(t, { steps: planner(hostError), writes: {} })
   const out = await w.run()

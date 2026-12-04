@@ -2912,7 +2912,11 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
    judged again: its findings that still stand are carried, and only a revision's changed parts are
    reviewed. `spec-reviewed` reads the
    round's result and records every round as a `reviewed` ledger line with the settlement ids of
-   its ambiguities; one that left a unit unruled escalates `review_incomplete`. A round a prober's
+   its ambiguities; one that left a unit unruled escalates `review_incomplete`. A retry of it voids the
+   folder's `ruling`, and each release since the loop's last void that voided it is one more probers'
+   round (`rejudgeOf` in `lib/programs/execute/folder.mjs`, the probe's in-process `rejudge`): the
+   probers are dispatched again in fresh sessions and the round's record is written anew, while the
+   locating search, the axes and the snapshot replay. A round a prober's
    role fault cut short records nothing and holds the folder on that fault. The findings still to
    settle are the ambiguities and gaps no disposition on the ledger has settled: a finding the probe
    carries from an earlier round stays settled.

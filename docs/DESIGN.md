@@ -88,7 +88,7 @@ and neither does time. What is open leads every report.
 A producer's or judge's return states what it covered and what it did not reach; a search's
 coverage is code's own record: its status from the runner and the loop guard, its journal's calls
 and hits, and its rounds, with the scout's own word on what it skipped carried beside them as the
-scout's ([Searches](#searches)); a name that resolves to nothing, a return that is not there, a
+scout's, and each place a round was sent to and named again recorded as a gap ([Searches](#searches)); a name that resolves to nothing, a return that is not there, a
 unit nobody ruled on reads as absent or open, never as empty or passed. What is open is one list,
 composed by code from the records ([Items](#items)).
 
@@ -96,8 +96,8 @@ A check not bought on a unit is a skip record ([Skips](#skips)), joined to the f
 
 *Enforced by:* the `coverage-block` lint rule (every program result computes `complete` from its
 fields); `searchCoverage` and `coverageLine` in `lib/programs/search/consume.mjs`, which write each
-search's coverage line from its status, its journal's calls and hits, its rounds, its why and the
-scout's own word;
+search's coverage line from its status, its journal's calls and hits, its rounds, its why, the
+scout's own word and its gaps;
 `resolveHandle` in `lib/store.mjs`, the one way a CLI turns an argument into a thing, which refuses
 an unknown one as `unknown_<kind>`; status derived on read (P3); `itemsOf` in `lib/items.mjs`, the
 one list of what is open, a failure apart from a question; an integration branch holds no
@@ -129,7 +129,8 @@ or by a review's findings, is ruled the same way before it opens, so a loop that
 check for a review finding is one loop ([Executors and review](#executors-and-review)). A search ends
 on a round of its scout that stops widening it — one that hits fewer new places (a file, commit or
 URL no earlier round hit) than the numbers table's `round_new_places` — on a round whose scout declares nothing left unsearched with
-its guard quiet, or on a round the host or a dollar budget the user set stopped. The guard's window
+its guard quiet, on a round whose scout names again a place it was sent to, which is past its tools and recorded as a gap, or on
+a round the host or a dollar budget the user set stopped. The guard's window
 is the one count in a search: a stall detector the tool server owns, never a cap on calls that find
 something new. An external stop — a usage limit, a host error, a crash, the user — leaves work in
 progress, resumed from the records.
@@ -185,7 +186,7 @@ session that produced it or any session of its thread; the `no-self-verdict` lin
 `lib/schemas.mjs` (producer and searcher schemas carry no ruling fields, and a judge's schema rules
 per unit); `verdictOf` in `lib/verdict.mjs`, where approval is every unit ruled and none ruled
 blocking; a search, the one place a producer ends its own work: a scout round that stops widening the
-search, or whose scout declares nothing left unsearched, is a declaration that ends the search and can make a program's coverage complete, and never enters a
+search, whose scout declares nothing left unsearched, or whose scout names again a place it was sent to, is a declaration that ends the search and can make a program's coverage complete, and never enters a
 verdict; its hits are judged where they are consumed — by the probers, the survey judges, the
 assessor and the reviews ([Searches](#searches)).
 
@@ -1066,8 +1067,8 @@ or a `request` in one shape, [Replanning](#replanning)) with what it established
 as text in the same return; with its gotchas, the mutations it declares and its concerns. A status is the only way a
 producer asks for anything ([Conversations](#conversations)). A searcher returns the `search`
 schema, `{summary, unsearched}`: its findings are the `hit` records the tool server journaled as it
-went, and `unsearched` declares where the find pointed that it did not look. That declaration steers
-whether another round runs and is carried as the scout's own word; everything else in its coverage
+went, and `unsearched` declares where the find pointed that it did not look, each entry `<place>: <why>`. That declaration steers
+whether another round runs and is carried as the scout's own word, a place named again by the round sent there as a gap; everything else in its coverage
 code observes from what its tools ran ([Searches](#searches)). A judge returns its
 rulings, one per unit, and its findings; an auditor, the mutations it declares, the tests it
 asks to retire and a ruling per unit, with no status. A program reads the stored return, and nothing reads an agent's word from
@@ -3025,8 +3026,8 @@ program ──► search(ctx, {name, domain, find, material, scope, subject, lab
               │   every record goes to calls.jsonl, tagged with its session, before the answer
               │   loop guard: 12 tool calls in a row in this session that show nothing new → stalled
               ▼
-        return {summary, unsearched}  →  round_new_places new places hit,
-              │                          and not "nothing unsearched"?  ── yes ──► next round, a fresh session
+        return {summary, unsearched}  →  round_new_places new places hit, not "nothing unsearched",
+              │                          and no place it was sent to named again?  ── yes ──► next round, a fresh session
               │ no                                         briefed with the journal's hits and calls
               │                                            and where the last round did not look
               ▼
@@ -3063,7 +3064,7 @@ on its own: no code resolves the material, seeds the search or ranks what it rea
 find what the charge names, cite only lines a tool showed, record each finding with `hit` as soon as a
 tool shows it relevant, not in one batch at the end (a finding only in the summary is lost), stop
 when what was asked is found or there is nothing more to look at, and return a one-paragraph summary
-of what it found and `unsearched`, each place the find names that it did not look at — empty only
+of what it found and `unsearched`, each place the find names that it did not look at, as `<place>: <why>` — empty only
 when it looked at all of it. Every role and the opening brief carry the same
 stop line (`STOP_LINE` in `lib/briefs/search.mjs`). Each returns the `search` schema,
 `{summary, unsearched}`, which holds no ruling field (L3) and offers no `more`. Each role's tools hold `mcp__search__hit`; the
@@ -3152,7 +3153,11 @@ the thread's next session (`fresh`), briefed with `roundBrief`: the hits and cal
 round journaled, where the last round's scout said it did not look, and the ask to find what they
 missed. A round earns the next only while it widens the search (`earnsAnother`): it hit `round_new_places`
 (four) places no earlier round hit — a path hit's place is its file, any other hit's its key (`placesOf`) —
-and its scout did not declare nothing unsearched with its guard quiet. A round that lands on fewer new
+and its scout did not declare nothing unsearched with its guard quiet, nor name again a place the round was sent to
+(`gapsOf`: an entry's place is its text before the first `: `, whitespace folded and case dropped). A
+round sent to a place that names it again has shown the place is past its tools — a path outside the
+pinned tree, history a repo scout cannot read — so a fresh session would be sent there again: the
+place is a gap, recorded in the coverage, and never another round's aim. A round that lands on fewer new
 files deepens places already found, and rounds buy breadth; a scout that returns clean claiming it
 looked everywhere the find names has nothing for a fresh session to cover. The files in the subject
 bound a search's places, so a scout re-checking files already hit, each re-check a new `path:line`,
@@ -3203,19 +3208,21 @@ rounds[], coverage}` ([Search result](#search-result)):
 - `sessions` are the sessions the search's thread ran in: no judge of its hits may be one of them
   (`dispatchJudge`, L3).
 - `rounds` is each round's `{added, cost}`: the new places it hit and the dollars recorded on it.
-  `coverage` is `{rounds, last_added, skipped}`: how many rounds ran, what the last added, and the
-  last returned scout's `unsearched` joined by `; `, its own word on where it did not look. `summary`
+  `coverage` is `{rounds, last_added, skipped, gaps}`: how many rounds ran, what the last added, the
+  last returned scout's `unsearched` joined by `; `, its own word on where it did not look, less its
+  gaps, and the gaps: its entries naming a place its round was sent to. `summary`
   is that scout's summary.
 
 **Coverage.** Each program builds its coverage (L1) from its searches' results, through
 `lib/programs/search/consume.mjs`. `coverageLine` names the search, its status, its counts of calls
 and hits (`no hits` for none), its rounds and what the last added (from `coverage`), its why, and,
-when the last returned scout named anything unsearched, that labelled as the scout's own word, its
-whitespace folded to one line. A caller that reads only the line sees a search that ran many rounds,
-or one whose scout says it left something unlooked at:
+when the last returned scout named anything unsearched, that labelled as the scout's own word, then
+the gaps, labelled as past its tools, each whitespace folded to one line. A caller that reads only
+the line sees a search that ran many rounds, or one whose scout says it left something unlooked at:
 
 ```
 locate: done, 41 calls, 23 hits, 4 rounds (the last added 1); the scout's own word: vendor/
+locate: done, 80 calls, 67 hits, 2 rounds (the last added 8); past its tools, named again by a round sent there: Git history: no git access
 scout:loader: done, 1 call, no hits, 1 round (the last added 0)
 history: stalled, 30 calls, 2 hits, 2 rounds (the last added 1): nothing new in the last 12 calls
 research:crates: budget, 7 calls, 1 hit, 1 round (the last added 1): spent $1.02 of its $1 budget
@@ -3238,7 +3245,7 @@ pinned page. It also counts the hits and the unresolved ones, and gives the text
 **The laws.** L1: a search's coverage is code's own record — its status from the runner and the
 guard, its calls, hits and rounds from the journal — with the scout's word on what it skipped
 carried as the scout's, never as code's. L2: a search ends on a round that stops widening it or
-whose scout declares nothing unsearched, or on a round the host or a budget the user set stopped; `STALL_WINDOW` is the
+whose scout declares nothing unsearched or names again a place it was sent to, or on a round the host or a budget the user set stopped; `STALL_WINDOW` is the
 one count, a stall detector the server owns, never a cap on calls that find something new. L3: a
 round that ends the search is a declaration: it ends the search and can make a program's coverage complete, but
 it enters no verdict; the work that consumes the hits is judged where it always is. L4: the tools
@@ -5821,12 +5828,12 @@ digest, so a start in a renewed session gets a spec of its own.
 
 `{name, status: done | stalled | budget | failed, why, summary, hits[], calls[], cost, tree{root,
 sha}, pages, sessions[{session, thread}], rounds[{added, cost}], coverage{rounds, last_added,
-skipped}}` (`coverageLine` writes `coverage` into the line): `why` says how it ended for every status but `done`
+skipped, gaps}}` (`coverageLine` writes `coverage` into the line): `why` says how it ended for every status but `done`
 (`''`); `summary` the last returned round's scout's summary (`''` when none returned); `hits` the journal's ok hits,
 each once ([Call log](#call-log)); `calls` one line per journaled call, hits left out; `cost` the
 dollars recorded on every round's `returned` entries; `pages` the run's `pages/`
 directory; `sessions` every session the search's thread ran in; `rounds` each round's new places and dollars;
-`coverage` the rounds run, the hits the last added, and `skipped`, the last returned scout's `unsearched` joined by `; ` (`''` when it named none).
+`coverage` the rounds run, the hits the last added, `skipped`, the last returned scout's `unsearched` but its gaps, and `gaps`, those of its entries naming a place its round was sent to, each joined by `; ` (`''` when there are none).
 
 ### Program results
 

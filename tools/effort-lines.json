@@ -12,12 +12,12 @@
     },
     "doc-researcher": {
       "calls": 1,
-      "bytes_at_open": 2400,
+      "bytes_at_open": 2420,
       "bytes_shared": 0
     },
     "historian": {
       "calls": 1,
-      "bytes_at_open": 2352,
+      "bytes_at_open": 2372,
       "bytes_shared": 0
     },
     "implementer": {
@@ -37,8 +37,8 @@
     },
     "scout": {
       "calls": 2,
-      "bytes_at_open": 5489,
-      "bytes_shared": 1748
+      "bytes_at_open": 5529,
+      "bytes_shared": 1768
     },
     "test-author": {
       "calls": 2,

@@ -259,7 +259,7 @@ test('a round whose scout declares nothing unsearched ends the search', async (t
   const out = await repo(r)
   assert.equal(r.runner.starts.length, 1)
   assert.equal(out.status, 'done')
-  assert.deepEqual(out.coverage, { rounds: 1, last_added: 2, skipped: '' })
+  assert.deepEqual(out.coverage, { rounds: 1, last_added: 2, skipped: '', gaps: '' })
 })
 
 test('a stalled round that declares nothing unsearched still earns another when it widened the search', async (t) => {
@@ -273,6 +273,16 @@ test('a later round is briefed with where the last one did not look', async (t) 
   await repo(r)
   const second = r.runner.starts[1]
   assert.ok(second.stdin.includes(['## Where the last round did not look', '', '- vendor/', '- the CLI entry'].join('\n')), second.stdin)
+})
+
+test('a round that names again a place it was sent to ends the search, the place a gap', async (t) => {
+  const first = ['.agentics/x/DESIGN.md: not visible in the tree', 'Git history: the tools have no git access', 'docs/a.md: not read']
+  const second = ['.agentics/x/DESIGN.md: a files glob returned nothing', 'Git history: the tools have no git access', 'docs/b.md: only grepped']
+  const r = rig(t, { 'scout||locate': [hitTurn(WIDE, { unsearched: first }), scoutStep({ hits: [C, D, G, H], unsearched: second }), scoutStep({ hits: [{ path: 'src/i.mjs', line: 1, note: 'more' }] })] })
+  const out = await repo(r)
+  assert.equal(r.runner.starts.length, 2)
+  assert.equal(out.status, 'done')
+  assert.deepEqual(out.coverage, { rounds: 2, last_added: 4, skipped: 'docs/b.md: only grepped', gaps: second.slice(0, 2).join('; ') })
 })
 
 test('a dollar budget stops the search in a later round', async (t) => {
@@ -303,14 +313,14 @@ test('a relaunch mid-round resumes that round with nothing re-sent, the finished
 test('coverage carries the rounds run, what the last added and where the scout says it did not look', async (t) => {
   const r = rig(t, { 'scout||locate': [{ ...hitTurn(WIDE), cost_total: 0.25 }, { ...scoutStep({ hits: [C, D, G, H] }), cost_total: 0.5 }, scoutStep({ unsearched: ['docs/', 'vendor/'] })] })
   const out = await repo(r)
-  assert.deepEqual(out.coverage, { rounds: 3, last_added: 0, skipped: 'docs/; vendor/' })
+  assert.deepEqual(out.coverage, { rounds: 3, last_added: 0, skipped: 'docs/; vendor/', gaps: '' })
   assert.deepEqual(out.rounds, [{ added: 4, cost: 0.25 }, { added: 4, cost: 0.5 }, { added: 0, cost: 0 }])
 })
 
 test('coverage of a search the budget stopped names what its last round added', async (t) => {
   const r = rig(t, { 'scout||locate': [{ ...hitTurn(WIDE), cost_total: 0.6 }, { status: 'failed', cause: 'budget', cost_total: 0.5, calls: [hitRecord(C)] }] })
   const out = await repo(r, { budget: 1 })
-  assert.deepEqual(out.coverage, { rounds: 2, last_added: 1, skipped: '' })
+  assert.deepEqual(out.coverage, { rounds: 2, last_added: 1, skipped: '', gaps: '' })
 })
 
 // ------------------------------------------------------------------ server specs, WebSearch, pages
@@ -412,6 +422,11 @@ test('a coverage line carries its rounds, what the last added, and the scout\'s 
     'research:crates: budget, 7 calls, 1 hit, 1 round (the last added 1): spent $1.02 of its $1 budget')
   assert.equal(coverageLine(covered(result('repo', 'done', 3, 0), 2, 0, 'skipped\n  the docs')),
     "repo: done, 3 calls, no hits, 2 rounds (the last added 0); the scout's own word: skipped the docs")
+})
+
+test("a coverage line names the gaps apart from the scout's own word", () => {
+  assert.equal(coverageLine({ ...result('locate', 'done', 2, 1), coverage: { rounds: 2, last_added: 4, skipped: 'docs/', gaps: 'Git history' } }),
+    "locate: done, 2 calls, 1 hit, 2 rounds (the last added 4); the scout's own word: docs/; past its tools, named again by a round sent there: Git history")
 })
 
 test('search coverage files each status where it belongs', () => {

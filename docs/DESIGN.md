@@ -2699,7 +2699,7 @@ its title): the lines before the first heading are a section of their own when t
 title, and a document with no such heading is one section. A prober is handed the snapshot's text,
 line-numbered, in its prompt, and rules every unit it holds: findings, each with its severity,
 claim, evidence and the artefact lines it rests on, or `clean` with a line of why. A ruling counts
-only for a unit its prober was handed. A prober that lacked ground for a unit says so in its own
+only for a unit its prober was handed. A prober that stopped short says what it never attacked in its own
 return (`not_reached`); the host can ask again. A prober is no searcher, and it is never continued.
 `ratifiable` is computed: the coverage complete — every unit in scope ruled, no channel failed, the
 locating search complete (`done` or `stalled`) — and no ambiguity open. A unit nobody ruled on is open, so a prober that
@@ -2770,8 +2770,10 @@ through `searchCoverage` ([Searches](#searches)): a `done` or `stalled` locate i
 and complete, so a stalled locate closes no gate; a `budget` locate leaves `locate` incomplete and
 a `failed` one fails the `locate` channel, each with its line in `unreached`. A locate that is
 incomplete and holds no hit hands the probers no ground, and the standing axes probe the artefact
-and its own citations alone. What each prober declared it never attacked (`not_reached`) is an
-`unreached` line too. An axes analyst that failed or could not read the guidance fails
+and its own citations alone. What an unfinished prober declared it never attacked (`not_reached`) is an
+`unreached` line too; beside an `exhausted` stop it is the prober's note on its ground — an excerpt it
+did not open past, a sibling's contract not yet written — and a `declared` line, since every unit it
+held is ruled and an open unit already keeps the coverage incomplete. An axes analyst that failed or could not read the guidance fails
 `repo-axes`; a failed prober fails `probe`, its units open; an artefact that cannot be
 snapshotted fails `record`. A round whose findings the store refused fails no channel: its new
 findings are listed in `unrecorded`, and its snapshot is empty.

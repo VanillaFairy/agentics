@@ -384,8 +384,8 @@ changes. An explanation only in chat beside the dialog, or only in your thinking
 never sees, does not count, nor does a re-ask that refers to one ("given those uses", "as above").
 <!-- /agentics:verbatim -->
 
-**Read the list, not the result's lists.** `lib/status.mjs items --repo . --effort <e>` prints the mode and every
-open item in reading order, each with its `#id`, node, what was tried and its choices: walk b and c over it.
+**Read the list, not the result's lists**, which hold the stops as the run ended, answered ones too. `lib/status.mjs items --repo . --effort <e>`
+prints the mode and every item open now, in reading order, each with its `#id`, node, reason, what was tried and its choices: walk b and c over it.
 **Overseen**: ask each question as it comes. **Autonomous**: open no dialog; questions stay listed with what they
 hold, and your report carries them, most held work first, then failures, then vetoes. A veto, permission or draft
 is asked as its choices, its text verbatim; record the answer, then `answers.mjs close --effort <e> --item <id>
@@ -410,7 +410,7 @@ dispatched; what it found is printed by
 | `outside_work` | an integration branch holds commits no record accounts for (the checkpoint's `branches`) | adopt them: read `outside-work.md` beside this skill and follow it (read it too when the user says work was done by hand), then relaunch; `--confirmed` never passes it |
 | `parked` | `--plan-only`: the plan is on disk and nothing was dispatched | show the plan (`lib/status.mjs show`); relaunch without `--plan-only` |
 
-**b. Escalations** — `{id, reason, said}`: a failure of the run's own means, its text on the node's
+**b. Failures** — the list's `failure` items, by `reason`: a failure of the run's own means, its text on the node's
 card (step 0), read from the return `said` names. A failure on built work or a folder's design the run has already
 retried once by itself (`status.mjs items` says `tried`). A failure is never put to the user as a
 question. Where the table makes its cause yours, settle it, note what you ruled (below) and name
@@ -455,7 +455,7 @@ node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" note --repo . --effort <e> --node 
 
 **Faults** — `{id, channel}`: a plugin fault the run already took up once, never a question. Relaunch at once (step 3); one held again is a plugin defect (`self-improve`), but `git_hung` is the machine's: relaunch.
 
-**c. Parked nodes** — `{id, return, said}`, the question on the node's card (step 0). A park
+**c. Questions** — the list's `question` items, `reason` the park's `return`, the question on the node's card (step 0). A park
 whose answer the spec already gives is yours, settled as its row below says, and named in your
 report: a file the node needs inside its own folder, and code that breaks behaviour the spec
 states. Ask the user every other question, one topic at a time,
@@ -470,7 +470,7 @@ node "${CLAUDE_PLUGIN_ROOT}/lib/answers.mjs" record --repo . --effort <e> --aske
 
 The recorded answer is the user's word on every spec it reaches: never ask them to approve what
 they answered, and never ask a follow-up to confirm it or to get a token onto it. Any question you
-put to the user while the effort has a tree is opened first, this one or not; an instruction they type
+put to the user while the effort has a tree is opened first, this one or not, one no open item holds with no `--node` (`ask` refuses `nothing_open` a node the list holds nothing on); an instruction they type
 with no question is kept by `answers.mjs typed --text-file <file>`, a hand-over of their questions by `delegate`. **Every answer is a re-spec**: carry it into every spec it reaches (the owner of the
 fault, its parent, a child or a consumer whose text it decides), have each ruled (below), relaunch.
 
@@ -509,7 +509,7 @@ let merge, handed to its folder's review; name each.
 ### Reporting — binding
 
 - **Never report success while `coverage.complete` is false.** `coverage.unreached` leads —
-  escalated, parked, blocked, not merged, failed channels — then what merged.
+  the stops `status.mjs items` lists now, blocked, not merged, failed channels — then what merged.
 - Verdicts are reported as computed: never softened, recomputed or paraphrased.
 - Cost is the block `lib/status.mjs block --repo . --effort <e>` prints, as it stands, after the state
   of the work. Its `unmeasured` dispatches are unreported, never zero.

@@ -47,8 +47,12 @@ function session(t, ...batches) {
 
 const lines = (repo, kind) => readLog(repo, E, 'ledger').entries.filter((l) => l.kind === kind)
 
+/** A park on `node`, as a run records one: an open question on the list. */
+const park = (repo, node) => append(repo, E, 'events', { kind: 'parked', node, execution: '', return: 'needs_decision', question: 'Which way?' }).seqs[0]
+
 test('a question is opened on the ledger with the nodes it settles, and its token names that line', (t) => {
   const repo = effort(t)
+  park(repo, 'api')
   const opened = openQuestion(repo, E, { nodes: ['api', 'api'] })
   assert.equal(opened.ok, true, JSON.stringify(opened))
   assert.equal(opened.token, answerToken(E, opened.asked))
@@ -63,8 +67,25 @@ test('a question about a node the effort does not hold is refused, and nothing i
   assert.deepEqual(lines(repo, 'asked'), [])
 })
 
+test('a question about a node nothing is open on is refused, naming the answer and release that ended its stop; one with no node still opens', async (t) => {
+  const repo = effort(t)
+  const stop = park(repo, 'api')
+  const { asked, token } = openQuestion(repo, E, { nodes: ['api'] })
+  const { answered } = await recordAnswer(repo, E, asked, session(t, { [token + ' Which way?']: 'Left' }))
+  const [released] = append(repo, E, 'events', { kind: 'replanned', execution: '', node: 'api', reason: 'answered', by: 'compile', voids: [] }).seqs
+  const again = openQuestion(repo, E, { nodes: ['api'] })
+  assert.equal(again.error.kind, 'nothing_open')
+  assert.match(again.error.message, new RegExp("api's park at #" + stop + ' was answered at #' + answered + ' and released at #' + released))
+  const never = openQuestion(repo, E, { nodes: ['cli'] })
+  assert.equal(never.error.kind, 'nothing_open')
+  assert.match(never.error.message, /cli has no stop/)
+  assert.deepEqual(lines(repo, 'asked').map((l) => l.seq), [asked], 'a refused question opens nothing')
+  assert.equal(openQuestion(repo, E).ok, true)
+})
+
 test("the user's answer is recorded in their own words, with the nodes its question named", async (t) => {
   const repo = effort(t)
+  park(repo, 'api')
   const { asked, token } = openQuestion(repo, E, { nodes: ['api'] })
   const words = 'Let it throw, and log it at the call site'
   const out = await recordAnswer(repo, E, asked, session(t, { ['1/1 ' + token + ' What should Sow do?']: words }))

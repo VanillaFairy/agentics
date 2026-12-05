@@ -1535,7 +1535,9 @@ stands only while every child is merged and no merge or `outside` event beneath 
 under a merged folder reopens it, it is reviewed and merges up again, and its ancestors wait for that
 because a child of theirs is no longer merged. A composite is `merged` on its
 own event, the root `landed` on its, `escalated` or `parked` on its own open event (released like a
-leaf's), and otherwise summarizes its children: once all have merged it is `reviewing` until its
+leaf's), and otherwise summarizes its children: it sums as `parked` only over a child that waits on
+the user — a parked one, or an open design node whose `author` is `you`; an open one the planner
+writes is the run's own work and sums like a planned one. Once all have merged it is `reviewing` until its
 integration review stands, then `integrated`. A review stands when the composite's latest `claims`
 event is newer than its revision and any release voiding its ruling and than every `merged` event beneath
 it, since each merge moves the head the review judged, and than every `outside` event on the folder

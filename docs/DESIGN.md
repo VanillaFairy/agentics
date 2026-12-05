@@ -5053,7 +5053,9 @@ already the node's word (`freshRecords` in `lib/boundaries/records.mjs`, [Bounda
 one read-only call — it writes no file, no lock and no `seq`. The payload:
 `format` (4; changing a field this entry lists bumps it), `store` (the main checkout’s
 `.agentics`, whether or not `repo` is a linked worktree), `effort`, `about`, `seq_max`, `malformed`,
-`folders`, `nodes` and `cost`.
+`folders`, `nodes` and `cost`, and the one list's `mode`, `ceiling`, `items`, `growing` and
+`reopened`, exactly as `lib/status.mjs items --json` prints them ([Items](#items); additive, the
+format stays 4).
 
 `folders` is every folder that holds a spec, root first, each `{id, title, approval, blocking,
 recomposed, unreviewed, spec: {path}}`: `title` and `blocking` (its open `blocking` questions) from `parseSpec`,
@@ -5103,8 +5105,9 @@ not live. Two more fields hold what the executions' own logs do not: `programs {
 usd, unmeasured, by_program}`, the calls of every run a session started for the effort outside an
 execution (a rule, a survey, a probe: each run whose `run.json` names the effort in `for_effort`,
 the effort `run.mjs --for-effort` started it for, or in `scope`); and
-`session {sessions, turns, tokens}`, what the driving sessions spent on it, or null when no run
-recorded one. A run records `session_read` when it starts and when it ends: what the session that
+`session {sessions, turns, tokens, usd, unpriced}`, what the driving sessions spent on it (`tokens`
+their sum over every model, `usd` and `unpriced` from `sessionUsd`, `usd` null while a model is not
+priced), or null when no run recorded one. A run records `session_read` when it starts and when it ends: what the session that
 started it has spent so far by its transcript (`sessionUsage` in `lib/host.mjs`), and per session
 the report takes its latest snapshot less its earliest (`sessionSpend`). The host's transcript
 holds tokens and no dollars, so the session's line prices them per model from the price table

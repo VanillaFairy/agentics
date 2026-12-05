@@ -527,3 +527,36 @@ test('cost reads what the driving sessions spent between their first and last sn
   assert.deepEqual(c.session, { sessions: 2, turns: 30, tokens: { opus: { input: 3000, output: 30, cache_read: 0, cache_creation: 0, cache_creation_1h: 0 } } })
   assert.equal(costOf(effortWith([composite('.')]), E).session, null, 'no snapshot is unmeasured, never zero')
 })
+
+test("the snapshot's cost carries the runs a session started and the driving session, priced", () => {
+  const repo = effortWith([composite('.'), leaf('x')])
+  call(repo, X1, 'x', 'sonnet', { usage: usage(30, 10), cost_usd: 1 })
+  programRun(repo, '20260101-000001-rule', 'rule', E, 0.5)
+  programRun(repo, '20260101-000002-survey', 'survey', E, 2, { forEffort: true })
+  const tokens = (input) => ({ 'claude-opus-5-5': { input, output: 100, cache_read: 0, cache_creation: 0 } })
+  append(repo, E, 'state:' + X1, { kind: 'session_read', session: 'S1', turns: 3, tokens: tokens(1000) })
+  append(repo, E, 'state:' + X1, { kind: 'session_read', session: 'S1', turns: 9, tokens: tokens(5000) })
+  const c = costOf(repo, E)
+  const snap = snapshotOf(repo, E).cost
+  for (const field of ['dispatches', 'tokens', 'usd', 'unmeasured']) {
+    assert.equal(snap.programs[field], c.programs[field], 'programs ' + field)
+    for (const [program, s] of Object.entries(c.programs.by_program)) assert.equal(snap.programs.by_program[program][field], s[field], program + ' ' + field)
+  }
+  const perModel = Object.values(c.session.tokens)
+  assert.equal(snap.session.tokens, perModel.reduce((n, t) => n + t.input + t.output + t.cache_read + t.cache_creation, 0))
+  assert.deepEqual([snap.session.sessions, snap.session.turns], [c.session.sessions, c.session.turns])
+  assert.ok(snap.session.usd > 0, 'a priced model gives the session dollars')
+  assert.deepEqual(snap.session.unpriced, [])
+  assert.equal(snapshotOf(effortWith([composite('.')]), E).cost.session, null, 'no session read is unmeasured')
+})
+
+test('the snapshot carries the one list as the items command prints it', () => {
+  const repo = effortWith([composite('.'), leaf('x'), leaf('y')])
+  ev(repo, 'parked', 'x', { return: 'needs_decision', question: 'Which store?' })
+  ev(repo, 'item', 'y', { of: 'hold', text: 'held on spend' })
+  append(repo, E, 'events', { kind: 'mode', mode: 'autonomous' })
+  const printed = JSON.parse(execFileSync(process.execPath, [CLI, 'items', '--repo', repo, '--effort', E, '--json'], { encoding: 'utf8' })).payload
+  const snap = snapshotOf(repo, E)
+  assert.ok(printed.items.length >= 2 && printed.mode.recorded, 'the fixture opens items and records a mode')
+  for (const field of ['mode', 'ceiling', 'items', 'growing', 'reopened']) assert.deepEqual(snap[field], printed[field], field)
+})

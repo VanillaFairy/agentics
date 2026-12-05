@@ -2926,8 +2926,10 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
    probers are dispatched again in fresh sessions and the round's record is written anew, while the
    locating search, the axes and the snapshot replay. A round a prober's
    role fault cut short records nothing and holds the folder on that fault. The findings still to
-   settle are the ambiguities and gaps no disposition on the ledger has settled: a finding the probe
-   carries from an earlier round stays settled.
+   settle are the ambiguities and gaps no disposition on the ledger has settled, and each the round
+   still finds whose latest disposition is `incorporated`: the round voids that incorporation, and
+   the finding goes to the planner again, marked "incorporated before, still found", with the
+   prober's current text. A finding the probe carries after a discard stays settled.
 3. **Settle.** The planner's session, resumed with the findings, gives every finding still to
    settle a disposition in its return, and that disposition is incorporated (the spec changed).
    `spec-settle` reads it: a discard, or a finding left out, is refused and goes back to the
@@ -2937,9 +2939,11 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
    whose fix would state a decision parks the folder `needs_decision`. `spec-settle` records each
    disposition, `by: planner`, under the finding's settlement id (its evidence-item id, or the
    reviewed hash and its `P<n>` when it has none).
-4. **Converge.** `spec-reviewed` escalates `review_not_converging` when a finding still to settle
-   has the same axis, section and claim as one the previous round's file holds and the ledger shows
-   incorporated: a computed exit, never a round counter (L2). The review also ends **short of a
+4. **Converge.** `spec-reviewed` escalates `review_not_converging` when a finding still to settle,
+   other than one whose incorporation the round voided, has the same axis, section and claim as one
+   the previous round's file holds and the ledger shows incorporated, or when a round still finds a
+   finding the planner incorporated twice: a computed exit, never a round counter (L2). The review
+   also ends **short of a
    gap** (the user's rule R8): when the round before returned ambiguities alone, each one
    incorporated, the narrowed round after it closes the review unless it returns a gap still to
    settle (`closesShort`). Each round digs into the text the last one wrote, so a round of

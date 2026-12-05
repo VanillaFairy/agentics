@@ -5081,7 +5081,9 @@ format stays 4; `stage` is `todoFor`’s `activeForm` while its `status` is
 path only when checked out; `commits` is `{count, last_subject, last_at}` over the leaf’s own branch
 since its folder’s, null unless the leaf is `active` (an inactive leaf, or anything that is not a
 leaf, never earns the git call) or either branch is missing; `live` is the running dispatch's
-activity ([Live activity](#live-activity)), null when none runs; `files.spec` is `{path, line}` — a
+activity ([Live activity](#live-activity)), null when none runs: the newest still running of the
+node's own calls and of the calls its design owns (`designPlace`: a folder's planner, its surveys
+and probes, which name no node), so a folder shows the work done on it above its leaves; `files.spec` is `{path, line}` — a
 leaf’s folder spec at its plan entry’s line, a group’s at its heading’s, a folder’s own spec at no
 particular line — and `files.returns` lists the node's stored returns. `card` is [the node
 card](#the-node-card), `{next, behind, report, notes, relaunch, checkout_changed}`: `next` is
@@ -5149,7 +5151,7 @@ unknown. It is a measurement, and it gates nothing.
 ### Live activity
 
 - **Owner:** `lib/runner.mjs` (the writer); `nodeOf` and `snapshotOf` in `lib/status.mjs` (the
-  readers, each node's `live`).
+  readers, each node's `live`, chosen by `liveActivity`).
 - **Restated in:** `agentics-viewer/shared/snapshot.ts` in the vanillafairy repository (a reader,
   through the snapshot).
 

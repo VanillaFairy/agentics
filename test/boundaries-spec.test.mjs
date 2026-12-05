@@ -1006,10 +1006,22 @@ test('spec-gate: the narrowed round after an ambiguity-only round closes the rev
   assert.equal(specGate(xc, { folder: 'p', edited: true }).ratifiable, false, 'a later edit is no text the settlement left')
 })
 
-test('spec-reviewed: a gap in either round, a round before that settled nothing, or a settled finding back closes nothing short', (t) => {
+test('spec-gate: the narrowed round after a gap-only round closes the review short when it returns gaps alone', (t) => {
+  const xc = rig(t)
+  const first = round(xc, 1, [finding('P1', 'gap', 'No retry', { item: 'Ig' })], { design: 'One function, edited.' })
+  assert.equal(specGate(xc, { folder: 'p', edited: true }).status, 'shut')
+  snapshotSpec(xc.repo, folderSpec({ design: 'One function, edited.' }))
+  round(xc, 2, [finding('P1', 'gap', 'The retry has no limit', { item: 'Ih' })], { previous: first, design: 'One function, edited twice.' })
+  assert.deepEqual(closedShort(xc), [0, 2])
+  const gate = specGate(xc, { folder: 'p', edited: true })
+  assert.deepEqual([gate.ratifiable, gate.status, gate.closed_short, gate.stops], [true, 'open', 2, []])
+})
+
+test('spec-reviewed: the other rung in either round, a round before that settled nothing, or a settled finding back closes nothing short', (t) => {
   const cases = {
     'a gap in the round before': [[finding('P1', 'ambiguity', 'Two meanings of tick', { item: 'Ia' }), finding('P2', 'gap', 'No retry', { item: 'Ig' })], [finding('P1', 'ambiguity', 'Which tick', { item: 'Ib' })]],
     'a gap in the narrowed round': [[finding('P1', 'ambiguity', 'Two meanings of tick', { item: 'Ia' })], [finding('P1', 'gap', 'No retry', { item: 'Ig' })]],
+    'an ambiguity after a gap-only round': [[finding('P1', 'gap', 'No retry', { item: 'Ig' })], [finding('P1', 'ambiguity', 'Which tick', { item: 'Ib' })]],
     'a clean round before': [[], [finding('P1', 'ambiguity', 'Which tick', { item: 'Ib' })]],
     'the incorporated ambiguity carried back': [[finding('P1', 'ambiguity', 'Two meanings of tick', { item: 'Ia' })], [finding('P1', 'ambiguity', 'Two meanings of tick', { item: 'Ia', carried: true })]],
   }

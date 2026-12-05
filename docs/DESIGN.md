@@ -2957,13 +2957,15 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
    other than one whose incorporation the round voided, has the same axis, section and claim as one
    the previous round's file holds and the ledger shows incorporated, or when a round still finds a
    finding the planner incorporated twice: a computed exit, never a round counter (L2). The review
-   also ends **short of a
-   gap** (the user's rule R8): when the round before returned ambiguities alone, each one
-   incorporated, the narrowed round after it closes the review unless it returns a gap still to
-   settle (`closesShort`). Each round digs into the text the last one wrote, so a round of
-   ambiguities on it finds finer detail, not structure, and one more round is all it earns. That
-   round's `reviewed` line carries `closed_short {round}`, the folder's review round it is; its
-   ambiguities still go to the planner, and its settlement is not reviewed again. The end is a state
+   also ends **short** (the user's rule R8): when the round before returned one rung alone,
+   ambiguities or gaps, each one incorporated, the narrowed round after it closes the review unless
+   it returns a finding of the other rung still to settle, or an incorporated finding back
+   (`closesShort`). Each round digs into the text the last one wrote, so a round of the same rung
+   on it finds finer detail, not structure, and one more round is all it earns; a gap the planner
+   can only incorporate would otherwise add text for the next round to find a gap in, and the spec
+   would only grow. That round's `reviewed` line carries `closed_short {round}`, the folder's
+   review round it is; its findings still go to the planner, and its settlement is not reviewed
+   again. The end is a state
    of the records, not a count of rounds.
 5. **Prepare.** The gate is the `spec-gate` boundary, `approvalGate` on the ledger, the one the
    design session reads: the latest review of the spec as it stands is complete and every
@@ -5304,7 +5306,7 @@ stood when the disposition was written) · `review_skipped {folder, hash, reason
 `reviewed {folder, hash, complete, remaining[], ambiguities[], clean[], sections{}, closed_short?{round}}` (one per
 review round; `clean` the sections every unit of which the round ruled with no finding, each once,
 and `sections` the section of each settlement id; `closed_short` on a complete round that closed
-the autonomous review short of a gap, `round` the folder's review round it is; `lib/next.mjs` reads the latest, and the gate
+the autonomous review short, `round` the folder's review round it is; `lib/next.mjs` reads the latest, and the gate
 reads the latest at the current hash and every later line's `clean`, a line without them read as
 empty). `renamed_from` is the old
 folder id, on the line `effort.mjs rename` appends for a renamed folder. A finding is named by its

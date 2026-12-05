@@ -693,7 +693,9 @@ each put to the model of the latest `dispatched` of its dispatch, each entry of 
 `{dispatches, tokens, usd, unmeasured}` (`costOf` in `lib/run.mjs`, over `callsOf`, the one reader
 of calls the effort's cost report shares), `usd` the host's own figures and `unmeasured` the calls
 that carry none (P4); an execution's cost is over every run of it — and records `ended {result:
-{status: done, file, complete}}`, `complete` the coverage block's. A program that throws records
+{status: done, file, complete}}`, `complete` the coverage block's. A result is a record of the run's end: an execution's `escalations`
+and `parked` are the stops as it ended, and what is open now is read from the item list ([Items](#items)),
+never from them. A program that throws records
 `fault` on channel `program` and `ended` with status `failed`, and the CLI prints `{error}` and
 exits 1.
 
@@ -1216,7 +1218,10 @@ change raised, any question at the Grill once the effort has a tree, since its a
 spec compiled before — is opened before it is asked, answered once, in the user's own words, and
 kept. Nothing is ever asked a second time to confirm an answer or to carry a token: the session
 opens the question first, and `ask` refuses `no_tree` while nothing is compiled. `lib/answers.mjs ask --effort <e> [--node <id>…]` opens it: an `asked`
-ledger line naming the nodes whose stop it settles (a node not in the tree refuses `unknown_node`),
+ledger line naming the nodes whose stop it settles (a node not in the tree refuses `unknown_node`; one
+the open list holds no item on refuses `nothing_open`, naming when its latest stop was answered and
+released, so a stop read from a result written before its answer is never asked twice; a question no
+stop holds is opened with no `--node`),
 and the token `answer <effort>#<seq>` every question of that one `AskUserQuestion` call carries in
 its text. `lib/answers.mjs record --effort <e> --asked <seq>` reads the answer back through
 `answerOf` in `lib/host.mjs`: from a session, every question of the latest result whose question
@@ -5298,7 +5303,8 @@ are derived, never stored, and a spec with an open `blocking` question is refuse
 --folder <id>` prints each function's result; `state` prints the folder's act token, empty with
 the `problems` that stop a spec never approved or edited from being approved and compiled
 (`askState`), and `approve` verifies the user's answer to it ([The user's word](#the-users-word)).
-`node lib/answers.mjs ask --repo <r> --effort <e> [--node <id>…]` prints `{ok, asked, token}`, and
+`node lib/answers.mjs ask --repo <r> --effort <e> [--node <id>…]` prints `{ok, asked, token}`, or a
+refusal: `no_tree`, `unknown_node`, `nothing_open`; and
 `record --repo <r> --effort <e> --asked <seq>` prints `{ok, answered, answers[], nodes[]}` or a
 typed refusal; `close --repo <r> --effort <e> --item <id> --answered <seq>` prints `{ok, closed,
 choice}`, or a refusal: `not_a_choice`, `unknown_item`, `ground_moved` for an accept. `skip-review` takes its

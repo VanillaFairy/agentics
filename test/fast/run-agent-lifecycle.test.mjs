@@ -424,6 +424,24 @@ test('tool_used survives a cut-off once', async () => {
 
 // ------------------------------------------------------------------ the live view
 
+test('a call is live from its spawn, every turn counted, though it never calls a tool', async () => {
+  const textTurn = JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'judging' }] }, session_id: S })
+  const [init, result] = streamIn(S)
+  const r = rig({ script: [{ pid: 4242, lines: [init, textTurn, result] }] })
+  const live = livePath(DIR, D)
+  const seen = []
+  const write = r.ports.fsx.writeJson
+  r.ports.fsx.writeJson = (path, value) => {
+    if (path === live) seen.push(clone(value))
+    write(path, value)
+  }
+  const out = await runAgent(makeCall(), r.ports)
+  const none = { name: '', target: '' }
+  assert.deepEqual(seen.slice(0, 2), [{ turns: 0, tool: none, at: NOW }, { turns: 1, tool: none, at: NOW }])
+  assert.equal(out.status, 'returned')
+  assert.ok(!r.store.has(live), 'a returned call is live no more')
+})
+
 test('a live file that cannot be written leaves the call running to its return', async () => {
   const r = rig({ script: [{ pid: 4242, lines: contextIn(S) }] })
   const live = livePath(DIR, D)

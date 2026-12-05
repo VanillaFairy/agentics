@@ -4792,8 +4792,9 @@ The agentics viewer (vanillafairy's `agentics-viewer/`) draws an effort live fro
 `lib/status.mjs snapshot`. It reads, and never writes, the effort store.
 
 **Activity inside a dispatch is drawn live, by code.** The runner reads the host's event stream as
-it comes and keeps each running dispatch's activity in `live/<dispatch>.json`: its turns so far,
-its latest tool call and the time of it. The viewer draws it on the node. It is a view: no status,
+it comes and keeps each running dispatch's activity in `live/<dispatch>.json`, from its spawn: its
+turns so far, its latest tool call and the time of it. The viewer draws it on the node the call
+works on, a folder for its planner, surveys and probes. It is a view: no status,
 resume step, verdict or review reads it, and it is dropped once the dispatch returns.
 
 ### The node card
@@ -5155,10 +5156,12 @@ unknown. It is a measurement, and it gates nothing.
 - **Restated in:** `agentics-viewer/shared/snapshot.ts` in the vanillafairy repository (a reader,
   through the snapshot).
 
-`executions/<stamp>/live/<dispatch>.json`, rewritten whole by the runner while the dispatch runs and
-removed when it returns: `{turns, tool: {name, target}, at}` — the turns so far, the latest tool
-call's name and target (`target` the call's file, command, pattern, path or url, `''` when it names
-none), and when it was made. The `node` view prints it `last <name> <target>`. It is a view: a write
+`executions/<stamp>/live/<dispatch>.json`, written whole by the runner when the dispatch's process
+spawns, again on each turn, and removed when it returns: `{turns, tool: {name, target}, at}` — the
+turns so far, the latest tool call's name and target (`target` the call's file, command, pattern,
+path or url, `''` when it names none; both `''` until the first tool call, so a call that uses no
+tool is live too), and when it was written. The `node` view prints it `last <name> <target>`, or
+`no tool call yet`. It is a view: a write
 or removal of it that fails is dropped, the last one standing until the next turn's, and never ends
 the call.
 

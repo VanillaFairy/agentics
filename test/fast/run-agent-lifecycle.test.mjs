@@ -164,7 +164,7 @@ const endedAt = (context, over = {}) => [earlierDispatched(over), earlierReturne
 test("a session whose last turn read past half its window goes on fresh", async () => {
   const window = 100000
   const seed = [
-    ...endedAt(10, { dispatch: 'older', pid: 100 }),
+    ...endedAt(0, { dispatch: 'older', pid: 100 }),
     ...endedAt(window / 2 + 1),
     ...endedAt(1, { dispatch: 'elsewhere', session: OTHER, pid: 102 }),
   ]
@@ -179,11 +179,11 @@ test("a session whose last turn read past half its window goes on fresh", async 
   assert.equal(out.session, NEXT)
 })
 
-test("a session's floor is its first call's first model turn: it is renewed past the midpoint between floor and window, not before", async () => {
+test("a session's floor is what its first call ended holding: it is renewed past the midpoint between floor and window, not before", async () => {
   const window = 100000
   const floor = 70000
   const seed = (last) => [
-    ...endedAt(floor + 5000, { dispatch: 'first', pid: 100, opened: floor }),
+    ...endedAt(floor, { dispatch: 'first', pid: 100, opened: 5000 }),
     ...endedAt(last, { opened: last - 1000 }),
   ]
   const at = await run({ resume: true, tier: { model: 'opus', effort: 'high', window } }, {
@@ -197,6 +197,16 @@ test("a session's floor is its first call's first model turn: it is renewed past
   })
   assertStartsFresh(past.spawns[0], NEXT, FRESH)
   assertRenewed(past.mine, 'too_large')
+})
+
+test('a fresh session whose first round alone passes half the window is resumed: renewing it would buy no room', async () => {
+  for (const context of [134580, 131558, 105592]) {
+    const { spawns, mine } = await run({ resume: true }, {
+      seed: endedAt(context, { opened: 20000 }), script: [{ pid: 4242, lines: streamIn(S) }],
+    })
+    assert.equal(valueAfter(spawns[0].args, '--resume'), S, `a session that ended its first call at ${context} is resumed`)
+    assert.equal(ofKind(mine, 'thread_renewed').length, 0)
+  }
 })
 
 test('a session whose last turn read half its window is resumed, however much the whole call read', async () => {
@@ -230,6 +240,7 @@ test('a session no return measured is resumed, whatever its usage', async () => 
 test('a later return without a context leaves the last measured one deciding', async () => {
   const window = 100000
   const seed = [
+    ...endedAt(0, { dispatch: 'first', pid: 99 }),
     ...endedAt(window / 2 + 1, { dispatch: 'measured', pid: 100 }),
     ['returned', { dispatch: PREV, session: S, status: 'cut_off', cause: 'orphan_ended', usage: null, cost_total: null, cost_usd: null, denials: [] }],
   ]
@@ -269,13 +280,14 @@ test('without a fresh brief a large session is resumed', async (t) => {
 
 test('the window defaults to 200000 tokens', async () => {
   const tier = { model: 'opus', effort: 'high' }
-  const large = await run({ resume: true, tier }, { seed: endedAt(100001), script: [{ pid: 4242, lines: streamIn(NEXT) }] })
+  const first = endedAt(0, { dispatch: 'first', pid: 100 })
+  const large = await run({ resume: true, tier }, { seed: [...first, ...endedAt(100001)], script: [{ pid: 4242, lines: streamIn(NEXT) }] })
   assertStartsFresh(large.spawns[0], NEXT, FRESH)
   assertRenewed(large.mine, 'too_large')
   assert.equal(large.spawns.length, 1)
   assert.ok(!large.spawns.some((sp) => sp.args.includes('--resume')), 'no spawn resumes the large session')
 
-  const small = await run({ resume: true, tier }, { seed: endedAt(100000), script: [{ pid: 4242, lines: streamIn(S) }] })
+  const small = await run({ resume: true, tier }, { seed: [...first, ...endedAt(100000)], script: [{ pid: 4242, lines: streamIn(S) }] })
   assert.equal(small.spawns.length, 1)
   assert.equal(valueAfter(small.spawns[0].args, '--resume'), S)
   assert.equal(ofKind(small.mine, 'thread_renewed').length, 0)

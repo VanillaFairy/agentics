@@ -848,15 +848,15 @@ its last turn, `cleanupPeriodDays`; every resume renews it), or the thread began
 refuses to resume (`No conversation found`). That is an observation, not a fault: the thread
 goes on in a fresh session, briefed with the thread's brief and every message recorded on it.
 
-**A session that grew too large is not resumed.** A session's floor is what its first model turn
-read (`opened` on the session's first measured call): the system prompt and the first brief, which a
-fresh session carries again. When the session's latest returned call that measured a `context` read
+**A session that grew too large is not resumed.** A session's floor is what its first measured call
+ended holding (its `context`): the system prompt, the first brief and that round's reads, which a
+fresh session takes on again. When the session's latest returned call that measured a `context` read
 past the midpoint between that floor and a 200 000-token window in its last model turn (`WINDOW` in
 `lib/runner.mjs`), the thread goes on in a fresh session, briefed with the call's fresh brief: the
 thread's brief and the messages it replays (`replayOf`), the open findings among them, in a program and an
-execution alike. So a renewal always sheds turns: a charge that alone fills more than half the window is no reason
-to renew. A session whose first measured call recorded no `opened` has floor 0, and a session no
-call measured is resumed; the cumulative `usage` never decides it.
+execution alike. So a renewal is made only where it buys room: a session whose first round alone
+fills more than half the window is resumed until it nears the window, never renewed every round
+into a session as large. A session no call measured is resumed; the cumulative `usage` never decides it.
 **A prompt the host refuses as too long** fails the call `context_exceeded`. A call that carries
 `briefNow` (a search's) is renewed once, briefed with what `briefNow()` returns then; a second
 refusal fails the call. A call with `briefNow` is briefed with it on every renewal, in place of

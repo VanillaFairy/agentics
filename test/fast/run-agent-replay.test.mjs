@@ -172,7 +172,7 @@ test('without a given digest a renewal records the digest of the call as given',
   assert.deepEqual(digestsOf(missing.mine), [fnv1a(BRIEF), fnv1a(BRIEF)], 'a lost session')
   const window = 100000
   const large = await run({ resume: true, tier: { model: 'opus', effort: 'high', window } }, {
-    seed: endedWith(usageOf(10, window), window), script: [{ pid: 4242, lines: streamIn(NEXT) }],
+    seed: [...endedWith(usageOf(10, 0), 0), ...endedWith(usageOf(10, window), window)], script: [{ pid: 4242, lines: streamIn(NEXT) }],
   })
   assert.equal(large.spawns[0].stdin, FRESH, 'a session too large is renewed before its first start')
   assert.deepEqual(digestsOf(large.mine), [fnv1a(BRIEF)], 'a session too large')

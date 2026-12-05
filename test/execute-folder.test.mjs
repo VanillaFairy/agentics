@@ -626,20 +626,27 @@ test('a finding back unchanged after it was incorporated escalates review_not_co
   assert.equal(under(w.rig, 'probe:p:2/').length > 0, true, 'the fixture: round 2 ran')
 })
 
-test('an ambiguity incorporated by an edit elsewhere keeps the gate shut, and the round that edited nothing escalates review_not_converging naming it', async (t) => {
+test('an ambiguity incorporated by an edit elsewhere goes back to the planner marked, and still found after a second incorporation escalates review_not_converging naming it', async (t) => {
+  const S3 = folderSpec({ design: DESIGN_B + ' It logs nothing.' })
   const w = world(t, {
-    steps: { ...planner(written, settled(['P1', 'incorporated'])), ...probing(1, S1, [AMBIGUITY]), ...probing(2, S2, [], { after: S1 }) },
-    writes: { 1: S1, 2: S2 },
+    steps: {
+      ...planner(written, settled(['P1', 'incorporated']), settled(['P1', 'incorporated'])),
+      ...probing(1, S1, [AMBIGUITY]), ...probing(2, S2, [], { after: S1 }), ...probing(3, S3, [], { after: S2 }),
+    },
+    writes: { 1: S1, 2: S2, 3: S3 },
   })
   const out = await w.run()
   assert.equal(out.outcome, 'stopped')
   const stops = escalations(w.rig)
   assert.deepEqual(stops.map((e) => e.reason), ['review_not_converging'])
+  const sent = messages(w.rig, 'findings')
+  assert.equal(sent.length, 2, 'round 2 still finds the ambiguity, so its incorporation is void and it goes back')
+  assert.equal(sent[1].payload.findings[0].incorporated_before, true)
   const dispositions = ledger(w.rig, 'disposition')
-  assert.equal(dispositions.length, 1, 'round 2 carries the ambiguity, and nothing is settled again')
-  assert.ok(String(stops[0].detail).includes(dispositions[0].finding), 'the detail names the ambiguity\'s item: ' + stops[0].detail)
-  assert.equal(plannerCalls(w.rig).length, 2)
-  assert.equal(ledger(w.rig, 'reviewed').length, 2)
+  assert.equal(dispositions.length, 2)
+  assert.ok(String(stops[0].detail).includes(dispositions[0].finding), "the detail names the ambiguity's item: " + stops[0].detail)
+  assert.equal(plannerCalls(w.rig).length, 3)
+  assert.equal(ledger(w.rig, 'reviewed').length, 3)
   assert.equal(ledger(w.rig, 'prepared').length, 0)
 })
 
@@ -657,19 +664,23 @@ test('a settle whose edit states a decision parks the folder before another prob
   assert.equal(ledger(w.rig, 'prepared').length, 0)
 })
 
-test('a carried finding a disposition settled is not settled again', async (t) => {
+test('a carried finding still found after its incorporation is settled again, and an edit that answers it prepares', async (t) => {
+  const S3 = S2.replace(INTENT_NEEDLE, INTENT_NEEDLE + ', the root being the effort')
   const w = world(t, {
-    steps: { ...planner(written, settled(['P1', 'incorporated'])), ...probing(1, S1, [GAP_INTENT]), ...probing(2, S2, [], { after: S1 }) },
-    writes: { 1: S1, 2: S2 },
+    steps: {
+      ...planner(written, settled(['P1', 'incorporated']), settled(['P1', 'incorporated'])),
+      ...probing(1, S1, [GAP_INTENT]), ...probing(2, S2, [], { after: S1 }), ...probing(3, S3, [], { after: S2 }),
+    },
+    writes: { 1: S1, 2: S2, 3: S3 },
   })
   const out = await w.run()
   assert.equal(out.outcome, 'prepared')
-  assert.equal(plannerCalls(w.rig).length, 2, 'one settle call in all')
-  assert.equal(ledger(w.rig, 'disposition').length, 1)
-  assert.equal(messages(w.rig, 'findings').length, 1)
   const second = stepValue(w.rig, 'probe:p:2/record')
   assert.ok(second.findings.some((f) => f.carried), 'the fixture: round 2 carries the gap whose line the edit left')
-  assert.equal(ledger(w.rig, 'reviewed').length, 2)
+  assert.equal(plannerCalls(w.rig).length, 3, 'the carried gap goes back to the planner once')
+  assert.equal(ledger(w.rig, 'disposition').length, 2)
+  assert.deepEqual(escalations(w.rig), [])
+  assert.equal(ledger(w.rig, 'reviewed').length, 3)
   assert.equal(ledger(w.rig, 'prepared').length, 1)
 })
 

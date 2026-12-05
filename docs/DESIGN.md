@@ -3903,6 +3903,12 @@ own, and one that prepares leaves nothing edited. A stale planner's folder
 new plan is compiled, and no leaf beneath a folder whose plan is due launches, in the pass that
 launches the plan or while it waits for a slot: the leaf's compiled node is what that plan replaces,
 so a leaf the session retried after editing its entry (its `runs`, say) runs on the entry as edited.
+When more plans are due than slots are free, they take the slots in dependency order, ties in tree
+order: a folder waits behind each unprepared folder (nothing planned beneath it, or its plan due or
+running) that its `after` names, its own or an ancestor's, and behind the unprepared provider of a
+contract it consumes unless that provider's plan runs; its rank is the longest such chain. So a
+folder plans after the work it builds on is designed, and designing ahead takes only the slots
+nothing earlier in the chain can use, on a resume as in the first run.
 
 A merge-batch runs whenever approved children wait on an integration branch nobody is merging into,
 at the heads their approvals named; a leaf still running (a fix round after it failed on the

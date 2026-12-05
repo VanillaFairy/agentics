@@ -99,6 +99,21 @@ test('a folder with nothing planned beneath it is planned, under the pool', () =
   assert.deepEqual(launched(effort(nodes, [{ kind: 'parked', node: 'y', return: 'needs_design' }], { running: ['plan:x'] }), 'plan').map((l) => l.id), ['z'])
 })
 
+test('scarce plan slots go to folders in dependency order, ties in tree order', () => {
+  const design = (id, deps = [], extra = {}) => folder(id, { kind: 'design', author: 'planner', deps, ...extra })
+  const chain = [folder('.'), design('cleanup', ['generation']), design('counting', ['hand-over']), design('expression', ['hand-over']),
+    design('generation', ['expression', 'counting']), design('grant'), design('hand-over', ['model']), design('model', ['grant'])]
+  const plans = (input) => launched(input, 'plan').map((l) => l.id)
+  assert.deepEqual(plans(effort(chain)), ['grant', 'model', 'hand-over', 'counting'])
+  assert.deepEqual(plans(effort(chain, [], { running: ['plan:grant', 'plan:model'] })), ['hand-over', 'counting'], 'a dependency being designed is still unprepared')
+  const prepared = chain.flatMap((n) => (['grant', 'model'].includes(n.id) ? [n, leaf(n.id + '/a')] : [n]))
+  assert.deepEqual(plans(effort(prepared, [], { maxParallel: 2 })), ['hand-over', 'counting'], 'a prepared dependency frees its dependants')
+  const contract = { name: 'c', paths: ['src/c/'] }
+  const consumers = [folder('.'), design('a', [], { consumes: [{ name: 'c' }] }), design('b'), design('p', [], { provides: [contract] })]
+  assert.deepEqual(plans(effort(consumers, [], { maxParallel: 2 })), ['b', 'p'], "an undesigned contract's consumer waits for its provider")
+  assert.deepEqual(plans(effort(consumers, [], { maxParallel: 2, running: ['plan:p'] })), ['a'], 'a provider being designed lets its consumer start')
+})
+
 test('a planner folder parked spec_changed is re-derived once per park', () => {
   const nodes = [folder('.'), folder('x', { author: 'planner' }), leaf('x/a')]
   const park = { kind: 'parked', node: 'x', return: 'spec_changed' }

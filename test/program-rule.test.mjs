@@ -26,8 +26,9 @@ import { respecBrief, respecSettle } from '../lib/respec.mjs'
 import { parseSpec } from '../lib/spec.mjs'
 import { BRIEF_BYTES } from '../lib/roles.mjs'
 import { schemaOf } from '../lib/schemas.mjs'
-import { mainCheckout, pidAlive, posix, readJson, resultPath, runLogFile, specPath } from '../lib/store.mjs'
+import { executionDir, executionRunId, mainCheckout, pidAlive, posix, readJson, resultPath, runJsonPath, runLogFile, specPath, writeJson } from '../lib/store.mjs'
 import { TIERS } from '../lib/tiers.mjs'
+import { DEAD_PID } from './harness/dead-pid.mjs'
 import { programRig } from './harness/program-rig.mjs'
 
 const FIXTURES = fileURLToPath(new URL('./fixtures/compile/', import.meta.url))
@@ -472,6 +473,29 @@ test('a run cut off after the ruler returned settles on relaunch without calling
   assert.equal(again.calls.length, 0)
   assert.equal(out.status, 'approved', JSON.stringify(out))
   assert.equal(approvalState(rig.repo, E, folder).compiled_hash, brief.hash)
+})
+
+test("an approval starts the effort's stopped execution again and names it, once across a relaunch of the rule run", async (t) => {
+  const { rig, folder, brief } = changed(t, 'types')
+  const stamp = '20260925-120000'
+  mkdirSync(executionDir(rig.repo, E, stamp), { recursive: true })
+  writeJson(join(executionDir(rig.repo, E, stamp), 'execution.json'), { stamp, root: '.' })
+  const stopped = executionRunId(E, stamp)
+  writeJson(runJsonPath(rig.repo, stopped), { run: stopped, program: 'execute', pid: DEAD_PID, raw: { effort: E, folder: '.' } })
+  const started = []
+  const launchRun = async ({ argv }) => {
+    started.push(argv)
+    return { run: stopped, pid: 1, log: 'log', result_file: 'result' }
+  }
+  const run = rig.relaunch(rulerScript(rulingsOf(brief)))
+  const out = await rule(programContext({ ...run.ctx, launchRun }), args(folder))
+  assert.equal(out.status, 'approved', JSON.stringify(out))
+  assert.deepEqual(out.relaunched, [{ run: stopped, pid: 1, log: 'log', result_file: 'result' }])
+  assert.deepEqual(started.map((argv) => argv.slice(0, 3)), [['execute', '--effort', E]], 'started with the arguments it was given')
+
+  const again = await rule(programContext({ ...rig.relaunch({}).ctx, launchRun }), args(folder))
+  assert.deepEqual(again.relaunched, out.relaunched, 'the relaunched rule run names the start it made')
+  assert.equal(started.length, 1, 'and makes none again')
 })
 
 // --- relaunch across a moved spec ------------------------------------------------------------

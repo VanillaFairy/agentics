@@ -4,17 +4,19 @@ Read when the develop skill's step 4c has edited a spec. Each spec you edited is
 every answer the user recorded since it was last approved, a parent before its child
 (`docs/DESIGN.md#a-changed-spec`). The user is never asked to approve a change their answers settle.
 
-The `rule` program rules it, started detached and followed with the Monitor tool on
+Read the effort's `seq` first (`lib/status.mjs list`, as step 3 does). The `rule` program rules
+it, started detached and followed with the Monitor tool on
 `node "${CLAUDE_PLUGIN_ROOT}/lib/status.mjs" watch --repo . --run <run> --since 0`; on `ended done`
-read `result_file`'s `status`; on `stopped: …` start the command again; `ended failed` and
-`launch_failed` are plugin faults, retried once; a `run_live` refusal names a ruling going: watch it.
+read `result_file`'s `status`; on `stopped: …` start it again; `ended failed` and `launch_failed`
+are plugin faults, retried once; a `run_live` refusal names a ruling going: watch it.
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" rule --repo . --detach --effort <e> --folder <id>
 ```
 
-- `approved` — every unit is unaffected or settled by the user's answers (`by: answer`): it is
-  approved and compiled, and what it reaches is spared its parks. Tell the user in one line; ask nothing.
+- `approved` — every unit is unaffected or settled by the user's answers (`by: answer`): approved
+  and compiled, its reach spared its parks. Arm step 3's watch on each run its `relaunched` started
+  again, from the `seq` read before the rule; start none. Tell the user in one line; ask nothing.
 - `needs_user` — `affected` lists what no answer settles. Make each `fix` in the spec owning the
   unit, rule that spec the same way, then rule this one again. Ask every `question` left in one
   `AskUserQuestion` call, opened and recorded as step 4c says; carry the answers into the specs

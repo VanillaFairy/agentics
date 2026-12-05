@@ -560,7 +560,8 @@ node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" rule --repo . --detach --effort <e> --f
 By the result's `status`:
 
 - `approved`: every unit is unaffected or settled by the user's answers, so it is approved on that
-  ruling and compiled. Tell the user what changed in one line and move on.
+  ruling and compiled. Tell the user what changed in one line, and that `relaunched` names the
+  stopped runs it started again, and move on.
 - `needs_user`: `affected` lists what no answer settles. Make each `fix` in the spec that owns its
   unit and have that spec ruled the same way, then start `rule` for this one again. Ask every
   `question` left in one `AskUserQuestion` call, opened and recorded with `lib/answers.mjs`; carry

@@ -1331,10 +1331,11 @@ by anyone else (`retriesDue`): a `replanned {reason: retry_escalated, by: run, s
 the escalation it spends its means on. The count lives on the item's own records, so the run's
 retry never resets it: the same failure back is reported, and the line says what was tried. A
 failure with no row is reported at once with its choices. A failure no longer stops the run that
-met it for longer than its one retry, and an answer starts the run again: `retry`, `ceiling` and a
-compile from the CLI that wrote or released nodes (a re-spec's)
-start every stopped execution of the effort with the arguments it was given (`relaunchHolding`), so
-nobody types a command for what their word released.
+met it for longer than its one retry, and an answer starts the run again: `retry`, `ceiling`, and
+every compile of an approval that wrote or released nodes — the compile CLI's and the `rule`
+program's, an approval on the user's answers (`relaunchCompiled`) — start every stopped execution of
+the effort with the arguments it was given (`relaunchHolding`) and name the starts in `relaunched`,
+so nobody types a command for what their word released.
 
 **The mode** is the user's word on whether the run may count on them being there (L4): `overseen`, a
 question of theirs is shown at once and only what rests on it waits; `autonomous`, it is queued with
@@ -5317,7 +5318,9 @@ read as approved, and writes nothing.
 `node lib/run.mjs rule --repo <r> --effort <e> --folder <id>` briefs the change inline, with the
 user's answers since the spec's latest approval, dispatches one ruler with the brief as its prompt,
 writes its rulings and settles. Its result is `{status: approved, folder, hash, ruled, by: ruling |
-answer, written[], retired[], flagged[], spared[], parked[], answered[]}`, `{status: needs_user,
+answer, written[], released[], retired[], flagged[], spared[], parked[], answered[], relaunched[]}`
+(`relaunched` the effort's stopped executions the approval started again, each as `run.mjs` prints
+a start, recorded as a step so a relaunched `rule` run names them and starts none again), `{status: needs_user,
 folder, hash, ruled, affected[{node, why, question, fix}]}` (`affected` the units no answer
 settles, a node or a `decision:`, `contract:` or `park:` unit), `{status: compile_refused, folder,
 hash, ruled, problems[]}` or `{status: refused, next: user_approves | fix_spec | rule_parent_first

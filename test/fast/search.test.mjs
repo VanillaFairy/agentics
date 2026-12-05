@@ -6,9 +6,9 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { STOP_LINE, callLines, resumeBrief, roundBrief, scoutCharge } from '../../lib/briefs/search.mjs'
 import { renderMessage } from '../../lib/conversation.mjs'
@@ -209,6 +209,9 @@ const H = { path: 'src/h.mjs', line: 1, note: 'the eighth' }
 /** A first round that widens the search enough to earn another (`round_new_places`). */
 const WIDE = [A, B, E, F]
 const callsIn = (r) => openCalls(join(searchDir(r.dir, 'locate'), 'calls.jsonl'))
+/** The rig's tree made to hold `paths`: a directory for one ending in `/`, else a file. */
+const holding = (r, ...paths) => paths.forEach((p) => (p.endsWith('/') ? mkdirSync(join(r.dir, p), { recursive: true })
+  : (mkdirSync(dirname(join(r.dir, p)), { recursive: true }), writeFileSync(join(r.dir, p), ''))))
 
 test('the opening and every search role carry one stop line, which says nothing of pages', () => {
   const words = (text) => text.split(/\s+/).filter(Boolean).join(' ')
@@ -270,6 +273,7 @@ test('a stalled round that declares nothing unsearched still earns another when 
 
 test('a later round is briefed with where the last one did not look', async (t) => {
   const r = rig(t, { 'scout||locate': [hitTurn(WIDE, { unsearched: ['vendor/', 'the CLI entry'] }), closingRound()] })
+  holding(r, 'vendor/')
   await repo(r)
   const second = r.runner.starts[1]
   assert.ok(second.stdin.includes(['## Where the last round did not look', '', '- vendor/', '- the CLI entry'].join('\n')), second.stdin)
@@ -279,10 +283,29 @@ test('a round that names again a place it was sent to ends the search, the place
   const first = ['.agentics/x/DESIGN.md: not visible in the tree', 'Git history: the tools have no git access', 'docs/a.md: not read']
   const second = ['.agentics/x/DESIGN.md: a files glob returned nothing', 'Git history: the tools have no git access', 'docs/b.md: only grepped']
   const r = rig(t, { 'scout||locate': [hitTurn(WIDE, { unsearched: first }), scoutStep({ hits: [C, D, G, H], unsearched: second }), scoutStep({ hits: [{ path: 'src/i.mjs', line: 1, note: 'more' }] })] })
+  holding(r, 'docs/a.md', 'docs/b.md')
   const out = await repo(r)
   assert.equal(r.runner.starts.length, 2)
   assert.equal(out.status, 'done')
   assert.deepEqual(out.coverage, { rounds: 2, last_added: 4, skipped: 'docs/b.md: only grepped', gaps: second.slice(0, 2).join('; ') })
+})
+
+test('a place past the tools is a gap at once and earns no round', async (t) => {
+  const said = ['.agentics/x/DESIGN.md and the sibling specs: the .agentics/** glob matched no file', 'src/gone.mjs: not in the tree', 'docs/a.md, docs/b.md: not read']
+  const r = rig(t, { 'scout||locate': [hitTurn(WIDE, { unsearched: said }), closingRound()] })
+  const out = await repo(r)
+  assert.equal(r.runner.starts.length, 1)
+  assert.deepEqual(out.coverage, { rounds: 1, last_added: 4, skipped: '', gaps: said.join('; ') })
+})
+
+test('a round sent on is aimed only at places in reach, and keeps the gaps past it', async (t) => {
+  const said = ['.agentics/x/DESIGN.md: not in the tree', 'docs/a.md: not read', 'docs/z.md, src/: only grepped']
+  const r = rig(t, { 'scout||locate': [hitTurn(WIDE, { unsearched: said }), scoutStep({ unsearched: [] })] })
+  holding(r, 'docs/a.md', 'src/')
+  const out = await repo(r, { scope: ['docs'] })
+  assert.equal(r.runner.starts.length, 2)
+  assert.ok(r.runner.starts[1].stdin.includes(['## Where the last round did not look', '', '- docs/a.md: not read', ''].join('\n')), r.runner.starts[1].stdin)
+  assert.deepEqual(out.coverage, { rounds: 2, last_added: 0, skipped: '', gaps: [said[0], said[2]].join('; ') })
 })
 
 test('a dollar budget stops the search in a later round', async (t) => {
@@ -312,6 +335,7 @@ test('a relaunch mid-round resumes that round with nothing re-sent, the finished
 
 test('coverage carries the rounds run, what the last added and where the scout says it did not look', async (t) => {
   const r = rig(t, { 'scout||locate': [{ ...hitTurn(WIDE), cost_total: 0.25 }, { ...scoutStep({ hits: [C, D, G, H] }), cost_total: 0.5 }, scoutStep({ unsearched: ['docs/', 'vendor/'] })] })
+  holding(r, 'docs/', 'vendor/')
   const out = await repo(r)
   assert.deepEqual(out.coverage, { rounds: 3, last_added: 0, skipped: 'docs/; vendor/', gaps: '' })
   assert.deepEqual(out.rounds, [{ added: 4, cost: 0.25 }, { added: 4, cost: 0.5 }, { added: 0, cost: 0 }])
@@ -426,7 +450,7 @@ test('a coverage line carries its rounds, what the last added, and the scout\'s 
 
 test("a coverage line names the gaps apart from the scout's own word", () => {
   assert.equal(coverageLine({ ...result('locate', 'done', 2, 1), coverage: { rounds: 2, last_added: 4, skipped: 'docs/', gaps: 'Git history' } }),
-    "locate: done, 2 calls, 1 hit, 2 rounds (the last added 4); the scout's own word: docs/; past its tools, named again by a round sent there: Git history")
+    "locate: done, 2 calls, 1 hit, 2 rounds (the last added 4); the scout's own word: docs/; past its tools: Git history")
 })
 
 test('search coverage files each status where it belongs', () => {

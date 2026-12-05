@@ -37,8 +37,8 @@
     },
     "scout": {
       "calls": 2,
-      "bytes_at_open": 5529,
-      "bytes_shared": 1768
+      "bytes_at_open": 5657,
+      "bytes_shared": 1832
     },
     "test-author": {
       "calls": 2,

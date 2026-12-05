@@ -181,14 +181,14 @@ naming the condition.
 
 ## Rigor: first match, top down
 
-| rigor | the work | tasks |
-|---|---|---|
-| `verify` | writes nothing: confirms a premise, proves a criterion holds, measures | one task, no `expects`, criteria are commands |
-| `trivial` | a change a test would only restate: literals, user-visible text, config values, docs, assets, renames behind an unchanged interface, dependency versions, wiring existing parts | one implementer task |
-| `tests-only` | only adds tests to code that is already correct | one test-author task |
-| `tdd` | adds behaviour whose expected results the criteria state exactly | one implementer task, test first |
-| `tdd-pair` | behaviour where a wrong reading would pass its author's own tests: edge-case rules, parsers, state machines, concurrency, contracts others consume | `red` (test files; where the typecheck covers tests, also the files green builds, as signatures that throw) then `green` (the implementation, `after: <red>`; its criteria are "every test <red> wrote passes" plus their check, never a new behaviour: each behaviour green's context states is pinned by a red criterion, in a test file red expects) |
-| `tdd-triad` | as tdd-pair, and a miss ships silently into durable state or is costly: persistence formats, migrations, data loss, security, money | red, green, then `audit` (`after: <green>`, expects nothing) |
+| rigor | the work | role | tasks |
+|---|---|---|---|
+| `verify` | writes nothing: confirms a premise, proves a criterion holds, measures | `none` | one task, no `expects`, criteria are commands |
+| `trivial` | a change a test would only restate: literals, user-visible text, config values, docs, assets, renames behind an unchanged interface, dependency versions, wiring existing parts | `none` | one task |
+| `tests-only` | only adds tests to code that is already correct | `none` | one task that writes tests |
+| `tdd` | adds behaviour whose expected results the criteria state exactly | `none` | one task, test first |
+| `tdd-pair` | behaviour where a wrong reading would pass its author's own tests: edge-case rules, parsers, state machines, concurrency, contracts others consume | `red`, `green` | `red` (test files; where the typecheck covers tests, also the files green builds, as signatures that throw) then `green` (the implementation, `after: <red>`; its criteria are "every test <red> wrote passes" plus their check, never a new behaviour: each behaviour green's context states is pinned by a red criterion, in a test file red expects) |
+| `tdd-triad` | as tdd-pair, and a miss ships silently into durable state or is costly: persistence formats, migrations, data loss, security, money | `red`, `green`, `audit` | red, green, then `audit` (`after: <green>`, expects nothing) |
 
 **A removal is tasks, never a sub-effort**, however many files it spans: an item that only deletes
 what nothing reads once it is gone (with the tests, docs, imports and registrations naming it, and

@@ -231,6 +231,17 @@ test('a design node needs no level, and renders as [design]', () => {
   assert.match(renderTree(nodes, deriveStatus(nodes, [])), /d \[design\] — open — later part/)
 })
 
+test('a composite sums as parked only over an open design node the user writes, never one the planner writes', () => {
+  const design = (id, author) => ({ id, kind: 'design', title: 'later ' + id, decisions: ['D1'], author })
+  const merged = [{ seq: 10, kind: 'merged', node: 'a' }]
+  const planners = tree(root(), leaf('a'), leaf('b'), design('m', 'planner'), design('g', 'planner'))
+  assert.equal(deriveStatus(planners, merged).get('.').status, 'active')
+  assert.equal(deriveStatus(planners, []).get('.').status, 'planned')
+  assert.equal(deriveStatus(planners, []).get('m').status, 'open')
+  const yours = tree(root(), leaf('a'), design('m', 'planner'), design('u', 'you'))
+  assert.equal(deriveStatus(yours, merged).get('.').status, 'parked')
+})
+
 test('author is you or planner, and no leaf is authored by the planner', () => {
   const odd = treeProblems(tree(root(), { id: 'd', kind: 'design', title: 't', author: 'someone' }))
   assert.match(odd.map((p) => p.problem).join(), /author/)

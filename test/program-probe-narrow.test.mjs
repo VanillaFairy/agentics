@@ -419,7 +419,82 @@ test('a first round on another artefact whose located guidance reads the same bu
   const result = await probe(run.ctx, argsFor(rig.repo, OTHER))
   assert.deepEqual(run.calls.map((c) => c.thread.key).filter((k) => k !== 'locate'), ['prober:1'])
   assert.deepEqual(result.axes.map((a) => a.key), KEYS)
-  assert.ok(result.coverage.declared.includes('axes reused from an earlier round whose guidance reads the same'), JSON.stringify(result.coverage.declared))
+  assert.ok(result.coverage.declared.includes('axes reused from an earlier round over the same guidance files'), JSON.stringify(result.coverage.declared))
+})
+
+// A guidance file long enough that two of its lines yield different excerpts.
+const LONG_REVIEW = Array.from({ length: 80 }, (_, i) => (i === 0 ? 'Check the layering.' : i === 70 ? 'Check one owner per decision.' : 'line ' + (i + 1))).join('\n') + '\n'
+const AXES_OF = (axes, read) => [{ output: { axes, guidance_read: read, notes: '', stop_reason: 'completed' } }]
+
+let otherRun = 0
+/** A first round on another artefact of `rig` whose scout locates `hits`, its prober ruling `keys`; `script` adds steps. */
+async function otherRound(rig, hits, keys, script = {}) {
+  const path = 'docs/other-' + ++otherRun + '.md'
+  writeFileSync(native(rig.repo, path), DOC)
+  const run = rig.relaunch({
+    'scout||locate': [hitTurn(hits), closingRound()], 'analyst||prober:1': [{ output: proberOut(unitsOf(keys, sectionsOf(DOC))) }], ...script,
+  }, '20260101-' + String(otherRun + 1).padStart(6, '0') + '-other')
+  return { run, result: await probe(run.ctx, argsFor(rig.repo, path)) }
+}
+
+/** A first round on ART that keeps axes resting on docs/REVIEW.md, then `otherRound` over `hits`. */
+async function secondFolder(t, hits, script = {}) {
+  const rig = rigFor(t, { ...KEPT_FILES, 'docs/REVIEW.md': LONG_REVIEW, 'docs/OWNERS.md': 'Name the owner of each decision.\n' })
+  const first = rig.relaunch({
+    'scout||locate': [hitTurn(KEPT_HITS), closingRound()],
+    'analyst||axes': AXES_OF([REPO_AXIS], ['docs/REVIEW.md']),
+    'analyst||prober:1': [{ output: proberOut(unitsOf(KEYS, sectionsOf(DOC))) }],
+  }, '20260101-000001-first')
+  await probe(first.ctx, argsFor(rig.repo, ART))
+  return { rig, ...(await otherRound(rig, hits, KEYS, script)) }
+}
+
+test('a first round whose scout located other lines of the same guidance file buys no axes analyst', async (t) => {
+  const { run, result } = await secondFolder(t, [{ path: 'docs/REVIEW.md', line: 71, note: 'OTHER_LINE_NOTE', label: 'guidance' }], {
+    'analyst||prober:1': [{ output: proberOut(unitsOf(KEYS, sectionsOf(DOC))) }],
+  })
+  assert.deepEqual(run.calls.map((c) => c.thread.key).filter((k) => k !== 'locate'), ['prober:1'])
+  assert.deepEqual(result.axes.map((a) => a.key), KEYS)
+})
+
+test('a first round whose scout located a guidance file no kept axes rest on extends them from that file alone', async (t) => {
+  const OWNER_AXIS = { key: 'single-owner', charge: 'attack who owns each decision', source: 'docs/OWNERS.md' }
+  const keys = [...KEYS, OWNER_AXIS.key]
+  const { rig, run, result } = await secondFolder(t, [
+    { path: 'docs/REVIEW.md', line: 71, note: 'OTHER_LINE_NOTE', label: 'guidance' },
+    { path: 'docs/OWNERS.md', line: 1, note: 'NEW_FILE_NOTE', label: 'guidance' },
+  ], {
+    'analyst||axes': AXES_OF([OWNER_AXIS, { ...REPO_AXIS, charge: 'the layering again' }], ['docs/OWNERS.md']),
+    'analyst||prober:1': [{ output: proberOut(unitsOf(keys, sectionsOf(DOC))) }],
+  })
+  const brief = run.calls.find((c) => c.thread.key === 'axes').brief
+  assert.ok(brief.includes('NEW_FILE_NOTE') && !brief.includes('OTHER_LINE_NOTE'), 'only the new file is handed')
+  assert.ok(brief.includes(REPO_AXIS.key + ': ' + REPO_AXIS.charge), 'the kept axes are named as known')
+  assert.deepEqual(result.axes.map((a) => a.key), keys)
+  const third = await otherRound(rig, [{ path: 'docs/OWNERS.md', line: 1, note: 'AGAIN', label: 'guidance' }], keys)
+  assert.deepEqual(third.run.calls.map((c) => c.thread.key).filter((k) => k !== 'locate'), ['prober:1'], 'the extended axes are kept')
+  assert.deepEqual(third.result.axes.map((a) => a.key), keys)
+})
+
+test('kept axes whose guidance file changed since are derived again', async (t) => {
+  const { rig } = await secondFolder(t, [{ path: 'docs/REVIEW.md', line: 71, note: 'OTHER_LINE_NOTE', label: 'guidance' }], {
+    'analyst||prober:1': [{ output: proberOut(unitsOf(KEYS, sectionsOf(DOC))) }],
+  })
+  writeFileSync(native(rig.repo, 'docs/REVIEW.md'), LONG_REVIEW.replace('Check the layering.', 'Check the layers.'))
+  const again = await otherRound(rig, [{ path: 'docs/REVIEW.md', line: 1, note: 'CHANGED', label: 'guidance' }], KEYS, {
+    'analyst||axes': AXES_OF([REPO_AXIS], ['docs/REVIEW.md']),
+  })
+  assert.deepEqual(again.run.calls.map((c) => c.thread.key).filter((k) => k !== 'locate'), ['axes', 'prober:1'])
+})
+
+test('first rounds of sibling folders running together buy one axes analyst', async (t) => {
+  const rig = rigFor(t, { ...KEPT_FILES, 'docs/REVIEW.md': LONG_REVIEW, 'docs/other.md': DOC })
+  const prober = { 'analyst||prober:1': [{ output: proberOut(unitsOf(KEYS, sectionsOf(DOC))) }] }
+  const one = rig.relaunch({ 'scout||locate': [hitTurn(KEPT_HITS), closingRound()], 'analyst||axes': AXES_OF([REPO_AXIS], ['docs/REVIEW.md']), ...prober }, '20260101-000001-one')
+  const two = rig.relaunch({ 'scout||locate': [hitTurn([{ ...KEPT_HITS[0], line: 71 }]), closingRound()], 'analyst||axes': AXES_OF([REPO_AXIS], ['docs/REVIEW.md']), ...prober }, '20260101-000001-two')
+  const results = await Promise.all([probe(one.ctx, argsFor(rig.repo, ART)), probe(two.ctx, argsFor(rig.repo, 'docs/other.md'))])
+  assert.equal([...one.calls, ...two.calls].filter((c) => c.thread.key === 'axes').length, 1)
+  for (const r of results) assert.deepEqual(r.axes.map((a) => a.key), KEYS)
 })
 
 test('a round whose axes analyst failed keeps no ground, so the next round derives its axes again', async (t) => {

@@ -672,6 +672,19 @@ test('a round whose prober returned nothing holds the folder on a role fault and
   assert.equal(ledger(w.rig, 'prepared').length, 0)
 })
 
+test('a folder held on a round its prober returned nothing for probes that round again when taken up, never replaying the hold', async (t) => {
+  const steps = { ...planner(written), ...probing(1, S1), 'analyst||probe:p:1/prober:1': [hostError] }
+  const w = world(t, { steps, writes: { 1: S1 } })
+  assert.equal((await w.run()).outcome, 'faulted')
+  const again = w.rig.relaunch()
+  again.script(probing(1, S1))
+  const out = await planFolder(playing(again, { 1: S1 }, null), again.xc, { folder: 'p' })
+  assert.deepEqual(out, { outcome: 'prepared', survey: null })
+  assert.deepEqual(again.calls.map((c) => c.thread.key), ['probe:p:1/prober:1'], 'only the prober that returned nothing is called')
+  assert.equal(ledger(again, 'reviewed').length, 1)
+  assert.equal(faults(again, 'role').length, 1, 'the hold the first round recorded, and no other')
+})
+
 test('a probe that throws rejects planFolder, recording no round', async (t) => {
   const w = world(t, {
     steps: clean(), writes: { 1: S1 }, trap: (call) => call.thread.key === 'probe:p:1/prober:1',

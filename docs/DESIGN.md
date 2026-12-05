@@ -2860,7 +2860,9 @@ answer a leaf's request, a ruling or its own `spec_changed` park) goes ahead wit
 approval, but only once an adversarial review passes. It runs inside the `execute` program, one
 folder at a time, every planner round in the folder's one planner session (`planner:<folder>`),
 which may write that folder's spec and nothing else. Each boundary's answer is journaled as a `step`
-under the folder and the round, so a relaunch replays what was decided. A plan journals its start
+under the folder and the round, so a relaunch replays what was decided; an answer that held the
+folder on a fault decided nothing, and is not replayed (`stands` on `step`): taking the fault up runs
+the boundary, and the probe round under it, again. A plan journals its start
 round first (`plan:<folder>:<basis>`), past every round dispatched on the planner thread and every
 earlier plan's start, since a plan of an edit journals its first steps at its start round without
 dispatching; and it replays only the steps recorded after its start, so no plan reads back another

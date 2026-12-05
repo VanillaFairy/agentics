@@ -588,6 +588,27 @@ test('no more probers than axes', async (t) => {
   assert.deepEqual(result.analysts, STANDING.map((k) => [k]))
 })
 
+test("a prober's units past what one part of a brief may hold are split across probers by whole sections, none refused", async (t) => {
+  const topic = ' about the limiter, its token bucket and the retry hint callers see'.repeat(3)
+  const doc = ['# Many', '', ...Array.from({ length: 100 }, (_, i) => ['## Part ' + i + topic, 'line ' + i]).flat()].join('\n') + '\n'
+  const sections = sectionsOf(doc)
+  const units = unitsOf(STANDING, sections)
+  const script = { 'scout||locate': NOTHING_LOCATED }
+  for (const n of ['1.1', '1.2']) script['analyst||prober:' + n] = [{ output: proberOut(units) }]
+  const { rig, result } = await probeIn(t, { files: { [ART]: doc }, script })
+  assert.deepEqual(result.refused, [])
+  assert.deepEqual(proberCalls(rig).map((c) => c.thread.key).sort(), ['prober:1.1', 'prober:1.2'])
+  assert.deepEqual(result.units.open, [])
+  assert.deepEqual(result.coverage.failed_channels, [])
+  const held = ['1.1', '1.2'].map((n) => units.filter((u) => proberBrief(rig, n).includes('- ' + u + ' ')))
+  const lines = proberCalls(rig).flatMap((c) => c.brief.split('\n').filter((l) => units.some((u) => l.startsWith('- ' + u + ' '))))
+  assert.ok(Buffer.byteLength(lines.join('\n')) > PART_BYTES, 'the units together are past what one part may hold')
+  assert.equal(held[0].length + held[1].length, units.length, 'every unit is held by exactly one prober')
+  const sectionOf = (u) => u.slice(u.indexOf('@') + 1)
+  assert.ok(!held[0].some((u) => held[1].some((v) => sectionOf(v) === sectionOf(u))), 'a section is held whole by one prober')
+  assert.ok(result.coverage.declared.some((d) => d.includes('prober:1') && d.includes('split across 2 probers')), JSON.stringify(result.coverage.declared))
+})
+
 test("every dispatch runs as its role at that role's tier", async (t) => {
   const { rig } = await probeIn(t, {
     files: { [ART]: DOC, ...GROUND_FILES }, script: withGuidance([{ output: axesOut([]) }], STANDING, { perAxis: true }).script, over: { per_axis: true },

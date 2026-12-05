@@ -654,7 +654,7 @@ over:
 |---|---|---|
 | `execute` | the effort and the folder | `producer:<leaf>` (implementer or test-author; a cycle's test rounds on `producer:<red>`), `auditor:<leaf>` (auditor), `reviewer:<leaf>:<n>` and `integration:<folder>:<n>` (reviewer), `planner:<folder>` (planner), `ruler:read:<leaf key>:<digest of when, the revision and the marks>` (ruler, the read of a marked leaf, `readUnit`), `ruler:converge:<leaf>:<n>` (ruler, the convergence ruling after a leaf's review round `n`), `investigator` (investigator), and its nested runs' own under `survey:<folder>:write:<rev>:0/` and `probe:<folder>:<n>/` |
 | `survey` | the question's digest, the roots, the ground | `plan` (analyst), `scout:<topic>` (scout), `history` (historian), `docs` (doc-researcher), `ruler:search:<name>:<turn>` (ruler, a search's convergence ruling), `judge:<n>` and `rejudge:<n>` (analyst), a split one `<n>.<half>…` ([Survey](#survey)) |
-| `probe` | the artefact, by its absolute path | `locate` (scout), `ruler:search:locate:<turn>` (ruler), `axes` (analyst), `prober:<n>` (analyst) |
+| `probe` | the artefact, by its absolute path | `locate` (scout), `ruler:search:locate:<turn>` (ruler), `axes` (analyst), `prober:<n>`, or `prober:<n>.<halves>` for a split one (analyst) |
 | `solutions` | the capability's digest | `frame` (analyst), `research:<angle>` (doc-researcher), `repo` (scout), `ruler:search:<name>:<turn>` (ruler), `assess` (analyst) |
 | `investigate` | the question's digest | the survey's, and `synthesis` (analyst) |
 | `drafts` | the question's digest | `draft:<stance>` (analyst) |
@@ -804,7 +804,7 @@ shaped part's key:
 
 Code gives way first: a bound sheds what code owns before a refusal is laid on the work or the user.
 **A batch of units is split, never shed.** Where a brief packs units a reader rules one by one — a
-survey judge's topics and their hits, a re-judge's suspect items — leaving one out would leave it
+survey judge's topics and their hits, a re-judge's suspect items, a prober's units by whole sections — leaving one out would leave it
 unruled, so its builder asks the dispatch's own check before it sends (`briefFits` in
 `lib/programs/common.mjs`) and halves the batch until each part fits (`splitToFit` in
 `lib/briefs/size.mjs`): every unit is ruled by some reader, no bound moves, and a part is named by
@@ -2747,7 +2747,10 @@ Every axis the repository's guidance yields is probed, beside the standing four:
 and an axis that found nothing must not leave the same mark, and the per-unit rulings are what tell
 them apart. One analyst holds every axis as a checklist; another is bought for every 400 lines
 attacked (`probersFor`), a narrowed round counting its changed lines alone, never more than one per
-axis, the axes dealt round-robin; `--per-axis` buys one per axis. The checklist's length buys no
+axis, the axes dealt round-robin; `--per-axis` buys one per axis. A prober whose units are past what
+one part of a brief may hold is split by whole sections (`probersOf`, [The agent runner](#the-agent-runner)):
+each part, `prober:<n>.<halves>`, holds its axes on some sections and is told the others hold the
+rest, and the coverage declares the split. The checklist's length buys no
 head: what fills a prober's context is the text and its ground, which every prober is handed whole,
 and an axis adds one line of charge, so a second prober over a short text pays for that text twice
 to rule units one prober holds. A second round is earned only by a resolution that reshaped the

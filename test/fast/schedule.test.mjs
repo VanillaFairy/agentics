@@ -358,6 +358,8 @@ test('new work under a merged folder reopens it, holds its parent and merges up 
   const integrated = effort(added, [...landedBelow, claims], { integrationOf: WHERE })
   assert.equal(statusIn(integrated, 'c'), 'integrated')
   assert.deepEqual(launched(integrated, 'merge').flatMap((m) => m.children.map((k) => k.id)), ['c'])
+  const answering = effort(added, [...landedBelow, claims], { integrationOf: WHERE, planning: ['c'] })
+  assert.deepEqual(launched(answering, 'merge'), [], 'a folder its review has sent to its planner is merged up only once that plan ends')
 
   const again = effort(added, [...landedBelow, claims, mergedAt('c')])
   assert.equal(statusIn(again, 'c'), 'merged', 'merged up again')

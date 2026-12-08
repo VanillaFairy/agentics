@@ -3945,8 +3945,11 @@ A merge-batch runs whenever approved children wait on an integration branch nobo
 at the heads their approvals named; a leaf still running (a fix round after it failed on the
 integration head) is not among them. Cycles are held and land as a unit. A `reviewing` composite
 is reviewed at its integration head, and an `integrated` one — its review standing — is ripe to
-merge up. So a folder whose park was answered, or under which something merged again, is
-reviewed again before it moves.
+merge up, except while it is being planned: a review whose findings went to its planner leaves the
+folder `integrated` until that plan compiles new work under it, and its parent does not take it in
+meanwhile, so the folder never pulls back a merge of itself before its own review loop ends. So a
+folder whose park was answered, or under which something merged again, is reviewed again before
+it moves.
 
 **Parallelism lives at the leaves and is controlled from outside the execution.** A slot is the
 right to run one leaf. The pool is `.agentics/.state/slots/`: its size comes from the project's

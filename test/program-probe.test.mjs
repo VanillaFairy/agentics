@@ -24,7 +24,7 @@ import { readLog } from '../lib/ledger.mjs'
 import { programContext } from '../lib/programs/common.mjs'
 import { locateMaterial, probe, scopeOf } from '../lib/programs/probe.mjs'
 import { PART_BYTES } from '../lib/roles.mjs'
-import { schemaOf } from '../lib/schemas.mjs'
+import { issuedUnits, schemaOf } from '../lib/schemas.mjs'
 import { treeOf } from '../lib/search/pin.mjs'
 import { evidenceReturnsDir, posix } from '../lib/store.mjs'
 import { TIERS } from '../lib/tiers.mjs'
@@ -621,7 +621,9 @@ test("every dispatch runs as its role at that role's tier", async (t) => {
   assert.deepEqual([axesCall.role.name, axesCall.schema, axesCall.tier], ['analyst', schemaOf('axes'), analyst])
   const calls = proberCalls(rig)
   assert.equal(calls.length, STANDING.length)
-  for (const c of calls) assert.deepEqual([c.role.name, c.schema, c.tier], ['analyst', schemaOf('prober'), analyst], c.thread.key)
+  for (const c of calls) {
+    assert.deepEqual([c.role.name, c.schema, c.tier], ['analyst', issuedUnits(schemaOf('prober'), c.schema.properties.units.items.properties.unit.enum), analyst], c.thread.key)
+  }
 })
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -729,32 +731,14 @@ test('a prober that stops unfinished is not continued, and what it left is open'
   assert.deepEqual(sorted(result.units.open), sorted(left))
 })
 
-test('a prober that ruled under keys spelling no unit it held is asked once again, naming those keys and its open units', async (t) => {
+test('a prober may rule only the units it was handed: its call holds each ruling to those keys, every unit in scope held once', async (t) => {
   const units = unitsOf(STANDING, sectionsOf(DOC))
-  const grouped = units.filter((u) => u.endsWith('@design'))
-  const lump = 'all axes @design'
-  const first = proberOut(units, { skip: grouped, extra: [lump] })
-  const { script } = scriptFor(DOC, STANDING, { probers: { 1: () => [{ output: first }, { output: proberOut(grouped) }] } })
-  const { rig, result } = await probeIn(t, { script })
-  const calls = callsOf(rig, 'prober:1')
-  assert.equal(calls.length, 2)
-  assert.equal(calls[1].resume, true)
-  assert.equal(calls[1].thread.session, calls[0].thread.session)
-  for (const k of [lump, ...grouped]) assert.ok(calls[1].brief.includes(k), 'the second ask names ' + k)
-  assert.deepEqual(result.units.open, [])
-  assert.equal(result.coverage.complete, true, JSON.stringify(result.coverage))
-})
-
-test('a prober asked again that still spells no unit it held is asked no third time, its units open and its keys declared', async (t) => {
-  const units = unitsOf(STANDING, sectionsOf(DOC))
-  const grouped = units.filter((u) => u.endsWith('@design'))
-  const lump = 'all axes @design'
-  const answer = proberOut(units, { skip: grouped, extra: [lump] })
-  const { script } = scriptFor(DOC, STANDING, { probers: { 1: () => [{ output: answer }, { output: answer }, { output: answer }] } })
-  const { rig, result } = await probeIn(t, { script })
-  assert.equal(callsOf(rig, 'prober:1').length, 2)
-  assert.deepEqual(sorted(result.units.open), sorted(grouped))
-  assert.ok(result.coverage.declared.some((l) => l.includes('prober:1') && l.includes(lump)), JSON.stringify(result.coverage))
+  const { rig } = await probeIn(t, { script: scriptFor(DOC, STANDING, { perAxis: true }).script, over: { per_axis: true } })
+  const handed = proberCalls(rig).map((c) => c.schema.properties.units.items.properties.unit.enum)
+  assert.deepEqual(sorted(handed.flat()), sorted(units), 'the probers together are handed every unit once')
+  proberCalls(rig).forEach((c, k) => {
+    for (const unit of handed[k]) assert.ok(c.brief.includes('- ' + unit), c.thread.key + "'s brief lists " + unit)
+  })
 })
 
 test("what a prober names in not_reached is read into the coverage's unreached", async (t) => {

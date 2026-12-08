@@ -2706,12 +2706,11 @@ whose info string holds a backtick opens no fence, and a heading's closing `#` r
 its title): the lines before the first heading are a section of their own when they hold more than a
 title, and a document with no such heading is one section. A prober is handed the snapshot's text,
 line-numbered, in its prompt, and rules every unit it holds: findings, each with its severity,
-claim, evidence and the artefact lines it rests on, or `clean` with a line of why. A ruling counts
-only for a unit its prober was handed, its key read as the unit's whatever its whitespace and with a
-one-line part's `~N` as `~N-N` (`rulingsOf` in `lib/programs/probe.mjs`). A prober that ruled under a
-key spelling none of its units while some of them are open is resumed once, its session kept, with
-those keys and its open units (`proberReask` in `lib/briefs/probe.mjs`); its answer's rulings join its
-first, and a key still spelling no unit is a `declared` line, its units open. A prober that stopped short says what it never attacked in its own
+claim, evidence and the artefact lines it rests on, or `clean` with a line of why. A prober's call is
+issued its units' keys: its return's schema holds each ruling's `unit` to them (`issuedUnits` in
+`lib/schemas.mjs`), so the host refuses a return that rules under any other key, and none is
+respelled, shortened or lumped. Code keeps a ruling only on a key it issued (`rulingsOf` in
+`lib/programs/probe.mjs`). A prober that stopped short says what it never attacked in its own
 return (`not_reached`); the host can ask again. A prober is no searcher, and it is never continued for
 work it left.
 `ratifiable` is computed: the coverage complete — every unit in scope ruled, no channel failed, the

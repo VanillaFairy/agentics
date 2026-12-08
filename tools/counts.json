@@ -82,6 +82,11 @@
   ],
   "left": [
     {
+      "what": "lib/programs/probe.mjs:askAgain:analyst",
+      "admitted_by": "a prober's call holds each ruling's unit to the keys it was handed, so the host refuses a misspelt key and no re-ask is left to make",
+      "next_catch": "lib/schemas.mjs:issuedUnits"
+    },
+    {
       "what": "parked:design_spend",
       "admitted_by": "step 2 of the order of change: the spend guard leaves by kind; all five of its questions were answered \"Go on\", and only a number the user set may hold work (L2)",
       "next_catch": "lib/items.mjs:ceilingOf"

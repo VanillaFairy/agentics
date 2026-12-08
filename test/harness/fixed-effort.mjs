@@ -304,13 +304,14 @@ function openingsOf(entries, starts, repo) {
 
 /**
  * Pure but for `shas`, the numbering it shares across a run. The repository's path in either
- * spelling becomes `<repo>`, and each distinct 40-hex sha `<sha:n>` by first appearance.
+ * spelling becomes `<repo>`, and each distinct 40-hex sha `<sha:nnn>` by first appearance, of one width
+ * as a sha is, so a call's bytes do not move with how many commits the run made before it.
  */
 export function normalise(text, repo, shas) {
   let out = String(text)
   for (const p of [...new Set([repo, posix(repo), repo.split('\\').join('\\\\')])]) out = out.split(p).join('<repo>')
   return out.replace(/\b[0-9a-f]{40}\b/g, (sha) => {
-    if (!shas.has(sha)) shas.set(sha, '<sha:' + (shas.size + 1) + '>')
+    if (!shas.has(sha)) shas.set(sha, '<sha:' + String(shas.size + 1).padStart(3, '0') + '>')
     return shas.get(sha)
   })
 }

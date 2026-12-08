@@ -27,12 +27,12 @@
     },
     "planner": {
       "calls": 6,
-      "bytes_at_open": 66685,
+      "bytes_at_open": 66687,
       "bytes_shared": 17975
     },
     "reviewer": {
       "calls": 7,
-      "bytes_at_open": 96235,
+      "bytes_at_open": 96339,
       "bytes_shared": 55797
     },
     "scout": {

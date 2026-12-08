@@ -38,7 +38,7 @@ import { releaseRecord, retryOf } from '../lib/keys.mjs'
 import { append } from '../lib/ledger.mjs'
 import { readOnlyPermissions } from '../lib/permissions.mjs'
 import { loadRole } from '../lib/roles.mjs'
-import { schemaOf } from '../lib/schemas.mjs'
+import { issuedUnits, schemaOf } from '../lib/schemas.mjs'
 import { parseSpec } from '../lib/spec.mjs'
 import { dispatchKey, nodeKey, posix, readJson, specPath } from '../lib/store.mjs'
 import { TIERS } from '../lib/tiers.mjs'
@@ -412,7 +412,8 @@ test("the integration reviewer is a fresh read-only reviewer in the folder's wor
   assert.equal(same(c.cwd, w.wt), true, 'cwd ' + c.cwd)
   assert.deepEqual(c.permissions, readOnlyPermissions(role))
   assert.deepEqual(c.tier, TIERS.reviewer)
-  assert.deepEqual(c.schema, schemaOf('reviewer'))
+  assert.deepEqual(c.schema, issuedUnits('reviewer', c.schema.properties.units.items.properties.unit.enum))
+  for (const key of c.schema.properties.units.items.properties.unit.enum) assert.ok(c.brief.includes(key), 'the brief names ' + key)
 
   const spec = parseSpec(readFileSync(specPath(w.rig.repo, w.rig.effort, '.'), 'utf8'))
   for (const name of ['Intent', 'Decisions', 'Design', 'Plan']) assert.ok(c.brief.includes(spec.sections[name].body), 'the root spec\'s ' + name)

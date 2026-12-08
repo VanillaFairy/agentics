@@ -16,7 +16,7 @@ import { readOnlyPermissions } from '../lib/permissions.mjs'
 import { programContext } from '../lib/programs/common.mjs'
 import { review } from '../lib/programs/review.mjs'
 import { loadRole } from '../lib/roles.mjs'
-import { schemaOf } from '../lib/schemas.mjs'
+import { issuedUnits, schemaOf } from '../lib/schemas.mjs'
 import { git, sessionOf } from '../lib/store.mjs'
 import { TIERS } from '../lib/tiers.mjs'
 import {
@@ -244,7 +244,8 @@ test("the reviewer is dispatched at its role's tier with its read-only permissio
   const role = loadRole('reviewer').role
   assert.equal(call.role.name, 'reviewer')
   assert.equal(call.thread.key, 'reviewer')
-  assert.deepEqual(call.schema, schemaOf('reviewer'))
+  assert.deepEqual(call.schema, issuedUnits('reviewer', call.schema.properties.units.items.properties.unit.enum))
+  for (const key of call.schema.properties.units.items.properties.unit.enum) assert.ok(call.brief.includes(key), 'the brief names ' + key)
   assert.deepEqual(call.tier, TIERS.reviewer)
   assert.deepEqual(call.permissions, readOnlyPermissions(role))
 })

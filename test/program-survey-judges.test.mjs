@@ -19,7 +19,7 @@ import { readProjectLog } from '../lib/ledger.mjs'
 import { briefFits, programContext } from '../lib/programs/common.mjs'
 import { survey } from '../lib/programs/survey.mjs'
 import { PART_BYTES } from '../lib/roles.mjs'
-import { schemaOf } from '../lib/schemas.mjs'
+import { issuedUnits, schemaOf } from '../lib/schemas.mjs'
 import { treeOf } from '../lib/search/pin.mjs'
 import { runLogPath } from '../lib/store.mjs'
 import { TIERS } from '../lib/tiers.mjs'
@@ -41,7 +41,8 @@ test("a judge is the analyst's", async (t) => {
   const calls = on(rig, 'judge:1')
   assert.equal(calls.length, 1)
   assert.equal(calls[0].role.name, 'analyst')
-  assert.deepEqual(calls[0].schema, schemaOf('items'))
+  assert.deepEqual(calls[0].schema, issuedUnits('items', calls[0].schema.properties.units.items.properties.unit.enum))
+  for (const key of calls[0].schema.properties.units.items.properties.unit.enum) assert.ok(calls[0].brief.includes(key), 'the brief names ' + key)
   assert.deepEqual(calls[0].tier, TIERS.analyst)
 
 })

@@ -20,7 +20,7 @@ import { heldOf } from '../lib/boundaries/records.mjs'
 import { leafOpen } from '../lib/boundaries/leaf-open.mjs'
 import { renderMessage } from '../lib/conversation.mjs'
 import { readOnlyPermissions } from '../lib/permissions.mjs'
-import { schemaOf } from '../lib/schemas.mjs'
+import { issuedUnits, schemaOf } from '../lib/schemas.mjs'
 import { append } from '../lib/ledger.mjs'
 import { readJson, reviewPath } from '../lib/store.mjs'
 import { MARKED, TIERS, leafFacts } from '../lib/tiers.mjs'
@@ -116,7 +116,8 @@ describe('the leaf unit', { concurrency: 4 }, () => {
         assert.equal(resolve(call.cwd), resolve(w.rig.worktreeOf('b')))
         assert.deepEqual(call.permissions, readOnlyPermissions(reviewer))
         assert.deepEqual(call.tier, TIERS.reviewer)
-        assert.deepEqual(call.schema, schemaOf('reviewer'))
+        assert.deepEqual(call.schema, issuedUnits('reviewer', call.schema.properties.units.items.properties.unit.enum))
+        for (const key of call.schema.properties.units.items.properties.unit.enum) assert.ok(call.brief.includes(key), 'the brief names ' + key)
         assert.equal(call.role.name, 'reviewer')
       }
       // Its prompt is reviewerBrief over the span, the producer's return and the units (the leaf's brief as its producer has it ends it).

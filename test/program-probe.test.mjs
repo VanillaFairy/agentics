@@ -622,7 +622,7 @@ test("every dispatch runs as its role at that role's tier", async (t) => {
   const calls = proberCalls(rig)
   assert.equal(calls.length, STANDING.length)
   for (const c of calls) {
-    assert.deepEqual([c.role.name, c.schema, c.tier], ['analyst', issuedUnits(schemaOf('prober'), c.schema.properties.units.items.properties.unit.enum), analyst], c.thread.key)
+    assert.deepEqual([c.role.name, c.schema, c.tier], ['analyst', issuedUnits('prober', c.schema.properties.units.items.properties.unit.enum), analyst], c.thread.key)
   }
 })
 

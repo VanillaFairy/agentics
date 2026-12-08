@@ -513,10 +513,10 @@ test('a round whose axes analyst failed keeps no ground, so the next round deriv
   const run = rig.relaunch({
     'scout||locate': [hitTurn(KEPT_HITS), closingRound()],
     'analyst||axes': [{ output: { axes: [REPO_AXIS], guidance_read: ['docs/REVIEW.md'], notes: '', stop_reason: 'completed' } }],
-    'analyst||prober:1': [{ output: proberOut(units) }],
+    'analyst||prober:1': [{ output: proberOut(units) }, { output: proberOut(units) }],
   }, '20260101-000002-second')
   const second = await probe(run.ctx, argsFor(rig.repo, ART, { since: one.snapshot }))
-  assert.deepEqual(run.calls.map((c) => c.thread.key).filter((k) => k !== 'locate'), ['axes', 'prober:1'], 'no relocate judge')
+  assert.deepEqual([...new Set(run.calls.map((c) => c.thread.key).filter((k) => k !== 'locate'))], ['axes', 'prober:1'], 'no relocate judge')
   assert.deepEqual(second.axes.map((a) => a.key), KEYS)
 })
 
@@ -681,9 +681,10 @@ test('a since that names no intact snapshot probes in full', async (t) => {
 test('a store-refused finding in a narrowed round leaves the snapshot empty', async (t) => {
   const refused = { ...NEW, claim: '' }
   const w = reviewedThenEdited(t)
-  // Every unit of the document is ruled, so the script serves a full round and a narrowed one alike.
+  // Every unit of the document is ruled, and asked again for its parts the prober rules them alike.
   const all = unitsOf(STANDING, sectionsOf(EDITED))
-  const run = w.rig.relaunch({ ...LOCATE(EDITED), 'analyst||prober:1': [{ output: proberOut(all, [refused]) }] })
+  const again = { ...proberOut(all), findings: [] }
+  const run = w.rig.relaunch({ ...LOCATE(EDITED), 'analyst||prober:1': [{ output: proberOut(all, [refused]) }, { output: again }] })
   const result = await probe(run.ctx, argsFor(w.rig.repo, ART, { since: w.since }))
   assert.equal(result.snapshot, '')
   const fresh = result.findings.filter((f) => !f.carried).map((f) => f.id)

@@ -729,6 +729,34 @@ test('a prober that stops unfinished is not continued, and what it left is open'
   assert.deepEqual(sorted(result.units.open), sorted(left))
 })
 
+test('a prober that ruled under keys spelling no unit it held is asked once again, naming those keys and its open units', async (t) => {
+  const units = unitsOf(STANDING, sectionsOf(DOC))
+  const grouped = units.filter((u) => u.endsWith('@design'))
+  const lump = 'all axes @design'
+  const first = proberOut(units, { skip: grouped, extra: [lump] })
+  const { script } = scriptFor(DOC, STANDING, { probers: { 1: () => [{ output: first }, { output: proberOut(grouped) }] } })
+  const { rig, result } = await probeIn(t, { script })
+  const calls = callsOf(rig, 'prober:1')
+  assert.equal(calls.length, 2)
+  assert.equal(calls[1].resume, true)
+  assert.equal(calls[1].thread.session, calls[0].thread.session)
+  for (const k of [lump, ...grouped]) assert.ok(calls[1].brief.includes(k), 'the second ask names ' + k)
+  assert.deepEqual(result.units.open, [])
+  assert.equal(result.coverage.complete, true, JSON.stringify(result.coverage))
+})
+
+test('a prober asked again that still spells no unit it held is asked no third time, its units open and its keys declared', async (t) => {
+  const units = unitsOf(STANDING, sectionsOf(DOC))
+  const grouped = units.filter((u) => u.endsWith('@design'))
+  const lump = 'all axes @design'
+  const answer = proberOut(units, { skip: grouped, extra: [lump] })
+  const { script } = scriptFor(DOC, STANDING, { probers: { 1: () => [{ output: answer }, { output: answer }, { output: answer }] } })
+  const { rig, result } = await probeIn(t, { script })
+  assert.equal(callsOf(rig, 'prober:1').length, 2)
+  assert.deepEqual(sorted(result.units.open), sorted(grouped))
+  assert.ok(result.coverage.declared.some((l) => l.includes('prober:1') && l.includes(lump)), JSON.stringify(result.coverage))
+})
+
 test("what a prober names in not_reached is read into the coverage's unreached", async (t) => {
   const { script } = scriptFor(DOC, STANDING, {
     probers: { 1: (u) => [{ output: proberOut(u, { over: { stop_reason: 'unfinished', not_reached: 'the design section' } }) }] },

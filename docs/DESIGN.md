@@ -2707,8 +2707,13 @@ its title): the lines before the first heading are a section of their own when t
 title, and a document with no such heading is one section. A prober is handed the snapshot's text,
 line-numbered, in its prompt, and rules every unit it holds: findings, each with its severity,
 claim, evidence and the artefact lines it rests on, or `clean` with a line of why. A ruling counts
-only for a unit its prober was handed. A prober that stopped short says what it never attacked in its own
-return (`not_reached`); the host can ask again. A prober is no searcher, and it is never continued.
+only for a unit its prober was handed, its key read as the unit's whatever its whitespace and with a
+one-line part's `~N` as `~N-N` (`rulingsOf` in `lib/programs/probe.mjs`). A prober that ruled under a
+key spelling none of its units while some of them are open is resumed once, its session kept, with
+those keys and its open units (`proberReask` in `lib/briefs/probe.mjs`); its answer's rulings join its
+first, and a key still spelling no unit is a `declared` line, its units open. A prober that stopped short says what it never attacked in its own
+return (`not_reached`); the host can ask again. A prober is no searcher, and it is never continued for
+work it left.
 `ratifiable` is computed: the coverage complete — every unit in scope ruled, no channel failed, the
 locating search complete (`done` or `stalled`) — and no ambiguity open. A unit nobody ruled on is open, so a prober that
 skipped a section leaves the review unratifiable, never quietly passed (L1, L3).

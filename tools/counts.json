@@ -20,6 +20,7 @@
     "lib/programs/execute/recompose.mjs:recomposeFolder:planner#2",
     "lib/programs/execute/recompose.mjs:recomposeFolder:planner#3",
     "lib/programs/investigate.mjs:investigate:analyst",
+    "lib/programs/probe.mjs:askAgain:analyst",
     "lib/programs/probe.mjs:probe:analyst",
     "lib/programs/probe.mjs:probe:analyst#2",
     "lib/programs/review.mjs:review:reviewer",

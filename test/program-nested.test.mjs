@@ -270,7 +270,7 @@ test('each carried finding reaches the prober beside its own claim', async (t) =
   const carried = carriedFindings(w.scope)
   assert.equal(carried.length, 2, 'the fixture carries both findings')
   const touched = sectionsOf(EDITED).filter((s) => w.scope.changed.some((r) => r.start <= s.end && s.start <= r.end))
-  const run = w.rig.relaunch({ ...locateScript(EDITED), 'analyst||prober:1': [{ output: proberOut(unitsOf(STANDING, touched)) }] })
+  const run = w.rig.relaunch({ ...locateScript(EDITED), 'analyst||prober:1': [{ output: proberOut(unitsOf(STANDING, touched)) }, { output: proberOut(unitsOf(STANDING, touched)) }] })
   await probe(run.ctx, probeArgs(w.rig.repo, { since: w.since }))
   const [call] = run.calls.filter((c) => c.thread.key === 'prober:1')
   const briefLines = call.brief.split('\n')

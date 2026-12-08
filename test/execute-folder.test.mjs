@@ -1039,6 +1039,30 @@ test("a session's edit of a planner-written folder over its park is scheduled, r
   assert.deepEqual(plans(), [], 'and nothing plans it again')
 })
 
+test('a folder is planned once at a time whichever unit plans it: while its plan runs the tick plans it no more', async (t) => {
+  const asked = []
+  let ctx = null
+  const plansOf = (tick) => tick.launch.filter((l) => l.unit === 'plan' && l.id === 'p').map((l) => l.why)
+  const w = world(t, {
+    steps: { ...clean(), ...probing(2, EDITED_SPEC, [], { after: S1 }) }, writes: { 1: S1 },
+    trap: (call, rig) => {
+      if (call.thread.key === 'probe:p:2/prober:1') {
+        asked.push({ planning: plansOf(schedule(rig.xc, { planning: [...ctx.planning] })), records: plansOf(schedule(rig.xc, {})) })
+      }
+      return false
+    },
+  })
+  ctx = { ...w.ctx, planning: new Set() }
+  assert.equal((await w.run()).outcome, 'prepared', 'the fixture: p is planned and compiled')
+  recordAll(w.rig.xc, [parked('p', 'integration_critical', 'the landed work lacks y')])
+  putSpec(w.rig, EDITED_SPEC)
+  // Called as a review's answer calls it, from no `plan:` unit the tick launched.
+  assert.equal((await planFolder(ctx, w.rig.xc, { folder: 'p', why: 'spec_edited' })).outcome, 'prepared')
+  assert.deepEqual(asked, [{ planning: [], records: ['spec_edited'] }],
+    'mid-plan the records alone read p as edited; the folder its plan holds is planned no more')
+  assert.deepEqual([...ctx.planning], [], 'the plan lets its folder go once it ends')
+})
+
 test("the planner reads the user's answer to its own question before the edit is reviewed, and its account is kept", async (t) => {
   const asked = { output: { status: 'needs_decision', text: 'Which?', questions: [] } }
   const read = { output: { state: 'settled', reading: 'y is added after x', open: '', questions: [] } }

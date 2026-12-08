@@ -3890,7 +3890,10 @@ fast suite misses before anything outside depends on it.
 A ready set per execution, recomputed by the `schedule` boundary (`lib/schedule.mjs`, pure over
 the node records, the event log and the execution's state log) whenever anything in flight settles.
 The program passes what it has in flight — its running units, and the folders a running unit is
-replanning — and launches what comes back.
+replanning — and launches what comes back. A plan holds its folder in that set for as long as it
+runs, whichever unit runs it (`planFolder`; an integration review answering its findings or a drawn
+goal line plans inside its own unit), so a spec its planner wrote and the plan has not yet prepared
+is never read as the session's edit and planned a second time.
 Nothing below a running or replanning node launches, and a node a fault of this run holds
 does not launch at all. A unit that settled while nobody recorded anything (the effort's `seq`
 counter did not move; `lastMinted` in `lib/ledger.mjs`) would settle the same way on the same

@@ -7,7 +7,7 @@
     },
     "auditor": {
       "calls": 1,
-      "bytes_at_open": 5282,
+      "bytes_at_open": 5345,
       "bytes_shared": 0
     },
     "doc-researcher": {
@@ -22,18 +22,18 @@
     },
     "implementer": {
       "calls": 6,
-      "bytes_at_open": 50026,
-      "bytes_shared": 19449
+      "bytes_at_open": 58081,
+      "bytes_shared": 24282
     },
     "planner": {
       "calls": 6,
-      "bytes_at_open": 66687,
-      "bytes_shared": 17975
+      "bytes_at_open": 66822,
+      "bytes_shared": 18020
     },
     "reviewer": {
       "calls": 7,
-      "bytes_at_open": 96339,
-      "bytes_shared": 55797
+      "bytes_at_open": 96780,
+      "bytes_shared": 56175
     },
     "scout": {
       "calls": 2,
@@ -42,7 +42,7 @@
     },
     "test-author": {
       "calls": 2,
-      "bytes_at_open": 11512,
+      "bytes_at_open": 11622,
       "bytes_shared": 0
     }
   }

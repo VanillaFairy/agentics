@@ -514,7 +514,14 @@ evidence work — its pool read, its re-judges' rulings, each judge's recording 
 searches run git per item, and the planner's compile preview, which reads every spec of its folder, on the one long-lived offload worker (`offload` in `lib/offload.mjs`), a
 worker thread started on first use and kept warm. There is no in-process fallback: a request the
 worker cannot answer rejects, and its unit faults (`program`), never a silent stall; a git it
-killed at its ceiling rejects as `GitHung`. A probe round's carried findings are handed to
+killed at its ceiling rejects as `GitHung`. So does an execution's worktree git, though it runs once:
+`git worktree` takes seconds a call on a checkout with many worktrees, so the integration branches
+a leaf-open stands on (`ensureOne`), the leaf's own (`ensureLeaf`), a merge-batch's target
+(`ensureIntegration`) and its merged leaves' removal (`detachAll`, git's worktree list read once
+for all of them), and the suite gate's worktree (`attach`) run on the worker, each under its
+branch's lock, held until the request settles: the lock, not the absence of an await, keeps that
+work atomic. A unit waiting for the lock polls it with an awaited `sleep`, so the worker's answer
+reaches the holder meanwhile. A probe round's carried findings are handed to
 `recordProbe` rather than checked again. The main thread watches every request in flight
 (`watchdog`): one running past the git ceiling (`GIT_CEILING_MS`, below) since the worker started
 it — the worker says when it does, so a request queued behind a slow one is not counted — is
@@ -1944,7 +1951,7 @@ so no two nodes share a name; nothing reads an id back out of one. A worktree is
 branch it holds, bounded tighter ([Storage](#storage)).
 
 A leaf's worktree lives until the leaf merges. merge-batch removes it, clean, with the merge
-(`detach` in `lib/integration.mjs`); its branch stays until [landing](#landing-and-drift) sweeps
+(`detachAll` in `lib/integration.mjs`); its branch stays until [landing](#landing-and-drift) sweeps
 it. A merged leaf has nothing left to run in a worktree, and resume
 reads git refs, not the checkout. A dirty one is never forced: preflight reports it, and removes
 any clean one merge-batch did not reach.
@@ -2473,8 +2480,9 @@ A test earns its place by naming a mistake it catches that no other test or tier
 None of these does: a claim a type already enforces; a table compared to a copy of itself; a test
 of a test helper; a tuning constant or other derivable value read back as a literal; a pin on
 source text; that something merely exists or has a shape; a second assertion of a claim another
-test, the typecheck, lint or the build owns. When the repository's guidance names a testing guide,
-read it before you write or judge a test: its rules hold beside these.
+test, the typecheck, lint or the build owns. Depth is one case per behaviour a caller relies on.
+When the repository's guidance names a testing guide, read it before you write or judge a test:
+where it disagrees with these, it wins.
 <!-- /agentics:verbatim -->
 
 Feedback runs both ways: a judge that finds a test this covers raises it for retirement

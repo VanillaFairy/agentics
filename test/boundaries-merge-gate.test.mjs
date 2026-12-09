@@ -16,11 +16,11 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 
 import { suiteGate } from '../lib/boundaries/merge.mjs'
-import { readJson, specPath } from '../lib/store.mjs'
+import { projectStateDir, readJson, specPath } from '../lib/store.mjs'
 import { commitIn, leaf, root } from './harness/boundary-fixture.mjs'
 import {
   SLOW, SPLIT, BREAK_BIG, inTest, stateOf, eventsOf, journalOf, headOf, stopsOf, kindOf, world, integrationOf,
@@ -174,14 +174,19 @@ test('a gate that cannot attach its worktree escalates suite_gate_failed', SLOW,
 test('a checkout moved while the gate measured is a checkout fault, and no gate line', SLOW, async (t) => {
   const { w } = brokenGate(t)
   const seen = { moved: false, error: null }
-  const call = suiteGate(w.xc, { target: '.' })
-  // Everything the gate does before its measurement's child is synchronous: the timer fires after it.
-  const timer = setTimeout(() => moveCheckout(w, seen), 0)
+  // The checkout moves once the measurement holds the project's test lock: its watch is armed by then.
+  const testLock = join(projectStateDir(w.r), 'locks', 'tests.lock')
+  const timer = setInterval(() => {
+    if (!seen.moved && !seen.error && existsSync(testLock)) {
+      clearInterval(timer)
+      moveCheckout(w, seen)
+    }
+  }, 5)
   let out
   try {
-    out = await call
+    out = await suiteGate(w.xc, { target: '.' })
   } finally {
-    clearTimeout(timer)
+    clearInterval(timer)
   }
   assert.equal(seen.error, null)
   assert.equal(seen.moved, true)

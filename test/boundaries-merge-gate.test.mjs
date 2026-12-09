@@ -4,8 +4,9 @@
 // What is pinned here:
 //
 //   suiteGate  the full suite on the integration head, once per passing head; nothing run where
-//              the tests are not split; a review that is not earned recorded once; a worktree that
-//              cannot be attached; the checkout moving; the refusals
+//              the tests are not split; a check superseded by a later leaf's declared removal; a
+//              review that is not earned recorded once; a worktree that cannot be attached; the
+//              checkout moving; the refusals
 //
 // Every repository is built with the fixture's seeding helpers; preflight and leaf-open are stood
 // in for by the lib calls they make (`execution.json`, `acquireAsync`, `ensureIntegration`,
@@ -21,7 +22,7 @@ import { dirname, join } from 'node:path'
 
 import { suiteGate } from '../lib/boundaries/merge.mjs'
 import { projectStateDir, readJson, specPath } from '../lib/store.mjs'
-import { commitIn, leaf, root } from './harness/boundary-fixture.mjs'
+import { commitIn, git, leaf, root } from './harness/boundary-fixture.mjs'
 import {
   SLOW, SPLIT, BREAK_BIG, inTest, stateOf, eventsOf, journalOf, headOf, stopsOf, kindOf, world, integrationOf,
   takeWorktree, moveCheckout, addBigTest, addOne,
@@ -138,6 +139,47 @@ test('a criterion check failing on the integration head fails the gate, fails_on
 
   assert.equal(out.ok, true, JSON.stringify(out))
   assert.equal(out.passed, false)
+  assert.deepEqual(stopsOf(out), [['.', 'escalated', 'fails_on_integration']])
+})
+
+/** A check that runs `test/gone.test.mjs`, and executes no test once that file is gone. */
+const GONE_CHECK = 'node check.mjs test/gone.test.mjs'
+const withGoneTest = (r) => {
+  writeFileSync(join(r, 'check.mjs'), "import { existsSync } from 'node:fs'\nif (!existsSync(process.argv[2])) { console.log('# tests 0'); process.exit(1) }\n")
+  mkdirSync(join(r, 'test'), { recursive: true })
+  writeFileSync(join(r, 'test', 'gone.test.mjs'), "import { test } from 'node:test'\ntest('here', () => {})\n")
+  git(r, 'add', '-A')
+  git(r, 'commit', '-q', '-m', 'a test a later leaf removes')
+}
+
+/** Leaf `a` checks the gone test; `b`, after it and merged, deleted it on the integration branch, declaring it or not. */
+async function removedLater(t, declared) {
+  const w = world(inTest(t), [root(),
+    addOne('a', { acceptance: [{ text: 'the gone test passes', check: GONE_CHECK, decisions: ['D1'] }] }),
+    addOne('b', { deps: ['a'], expects: declared ? ['test/gone.test.mjs'] : ['src/add.mjs'] })], { prepare: withGoneTest })
+  const integ = integrationOf(w)
+  git(integ.worktree, 'rm', '-q', 'test/gone.test.mjs')
+  git(integ.worktree, 'commit', '-q', '-m', 'Remove the gone test')
+  w.xc.log.append('merged', { node: 'a' })
+  w.xc.log.append('merged', { node: 'b' })
+  return { w, out: await suiteGate(w.xc, { target: '.' }) }
+}
+
+test('an unrunnable check whose file a later merged leaf declared and removed is superseded, and the gate passes', SLOW, async (t) => {
+  const { out } = await removedLater(t, true)
+
+  assert.equal(out.ok, true, JSON.stringify(out.error))
+  assert.equal(out.passed, true, JSON.stringify(readJson(out.record).failures))
+  const record = readJson(out.record)
+  assert.equal(record.measurement.checks.find((c) => c.command === GONE_CHECK).status, 'unrunnable', 'the observation stands as measured')
+  assert.deepEqual(record.superseded, [{ command: GONE_CHECK, by: 'b', path: 'test/gone.test.mjs' }])
+})
+
+test('an unrunnable check whose file no later leaf declared removing still fails the gate', SLOW, async (t) => {
+  const { out } = await removedLater(t, false)
+
+  assert.equal(out.passed, false)
+  assert.deepEqual(readJson(out.record).superseded, [])
   assert.deepEqual(stopsOf(out), [['.', 'escalated', 'fails_on_integration']])
 })
 

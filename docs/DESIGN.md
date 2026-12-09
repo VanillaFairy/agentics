@@ -3954,7 +3954,13 @@ tasks and its groups' (`criterionChecks` in `lib/boundaries/merge.mjs`), each co
 named checks in the same measurement. A red task's criteria are not among them: they describe the
 tree before its green lands (its new tests failing), which its discriminator measured at its own head
 and no integration head can hold. A check that fails, other than for tests that fail at the base
-too, fails the gate; with the suite passing, the composite escalates `fails_on_integration`. The
+too, fails the gate; with the suite passing, the composite escalates `fails_on_integration`. A
+check that could not be run is superseded, not failing, where a later task's stated work removed
+what it runs (`supersederOf`): a merged task of the folder, ordered after every task whose criterion
+names the check, names among its expects or criteria a path of the command that is gone from the
+head and that a commit in the folder's range deleted. The gate record lists it under `superseded`
+with that task and path, beside the measurement as observed, and the reviewer sees it as superseded
+under `## Measured`; any other unrunnable check still fails. The
 `gate` line carries the checks' digest, so a passing gate stands only for the checks it ran. The
 integration reviewer is handed the results under `## Measured` and is told to leave those criteria
 out of its claims, as it leaves out a `HUMAN:` one; no such criterion is a unit it rules, and a

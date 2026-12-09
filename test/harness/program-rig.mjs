@@ -24,6 +24,9 @@ import { scriptedRunner } from '../fast/harness/scripted-runner.mjs'
 import { seededRepo } from './seeded-repo.mjs'
 import { templated } from './template.mjs'
 
+/** A sleep that takes no time yet yields one turn of the event loop, so an offload worker's answer reaches a unit polling for a lock. */
+const turn = () => new Promise((wake) => setImmediate(wake))
+
 const RUN = '20260101-000000-test'
 const NOW = () => '2026-01-01T00:00:00.000Z'
 
@@ -39,7 +42,7 @@ export function programRig({ files = {}, script = {}, effort = '', maxAgents = 6
     const runner = scriptedRunner(s, { log, now: NOW })
     const ctx = programContext({
       repo, run, effort, log, runAgent: runner.runAgent, now: NOW,
-      sleep: (ms) => { sleeps.push(ms); return Promise.resolve() },
+      sleep: (ms) => { sleeps.push(ms); return turn() },
       env, maxAgents, resumable: { program: 'test', scope: {}, args: {} },
     })
     return { repo, run, ctx, calls: runner.calls, sleeps, log, relaunch: (next = {}, again = RUN) => build(next, again), cleanup }
@@ -104,7 +107,7 @@ export function executionRig(t, { spec = RIG_SPEC, commands = RIG_COMMANDS, file
     const ctx = programContext({
       repo, run: EFFORT + '.' + STAMP, effort: EFFORT, log, now: NOW, dir, execution: STAMP,
       runAgent: (call) => { calls.push(call); return runner.runAgent(call) },
-      sleep: (ms) => { sleeps.push(ms); return Promise.resolve() },
+      sleep: (ms) => { sleeps.push(ms); return turn() },
       env, maxAgents, resumable: { program: 'execute', scope: { effort: EFFORT, folder: ROOT_ID }, args: { effort: EFFORT, folder: ROOT_ID } },
     })
     const script = (next) => { steps = next; runner = scriptedRunner(next, { log, now: NOW }) }

@@ -51,7 +51,9 @@ series is judged on its net diff, so your next commit builds on it. Uncommitted 
 are adopted only when they belong to this leaf's work and build; otherwise return `blocked` or
 `done_with_concerns` saying what you found, and touch nothing. Say which in your `text`.
 
-**Fix rounds.** Fix only what findings and failures name, as new commits. A finding you believe wrong is
+**Fix rounds.** Fix only what findings and failures name, as new commits. Where a finding needs a
+test and the tests are yours, strengthen an existing case until it fails on the finding; add a
+case only when none can be made to. A finding you believe wrong is
 argued in `concerns`, never silently skipped and never answered by weakening a test.
 
 ## Roles
@@ -65,7 +67,28 @@ argued in `concerns`, never silently skipped and never answered by weakening a t
 - **trivial** — the brief says what check shows the change works. A test asserting the old
   value is updated in the same series.
 - **tdd** — write the test first; each new test must fail without your change and pass with it.
+  One test may own several criteria, and a criterion the typecheck, lint, the build or an existing
+  test already owns gets no new test: name that owner in `text`.
   Each test file of the series that adds no test case, only keeping existing tests working, goes in `upkeep`.
+
+<!-- agentics:verbatim no-test-earned -->
+A test earns its place by naming a mistake it catches that no other test or tier already catches.
+None of these does: a claim a type already enforces; a table compared to a copy of itself; a test
+of a test helper; a tuning constant or other derivable value read back as a literal; a pin on
+source text; that something merely exists or has a shape; a second assertion of a claim another
+test, the typecheck, lint or the build owns. Depth is one case per behaviour a caller relies on.
+When the repository's guidance names a testing guide, read it before you write or judge a test:
+where it disagrees with these, it wins.
+<!-- /agentics:verbatim -->
+
+## Shrink before you return
+
+When your series is green, read its net diff looking only for what can go. Code: a branch no
+caller reaches, a guard for a state the types exclude, a parameter every caller passes the same
+value, two blocks that differ by a value, a layer that only forwards. Tests you wrote in this
+series, never locked ones: cases that fail under the same one-line change fold into one, and a
+case the block above covers goes. Remove it as one further commit, rerun your checks, and say in
+`text` what went or that the pass found nothing. A fix round's pass covers that round's commits.
 
 ## What you write down
 

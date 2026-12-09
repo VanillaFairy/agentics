@@ -2462,8 +2462,8 @@ Every leaf carries a `rigor`, set by its author. Walk the table top-down; the fi
 **Would a test only restate the diff?** A test of a `trivial` change asserts that the value
 written is the value written. A `tdd` change has a result the diff does not state literally — a
 computed value, a branch taken, an error raised — and that result is what its test pins. Unsure
-between `trivial` and `tdd`: `tdd`, unless the typecheck already fixes the shape and the leaf wires
-existing parts: `trivial`.
+between `trivial` and `tdd`: `trivial` when the typecheck fixes the shape, or when the check the
+leaf names would show the mistake the first time it runs; `tdd` otherwise.
 
 Unsure between `tdd` and `tdd-pair`, weigh the cost — a pair is two producers, a review loop and
 a consolidation round: `tdd` when the leaf is small, and whenever the types fix the shape and the
@@ -2472,8 +2472,9 @@ unit is wiring, even a contract's; `tdd-pair` otherwise.
 **Tests are owned, not counted.** Every criterion that names behaviour is owned by a test that
 names the mistake it catches; one test may own several, and a criterion the typecheck, lint, the
 build or an existing test already owns gets no new test, its owner named in the author's return.
-Nothing sets a floor of tests per criterion, and the same rule — verbatim in the test-author's,
-the reviewer's and the auditor's roles — says what earns none:
+Nothing sets a floor of tests per criterion, and the same rule — verbatim in the roles of everyone
+who writes or judges a test: the implementer, the test-author, the reviewer and the auditor — says
+what earns none, how deep to go, and that the repository's own testing guide outranks it:
 
 <!-- agentics:verbatim no-test-earned -->
 A test earns its place by naming a mistake it catches that no other test or tier already catches.
@@ -2489,6 +2490,22 @@ Feedback runs both ways: a judge that finds a test this covers raises it for ret
 (`remedy: retire`, [Executors and review](#executors-and-review)), and an auditor declares only a
 break a competent author would plausibly make on that line, naming in `expect_failing` every test
 of the suite that catches it, so a break another test already kills asks for no new one.
+
+**A gap is closed by tightening before adding.** Whoever answers a test gap — an implementer in a
+fix round of a leaf whose tests are its own, a test session answering a finding, a `needs_tests`
+or a surviving mutation — strengthens a case that exists until it fails on the gap, and adds a case
+only when none can be made to. A finding is not a reason for a test of its own.
+
+**A producer shrinks its own series before it returns.** With its series green, an implementer
+reads the net diff for what can go — a branch no caller reaches, a guard for a state the types
+exclude, a parameter every caller passes the same value, two blocks that differ by a value, a
+layer that only forwards — and, among the tests it wrote in that series, folds the cases one
+mistake would break together and drops what the rule above covers. What it removes is one further
+commit of the series, measured and reviewed with the rest; its return says what went or that the
+pass found nothing. Locked tests are outside it. This is the one pass that removes from a `trivial`
+or `tdd` leaf, which has no consolidation round; it is the role's instruction and no measurement
+checks that it ran, so a judge still raises what it left (`remedy: retire`). The `task` skill's
+session makes the same pass over its own diff before it verifies.
 
 - **`tdd-pair` and `tdd-triad` are separate leaves** with `deps` (green on red, audit on green),
   each with its own branch, todo, review and resume action. Green is cut from red's branch and

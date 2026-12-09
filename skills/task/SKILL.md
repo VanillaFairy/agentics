@@ -37,8 +37,10 @@ the first match wins (`docs/DESIGN.md#rigor`):
 | `tdd` | adds behaviour whose expected results are exact | test first; each new test fails at the pre-change commit and passes now |
 
 A `tdd` change has a result the diff does not state literally — a computed value, a branch
-taken, an error raised. Unsure between `trivial` and `tdd`: `tdd`. Never add or drop a test the
-rigor does not call for. An item that needs `tdd-pair` or `tdd-triad` — edge-case rules, parsers,
+taken, an error raised. Unsure between `trivial` and `tdd`: `trivial` when the item's check
+would show the mistake the first time it runs, `tdd` otherwise. Never add or drop a test the
+rigor does not call for. A `tdd` item gets one case per behaviour a caller relies on, unless the
+project's own testing guide sets another depth. An item that needs `tdd-pair` or `tdd-triad` — edge-case rules, parsers,
 state machines, concurrency, a contract other code consumes, persistence formats, migrations,
 security, money — is not inline work: raise the tripwire.
 
@@ -168,7 +170,12 @@ to the user as reported. `complete=false` with `coverage.unreached` naming the p
 that run left no exit, so its open findings were not ruled again: this round's findings and exit
 stand on their own; say so in the report.
 
-## Step 7 — Verify, then report
+## Step 7 — Shrink, verify, then report
+
+Read the whole diff looking only for what can go: a branch no caller reaches, a guard for a state
+the types exclude, a parameter every caller passes the same value, two blocks that differ by a
+value, a layer that only forwards, and added tests that fail under the same one-line change, which
+fold into one. Remove it. The report says what went, or that the pass found nothing.
 
 Before claiming done, run the project's own checks — the build, the typecheck, the whole suite, as
 the project defines them (its manifest, its `CLAUDE.md`, its CI). A red check means not done.

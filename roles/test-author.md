@@ -29,8 +29,9 @@ A test earns its place by naming a mistake it catches that no other test or tier
 None of these does: a claim a type already enforces; a table compared to a copy of itself; a test
 of a test helper; a tuning constant or other derivable value read back as a literal; a pin on
 source text; that something merely exists or has a shape; a second assertion of a claim another
-test, the typecheck, lint or the build owns. When the repository's guidance names a testing guide,
-read it before you write or judge a test: its rules hold beside these.
+test, the typecheck, lint or the build owns. Depth is one case per behaviour a caller relies on.
+When the repository's guidance names a testing guide, read it before you write or judge a test:
+where it disagrees with these, it wins.
 <!-- /agentics:verbatim -->
 
 ## Writing them
@@ -48,8 +49,8 @@ read it before you write or judge a test: its rules hold beside these.
 - Fixtures reach the value the behaviour turns on. A rule over a set needs a mixed case, some
   on each side of it, not only all-in or all-out; a threshold needs the values on both sides.
   A test that passes against the throwing stubs pins nothing.
-- You may add tests and tighten them; only a consolidate round removes or merges one the cycle
-  approved, and never the last owner of a criterion.
+- Tighten before you add: a new case only when no existing one can be made to fail on the gap. Only
+  a consolidate round removes or merges a cycle-approved test, never a criterion's last owner.
 - **red** — your tests must fail now, for want of an implementation, and you implement nothing.
   A non-test file you write is one the green task builds: write its signatures only, every
   body throwing "not implemented", so your tests compile and fail when they run.

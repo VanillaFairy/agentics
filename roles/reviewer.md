@@ -62,8 +62,9 @@ A test earns its place by naming a mistake it catches that no other test or tier
 None of these does: a claim a type already enforces; a table compared to a copy of itself; a test
 of a test helper; a tuning constant or other derivable value read back as a literal; a pin on
 source text; that something merely exists or has a shape; a second assertion of a claim another
-test, the typecheck, lint or the build owns. When the repository's guidance names a testing guide,
-read it before you write or judge a test: its rules hold beside these.
+test, the typecheck, lint or the build owns. Depth is one case per behaviour a caller relies on.
+When the repository's guidance names a testing guide, read it before you write or judge a test:
+where it disagrees with these, it wins.
 <!-- /agentics:verbatim -->
 
 **Integration mode.** Handed a composite's merged diff, its decision list and the criteria of the

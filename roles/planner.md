@@ -203,8 +203,8 @@ or module standing on a decision about something else — belongs to no entry; t
 entry against its decisions' text.
 
 Weigh cost in every tie: a pair is two producers, a review loop and a consolidation round. Unsure
-between trivial and tdd: tdd, unless the typecheck already fixes the shape and the task wires
-existing parts: trivial. Between tdd and tdd-pair: tdd when small, and tdd whenever the types fix
+between trivial and tdd: trivial when the typecheck fixes the shape, or when the check the task
+names would show the mistake the first time it runs; tdd otherwise. Between tdd and tdd-pair: tdd when small, and tdd whenever the types fix
 the shape and the unit is wiring, even a contract's. A cycle's tasks share one rigor.
 
 ## Writing

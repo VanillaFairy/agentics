@@ -172,7 +172,7 @@ never by rigor or role.
 5. **Green when done**: after it merges the tree builds and the suites pass (a `red` task's
    declared failing tests aside).
 6. **Decided**: its context carries every decision the executor needs.
-7. **Fits one executor**: computed from file sizes once compiled; preflight reports a misfit.
+7. **Fits one executor**: a task's brief past its budget is refused when built and comes back to you.
 
 Stop splitting when all seven hold. A split yielding a task that fails 4 or 5 is forbidden. A
 change to a closed set (a union, an enum, a status list) owns every exhaustive consumer of it:

@@ -2757,8 +2757,15 @@ text no longer holds (`quotesGone` in `lib/evidence.mjs`) is not carried, though
 rewritten lines are among the changed parts, reviewed afresh. Nor, when the artefact is a folder's
 spec, is a finding its folder settled as the gate counts it (`settledFindings` in
 `lib/approval.mjs`): one discarded, or one incorporated whose section a later review ruled clean.
-An incorporation no review has ruled on yet is still carried, and an ambiguity so carried keeps the
-gate shut. An earlier `clean` ruling is not carried: the
+Nor is a finding whose latest disposition is an incorporation its folder has not settled
+(`answeredFindings` in `lib/approval.mjs`): the planner may answer it on other lines than its anchor,
+so code cannot tell from its lines whether the answer holds, and carrying it would be code
+re-asserting a finding no judge re-read (L3). It is **reopened** instead: the `since` round's kept
+ruling of its axis on its section is dropped (every axis there when none names its axis), so that
+unit is ruled afresh and its section attacked whole, and each prober is handed its claim as answered
+since, to report again only if the text as it now reads still has it. A section so ruled clean
+settles the incorporation; a finding the prober reports again is a new finding of this round. An
+earlier `clean` ruling is not carried: the
 sections no hunk touched are out of the round's scope. An artefact unchanged since `since` — no
 section unit to rule and no changed line, so an edit outside every section, which moves no anchor,
 is still probed — buys no agent at all and records one empty round, every earlier finding carried; a `since` the store does
@@ -2973,20 +2980,24 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
    settle are the ambiguities and gaps no disposition on the ledger has settled, and each the round
    still finds whose latest disposition is `incorporated`: the round voids that incorporation, and
    the finding goes to the planner again, marked "incorporated before, still found", with the
-   prober's current text. A finding the probe carries after a discard stays settled.
+   prober's current text. A finding the probe carries after a discard stays settled. A carried
+   finding is never counted as found again: an incorporated one is reopened for a prober rather than
+   carried ([Probe](#probe)), and `reviewedOutcome` in `lib/boundaries/spec.mjs` leaves any carried
+   finding out of `back` and of the converge check.
 3. **Settle.** The planner's session, resumed with the findings, gives every finding still to
    settle a disposition in its return, and that disposition is incorporated (the spec changed).
    `spec-settle` reads it: a discard, or a finding left out, is refused and goes back to the
-   planner's session; the same discard refused again escalates `review_not_converging`. An ambiguity counts as incorporated only when the edit touched
-   its anchored lines and the next round rules that section clean; until then it stays open,
-   whatever its disposition says (L3). A finding
+   planner's session; the same discard refused again escalates `review_not_converging`. An ambiguity counts as incorporated only when a
+   later round rules its section clean, the edit on its anchored lines or not; until then it stays
+   open, whatever its disposition says (L3). A finding
    whose fix would state a decision parks the folder `needs_decision`. `spec-settle` records each
    disposition, `by: planner`, under the finding's settlement id (its evidence-item id, or the
    reviewed hash and its `P<n>` when it has none).
 4. **Converge.** `spec-reviewed` escalates `review_not_converging` when a finding still to settle,
    other than one whose incorporation the round voided, has the same axis, section and claim as one
    the previous round's file holds and the ledger shows incorporated, or when a round still finds a
-   finding the planner incorporated twice: a computed exit, never a round counter (L2). The review
+   finding the planner incorporated twice: a computed exit, never a round counter (L2). Only a
+   finding a prober returned in the round counts; a carried one is code's, and found nothing again. The review
    also ends **short** (the user's rule R8): when the round before returned one rung alone,
    ambiguities or gaps, each one incorporated, the narrowed round after it closes the review unless
    it returns a finding of the other rung still to settle, or an incorporated finding back

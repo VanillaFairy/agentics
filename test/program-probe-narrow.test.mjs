@@ -263,7 +263,7 @@ test('a finding on a changed line is not carried', async (t) => {
   assert.deepEqual(sorted(carriedItems), sorted(others), "the last round's other findings are carried")
 })
 
-test("a finding the spec's folder settled as its gate counts it is not carried; an incorporation not yet ruled clean is", async (t) => {
+test("a finding the spec's folder settled is not carried; one incorporated off its lines is not carried but ruled again", async (t) => {
   const path = '.agentics/e1/DESIGN.md'
   const w = reviewedThenEdited(t, { path })
   const [ambiguity, gap, intentGap] = [AMBIGUITY, GAP, INTENT_GAP].map((f) => w.itemOf[f.claim])
@@ -272,11 +272,17 @@ test("a finding the spec's folder settled as its gate counts it is not carried; 
   }
   // A later review ruled the ambiguity's section clean: the gate counts its incorporation settled.
   append(w.rig.repo, 'e1', 'ledger', { kind: 'reviewed', folder: '.', hash: 'abcd0123', complete: true, remaining: [], ambiguities: [], clean: ['intent'], sections: { [ambiguity]: 'intent' } })
-  const n = narrowed(EDITED, reviewScope(w.rig.repo, w.file, w.since))
-  const result = await probe(w.rig.relaunch(n.script).ctx, argsFor(w.rig.repo, path, { since: w.since }))
-  const carried = result.findings.filter((f) => f.carried).map((f) => f.item)
-  assert.deepEqual(carried, [gap], 'the gap whose incorporation no review has ruled on yet is still carried')
-  const told = proberCalls(w.rig).map((c) => c.brief).join('\n')
+  // The gap sits on line 12 (Design), the edit on line 9 (Risks): its answer left its own lines alone.
+  const scope = reviewScope(w.rig.repo, w.file, w.since)
+  const asked = [...unitsOf(STANDING, changedParts(sectionsOf(EDITED), scope.changed)), 'reinvention@design~11-12']
+  const run = w.rig.relaunch({ ...LOCATE(), 'analyst||prober:1': [{ output: proberOut(asked) }] })
+  const result = await probe(run.ctx, argsFor(w.rig.repo, path, { since: w.since }))
+  assert.deepEqual(result.findings.filter((f) => f.carried).map((f) => f.item), [], 'nothing is carried: the gap waits on a judge, not on code')
+  const [call] = proberCalls(run)
+  assert.ok(call.brief.includes('CARRIED_GAP_TOKEN'), 'the prober is told the answered gap')
+  assert.ok(call.brief.includes('- reinvention@design~11-12'), "the gap's axis is ruled again on its section")
+  assert.deepEqual(result.units.open, [])
+  const told = proberCalls(run).map((c) => c.brief).join('\n')
   assert.ok(!told.includes('CARRIED_AMBIGUITY_TOKEN') && !told.includes('CARRIED_INTENT_GAP_TOKEN'), 'no prober is told a settled finding')
 })
 

@@ -33,7 +33,7 @@
     "lib/programs/survey.mjs:judge:dynamic",
     "lib/programs/survey.mjs:judge:dynamic#2",
     "lib/programs/survey.mjs:reuse:analyst",
-    "lib/programs/survey.mjs:survey:analyst"
+    "lib/programs/survey.mjs:surveyOn:analyst"
   ],
   "stop_kinds": [
     "escalated:blocked",

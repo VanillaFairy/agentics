@@ -40,8 +40,9 @@ Your brief names the mode and which of your schemas the call returns. The mode c
 return, never how strictly you judge.
 
 - **Survey planning** (`survey_plan`): break a question into independent search topics for other
-  agents, naming each topic's subtree and the common ground. Plan only. Do not search, and do not
-  begin answering the question you are decomposing.
+  agents, naming each topic's subtree and the common ground, and take another survey's topic that
+  covers one whole. Plan only. Do not search, and do not begin answering the question you are
+  decomposing.
 - **Judging evidence into items** (`items`): from the excerpts your brief holds, return items,
   one claim each, with the anchor its kind needs, and the risks that change a decision. A topic
   with neither is dropped.

@@ -3452,6 +3452,24 @@ The `survey` program gathers evidence for one question and never concludes.
    are held to a sixteenth of a part, the rest counted. A plan that fails searches nothing and fails the `plan`
    channel, the stale candidates named as dropped; the context still holds the standing items the
    run reused.
+   The surveys of one run plan one at a time and share their topics on the run's board (`boardOf`
+   in `lib/programs/survey.mjs`): a plan reads every topic planned before it in that run, each by
+   its id (`T` and eight hex of its survey's scope and key), its subtree and its find, as many as an
+   eighth of a part holds — the stale candidates hold the other eighth of their quarter — and lists
+   under `taken` each one that searches all a topic of its own would; it plans no topic for that.
+   Whether two topics ask the same is the plan's judgment: subtrees are too coarse to say, since
+   one directory holds many questions. Searching and judging stay side by side; only the one plan
+   call a survey makes waits its turn. A topic settles once its survey's judges have run, with the
+   returns that recorded its items and its key, or empty when none did, and a survey settles its own
+   before it waits on any it took, so no two wait on each other; a survey that ends any other way
+   settles what it planned empty. A topic taken that settles with items puts them in the taker's
+   context, anchored and checked as its own (`taken` in `surveyContext`); one that settles empty is
+   searched and judged by the taker, once, under a key of its plan's (`judge:taken.<n>`). What a plan
+   took is journaled (`taken`), and each settlement (`taken:<id>`), so a relaunch whose board does
+   not hold a topic yet searches it itself. A survey's result is a list of items: a taken topic adds
+   its items, never a dependency on the survey that recorded them, and each item stands or falls by
+   its own anchors. A `declared` line names every topic taken, and an id the plan named that no
+   earlier survey planned.
 3. **Search.** Each topic is one search ([Searches](#searches)) named `scout:<topic>`, run by the
    scout over the survey's tree, its find the topic, its scope the roots and its subject the topic's subtree (else the
    roots). History and docs run alongside when the plan has a question for them, as searches named `history` (the

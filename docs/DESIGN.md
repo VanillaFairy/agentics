@@ -809,7 +809,7 @@ shaped part's key:
 |---|---|---|
 | `work` | a leaf's own work: its Task, criteria, decisions, expected files and reads, its cited Design part, what it consumes, its effort files, measures, commands; its plan entry a ruler reads; a folder's spec a planner or reviewer reads | in a leaf's dispatch (its round, its reviewer, its convergence ruler), a `decompose` to the folder's planner, or `needs_respec` in a folder the user wrote ([Replanning](#replanning)); elsewhere, as `user` |
 | `user` | the repository's guidance, one part per file; a changed spec's diff, the user's answers, each fenced so no answer opens a section, and the changed spec a ruler reads; a folder's spec edit and the user's word on it, that an integration reviewer reads; a probed artefact | a stop for the user naming the file and its size: in an execution `escalated brief_too_large` (`dispatchFailed` in `lib/boundaries/records.mjs`), from `rule` `shrink_brief` ([A changed spec](#a-changed-spec)); the message names the remedy (`remedyOf` in `lib/briefs/size.mjs`): a guidance file, which every brief carries, the user cuts or splits; anything else means the work is too big, and it is split into subtasks |
-| `code` | everything else: the charge, thread messages, a probe's ground, settled specs and the located guidance its axes analyst reads, an integration reviewer's sub-efforts' specs and the closed list its findings name units from, the other specs a ruler reads and the work under its changed spec, rendered records; a leaf's evidence and gotchas, a ruler's changes, a producer's return a reviewer reads, a survey's evidence a planner reads, the evidence pool's standing items and stale candidates a survey's planner and judges read ([Survey](#survey)), each bounded where it is built (`bounded`, `boundedDiff` and `specDigests` in `lib/briefs/size.mjs`, `knownText` in `lib/evidence.mjs`), whole items or files kept first and a closing line naming what was left out | none in practice: code bounds what it accumulates as it builds the brief, shedding the least valuable first and declaring what it shed; a refusal that still names one is a defect of its builder, a `role` fault whose detail carries the part, its bytes and budget |
+| `code` | everything else: the charge, thread messages, a probe's ground, settled specs and the located guidance its axes analyst reads, an integration reviewer's sub-efforts' specs and the closed list its findings name units from, the other specs a ruler reads and the work under its changed spec, rendered records; a leaf's evidence and gotchas, a ruler's changes, a producer's return a reviewer reads, a survey's evidence a planner reads, the evidence pool's standing items and stale candidates a survey's planner and judges read ([Survey](#survey)), each bounded where it is built (`bounded`, `boundedDiff` and `specDigests` in `lib/briefs/size.mjs`, `knownText` in `lib/evidence.mjs`), whole items or files kept first and a closing line naming what was left out, within its own room (a diff's names past it counted), the bound being the part's less what the part holds beside the bounded text (`readChanges`) | none in practice: code bounds what it accumulates as it builds the brief, shedding the least valuable first and declaring what it shed; a refusal that still names one is a defect of its builder, a `role` fault whose detail carries the part, its bytes and budget |
 
 Code gives way first: a bound sheds what code owns before a refusal is laid on the work or the user.
 **A batch of units is split, never shed.** Where a brief packs units a reader rules one by one — a
@@ -2160,9 +2160,13 @@ any fails:
 
 **A plan too big for one reader is split when it is planned.** Every spec check (`checkFolder`, so
 the draft's gate, approval and compile alike) refuses what `specSizeProblems` in `lib/atomicity.mjs`
-finds: a spec past one part of a brief (`PART_BYTES`) is split into sub-efforts with specs of their
-own. It measures the whole spec, Design and Evidence and every file of the effort's store its links
-reach, whatever part of it a brief holds, so linking text away hides none of it. No bound sums an
+finds: a spec past one part of a brief (`PART_BYTES`) is split, its tasks given specs of their own
+(task promotion) or its entries moved into sub-efforts. It measures the whole spec as a prober's brief
+holds it (`artefactPart` in `lib/briefs/probe.mjs`, every line after its number), Design and Evidence
+and every file of the effort's store its links reach, whatever part of it a brief holds, so linking
+text away hides none of it, and a spec that passes the check is never refused at a probe for its
+own size. A planner's brief states the bound (`plannerBrief`), and the check after each of its
+rounds sends a spec past it back to it as `problems` before any probe round is spent on it. No bound sums an
 effort's specs: an integration reviewer holds a sub-effort's spec only as a digest its brief bounds
 ([Executors and review](#executors-and-review)), so a split always shrinks what one reader is
 handed. The check binds a folder until work merges under it: past that its plan can no longer be
@@ -2874,8 +2878,11 @@ spec; each place and spec shed is declared in `coverage.declared`, and a shed pl
 ground. A part of the
 user's — the artefact, a guidance file — past its budget is refused `brief_too_large` before it is
 sent: the prober fails, its `unreached` line names the part, its size and its budget, the round
-records nothing, and the result's `refused` lists it; in an execution the folder escalates
-`brief_too_large` naming it (`specReviewed`), with the remedy the refusal names.
+records nothing, and the result's `refused` lists it. In an execution a planner-written folder's
+own spec goes back to its planner as a `problems` message naming its bytes and bound, and the
+folder's next round is that planner's split, checked and then probed (`specReviewed`); the same
+refusal again escalates `spec_refused`, as a spec check's does, and a spec the session edited or a
+guidance file escalates `brief_too_large` naming it, with the remedy the refusal names.
 
 **The axes analyst's brief is bounded the same way.** It is built in parts too (`axesBrief`): its
 charge, the located guidance as its `ground` part, its rules, each guidance file one part. The

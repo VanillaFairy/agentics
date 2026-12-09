@@ -69,8 +69,12 @@ test('a change too large for a ruler is cut by whole files, each one left out na
 
 test('no code-owned part of a ruler, reviewer or planner brief outgrows its budget', () => {
   const diff = fileDiff('a.mjs', HUGE)
+  // Many small files fill the diff's budget to its last bytes, so the part's own framing is what tips it over.
+  const names = Array.from({ length: Math.ceil(HUGE / 1000) }, (_, i) => 'src/file-' + i + '.mjs')
+  const filled = names.map((n) => fileDiff(n, 1000)).join('')
   const briefs = {
     read: readBrief({ tasks: [{ id: 'n', entry, notes: [], decisions: [], listed: [], shown: ['a.mjs'], diff }] }),
+    filled: readBrief({ tasks: [{ id: 'n', entry, notes: [], decisions: [], listed: [], shown: names, diff: filled }] }),
     reviewer: reviewerBrief({ leaf: { id: 'l', title: 't', provides: [], role: 'none' }, brief: '## Task', span: { base: 'a', head: 'b' },
       producer: { status: 'done', concerns: [], text: ('word '.repeat(40) + '\n\n').repeat(HUGE / 200) } }),
     planner: plannerBrief({ folder: { id: 'f', spec_path: 's' }, mode: 'write', context: ('fact '.repeat(40) + '\n\n').repeat(HUGE / 200) }),

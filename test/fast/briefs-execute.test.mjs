@@ -9,7 +9,10 @@ import assert from 'node:assert/strict'
 import {
   folderNodes, integrationBrief, investigatorBrief, plannerBrief, readBrief, reviewerBrief,
 } from '../../lib/briefs/execute.mjs'
+import { specBounds } from '../../lib/atomicity.mjs'
+import { num } from '../../lib/numbers.mjs'
 import { requestOf } from '../../lib/reactions.mjs'
+import { PART_BYTES } from '../../lib/roles.mjs'
 import { deriveStatus, liveNodes, normalizeNode } from '../../lib/tree.mjs'
 
 const leaf = (extra = {}) => normalizeNode({
@@ -234,6 +237,14 @@ test('a planner writing a spec is told the folder, the path, why, and every deci
   for (const s of ['api', 'The api layer', 'the api reads configs', '/repo/.agentics/e1/api/DESIGN.md', 'a fresh sub-effort',
     'D1: Keys are case-insensitive.', 'D2: Unknown keys are an error.', 'planner_write', 'Decisions row']) assert.ok(text.includes(s), s)
   assert.ok(!text.includes('## The spec as it stands'), 'a new spec has no text yet')
+})
+
+test('a planner is told the size bounds its folder is held to', () => {
+  const held = plannerBrief(planner({ bounds: specBounds(true) }))
+  for (const s of ['at most ' + num('spec_bytes') + ' bytes', 'without its Plan at most ' + num('design_bytes') + ' bytes',
+    'each task realises at most ' + num('task_decisions') + ' decisions']) assert.ok(held.includes(s), s)
+  const before = plannerBrief(planner())
+  assert.ok(before.includes('at most ' + PART_BYTES + ' bytes. ') && !before.includes('without its Plan'), 'a folder approved before the rule is told only what one part holds')
 })
 
 test('a planner rewriting a spec is handed its current text', () => {

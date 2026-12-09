@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { actToken, approvalState, approveAct, recordApproval } from '../lib/approval.mjs'
+import { actToken, approvalState, approveAct, keepWholeAct, recordApproval } from '../lib/approval.mjs'
 import { land, landAct } from '../lib/boundary.mjs'
 import { append, readLog } from '../lib/ledger.mjs'
 import { canonical, fnv1a } from '../lib/plan-digest.mjs'
@@ -616,4 +616,30 @@ test('over a merge already recorded, a confirmed Land adds no second landed reco
   assert.equal(out.already, true)
   assert.equal(landedEvents(repo).length, 1)
   assert.equal(revParse(repo, 'HEAD'), landedHead, 'the second Land merged nothing')
+})
+
+// ================================================================== keepWholeAct
+
+const keptLines = (repo) => readLog(repo, E, 'ledger').entries.filter((l) => l.kind === 'kept_whole')
+
+test('keepWholeAct keeps the folder whole when the session chose Keep it whole on its token, and the approval drops split_by_size', async (t) => {
+  const repo = specRepo(t, ROOT)
+  const { whole_token: whole, token, hash } = approvalState(repo, E, '.')
+  assert.equal(whole, actToken({ act: 'whole', folder: '.', hash }))
+  const env = session(t, [[askedAbout(whole), 'Keep it whole'], [askedAbout(token), 'Approve']])
+  const kept = await keepWholeAct(repo, E, '.', { env, stdinIsTTY: false })
+  assert.equal(kept.ok, true, JSON.stringify(kept))
+  assert.deepEqual(keptLines(repo).map((l) => [l.folder, l.hash, l.by]), [['.', hash, 'user']])
+  assert.equal((await approveAct(repo, E, '.', { env, stdinIsTTY: false })).ok, true)
+  assert.deepEqual(approvedLines(repo)[0].rules, ['goal_forms', 'decision_sources'])
+})
+
+test('keepWholeAct refuses not_approved when the session chose Split it, and the approval keeps split_by_size', async (t) => {
+  const repo = specRepo(t, ROOT)
+  const { whole_token: whole, token } = approvalState(repo, E, '.')
+  const env = session(t, [[askedAbout(whole), 'Split it'], [askedAbout(token), 'Approve']])
+  refusedAs(await keepWholeAct(repo, E, '.', { env, stdinIsTTY: false }), 'not_approved')
+  assert.equal(keptLines(repo).length, 0)
+  assert.equal((await approveAct(repo, E, '.', { env, stdinIsTTY: false })).ok, true)
+  assert.ok(approvedLines(repo)[0].rules.includes('split_by_size'))
 })

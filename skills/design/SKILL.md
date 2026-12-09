@@ -401,6 +401,16 @@ realises nothing. The check reports a decision none realises at its row, and app
 spec until it is fixed. **Just in time**: a sub-effort's own spec is written when it is next, not
 now. Here it is one entry.
 
+**Too big to plan as one** (the check says so): propose to the user a split into sub-efforts, what
+stays here (the intent, the decisions several share, the contracts between them) and what each
+takes. Only if they want it kept whole, ask with `AskUserQuestion`, `approval.mjs state`'s
+`whole_token` in the question's own text, offering exactly `Keep it whole` and `Split it`. On
+`Keep it whole`, run this, then the check again:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/lib/approval.mjs" whole --repo . --effort <e> --folder <id>
+```
+
 ### Review. Gate: `approval.mjs gate` ratifiable or the review not earned, and the user's answer chose `Approve`
 
 **A review is earned** by the spec's length, or by a contract other entries consume (an entry

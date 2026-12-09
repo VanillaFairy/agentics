@@ -628,7 +628,7 @@ test("a folder whose sub-efforts' specs together pass its reviewer's room is sti
     '.': specOf('Root', names.map((n, i) => ['D' + (i + 1), n + ' is there.']), names.map((n, i) => subEffort(n, 'D' + (i + 1)))),
     ...Object.fromEntries(names.map((n) => [n, padded(n)])),
   }
-  const rig = executionRig(t, { spec })
+  const rig = executionRig(t, { spec, whole: names })
   assert.ok(names.length * share > briefRoomOf('reviewer'), "the fixture: the sub-efforts' specs together pass the reviewer's room")
   const rootWt = rig.worktreeOf('.')
   const pass = (n) => "import { test } from 'node:test'\ntest('" + n + "', () => {})\n"

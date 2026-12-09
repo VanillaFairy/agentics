@@ -122,6 +122,8 @@ test("a ruler is briefed and started though the specs its change names together 
   t.after(() => rig.cleanup())
   writeSpec(rig.repo, '.', pad(ROOT, 'ROOT_PAD'))
   writeSpec(rig.repo, 'api', pad(API, 'API_PAD'))
+  // Specs this large are planned whole only on the user's word.
+  assert.equal(append(rig.repo, E, 'ledger', ['.', 'api'].map((folder) => ({ kind: 'kept_whole', folder, hash: 'h', by: 'user' }))).ok, true)
   for (const id of ['.', 'api']) assert.equal(recordApproval(rig.repo, E, id).ok, true)
   assert.equal(compileEffort(rig.repo, E).ok, true)
   writeSpec(rig.repo, 'api', pad(EDITS.wording.text, 'API_PAD'))

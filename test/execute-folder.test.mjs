@@ -17,6 +17,7 @@ import { approvalState, recordReviewed } from '../lib/approval.mjs'
 import { editedPlanKey, schedule, stoppedAt } from '../lib/boundaries/execution.mjs'
 import { escalated, parked, recordAll } from '../lib/boundaries/records.mjs'
 import { guidanceOf, leafBrief } from '../lib/brief.mjs'
+import { specBounds } from '../lib/atomicity.mjs'
 import { folderNodes, plannerBrief } from '../lib/briefs/execute.mjs'
 import { PLAN_AXIS, QUIET_AXIS, STANDING_AXES } from '../lib/briefs/probe.mjs'
 import { renderMessage } from '../lib/conversation.mjs'
@@ -205,7 +206,7 @@ function briefFor(rig, { mode, why = '', spec = '', request = null, context = ''
   assert.deepEqual(node.decisions, [], 'the fixture: p realises no decision, so its brief lists none')
   return plannerBrief({
     folder: { id: 'p', title: node.title, intent: node.intent, spec_path: specFile(rig), why },
-    mode, spec, decisions: [], request, guidance: guidance(rig), context, nodes,
+    mode, spec, decisions: [], request, guidance: guidance(rig), context, nodes, bounds: specBounds(true),
   })
 }
 /** Prompts compare with their paths spelt alike: the spec path is native on one side and POSIX on the other. */

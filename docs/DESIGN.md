@@ -1184,7 +1184,11 @@ the user, and each checks the asking. The question must contain the act's token,
 session reads first prints: `lib/approval.mjs state` prints `approve <folder>@<hash8>`,
 `lib/boundary.mjs land --action check` prints `land <effort>@<head8>` for landing, and
 `lib/boundary.mjs adopt --action check` prints `adopt <folder>@<digest8>` for adopting, the digest
-being that of the normalized mapping and the folder branch's head. The calls are
+being that of the normalized mapping and the folder branch's head. A fourth word is the user's too:
+keeping a folder whole past its size bounds ([Atomicity](#atomicity-when-to-stop-splitting)), whose
+token `whole <folder>@<hash8>` `state` prints as `whole_token`, whose call is `lib/approval.mjs
+whole` (`keepWholeAct`), and which records a `kept_whole` line: the word is the folder's, not its
+text's, so a later edit keeps it. The calls are
 `lib/approval.mjs approve`, `lib/boundary.mjs land --action merge` and `lib/boundary.mjs adopt
 --action act`. Each confirms the word in its own CLI layer through `confirmAct` in `lib/host.mjs` —
 `approveAct` in `lib/approval.mjs`, `landAct` and `adoptAct` in `lib/boundary.mjs` — and an act
@@ -1208,7 +1212,7 @@ batch carries `by`.
 
 - **From a session** (`CLAUDE_CODE_SESSION_ID` set), `verifyAnswer` in `lib/host.mjs` reads that
   session's transcript and refuses unless the latest answer to a question containing the token
-  chose the act's option, exactly `Approve`, `Land` or `Adopt` (`not_approved`). The token is matched whole:
+  chose the act's option, exactly `Approve`, `Land`, `Adopt` or `Keep it whole` (`not_approved`). The token is matched whole:
   a question holds it only where the text ends after it or the next character is outside
   `[0-9A-Za-z#]`, so `approve api@0a1b2c3d#4` is not in a question about `#41`, and `land e1@` is
   not in one about `land e1@abcdef12`. A transcript it cannot find or read refuses
@@ -2158,15 +2162,34 @@ any fails:
    is checked again when a round builds it: one past its budget is never sent, and the leaf goes
    to its planner as a `does_not_fit` request ([Replanning](#replanning)).
 
-**A plan too big for one reader is split when it is planned.** Every spec check (`checkFolder`, so
-the draft's gate, approval and compile alike) refuses what `specSizeProblems` in `lib/atomicity.mjs`
-finds: a spec past one part of a brief (`PART_BYTES`) is split, its tasks given specs of their own
-(task promotion) or its entries moved into sub-efforts. It measures the whole spec as a prober's brief
+**A folder too big to plan as one is split before it is planned.** Every spec check (`checkFolder`,
+so the draft's gate, approval and compile alike) refuses what `specSizeProblems` in
+`lib/atomicity.mjs` finds. A folder held to the `split_by_size` spec rule is held to three bounds,
+rows of [the numbers table](#the-numbers-table) measured from planned folders and leaf rounds:
+
+- **Its design**, the spec's own text without its Plan, at most `design_bytes`. Past it the folder is
+  split into sub-efforts before any plan is written: the spec keeps what spans them (the intent, the
+  decisions several share, the contracts between them) and each sub-effort's spec takes the rest.
+  Planning effort rises steeply with the design a folder carries, so this is the bound that keeps
+  a big spec from being generated at all, and splitting by it is what layers an effort top-down:
+  a level is added only where a folder's design passes it, so depth follows the work.
+- **Its whole spec** at most `spec_bytes`, which catches a folder that grows while it is planned:
+  its tasks are given specs of their own (task promotion) or its entries moved into sub-efforts.
+- **Each task** realises at most `task_decisions` decisions (`checkSpec`).
+
+A writer is told each bound, and a byte bound refuses only past it by more than `bound_slack`
+(`pastBound`): a bound keeps a spec reasonable, and a writer a little past it has not made it
+unreasonable. A folder is held to `split_by_size` from its first approval or preparation, like every
+spec rule (`rulesOf`); one approved before the rule, or one the user kept whole on their word (a
+`kept_whole` line, [The user's word](#the-users-word)), is held only to what one part of a brief holds
+(`PART_BYTES`), exactly, since past it a brief cannot be built. Only the user keeps a folder whole: a
+planner that cannot split answers `unsplittable`. The whole spec is measured as a prober's brief
 holds it (`artefactPart` in `lib/briefs/probe.mjs`, every line after its number), Design and Evidence
 and every file of the effort's store its links reach, whatever part of it a brief holds, so linking
 text away hides none of it, and a spec that passes the check is never refused at a probe for its
-own size. A planner's brief states the bound (`plannerBrief`), and the check after each of its
-rounds sends a spec past it back to it as `problems` before any probe round is spent on it. No bound sums an
+own size. A planner's brief states the bounds its folder is held to (`plannerBrief`, `specBounds`),
+and the check after each of its rounds sends a spec past them back to it as `problems` before any
+probe round is spent on it. No bound sums an
 effort's specs: an integration reviewer holds a sub-effort's spec only as a digest its brief bounds
 ([Executors and review](#executors-and-review)), so a split always shrinks what one reader is
 handed. The check binds a folder until work merges under it: past that its plan can no longer be
@@ -5355,7 +5378,8 @@ problem `{file, line, problem}`.
 - **Owner:** `lib/approval.mjs`, `lib/respec.mjs` for `ruled`, and `lib/answers.mjs` for `asked`
   and `answered`; the file names in `EFFORT_FILES` in `lib/ledger.mjs`.
 - **Restated in:** `lib/compile.mjs` (reads `approved`, `prepared` and `compiled`); `lib/effort.mjs`
-  (`renameSubEffort` copies those lines).
+  (`renameSubEffort` copies those lines and `kept_whole`); `lib/spec.mjs` (`rulesOf` reads
+  `rules` and `kept_whole`).
 
 `ledger.jsonl` shares the effort's `seq` counter with the node and event logs:
 `approved {folder, hash, decisions[{id, text, source?}], by: user | terminal | ruling | answer, rules[], ruled?,
@@ -5372,7 +5396,8 @@ instruction typed with no question) · `delegation {text, by, at}` (a sentence o
 their questions to the run) · `answer_read {folder, park, state: settled | not_settled | different_point,
 reading, open, opens, by: planner}` (the planner's account of the user's answer to its question, the
 reading marked as the asker's; [Items](#items)) · `prepared {folder, hash,
-review, by: planner, rules[], renamed_from?}` · `compiled {folder, hash}` · `disposition {folder, finding,
+review, by: planner, rules[], renamed_from?}` · `kept_whole {folder, hash, by: user | terminal,
+renamed_from?}` (the user's word that the folder is planned whole, past `split_by_size`) · `compiled {folder, hash}` · `disposition {folder, finding,
 outcome: incorporated | discarded, by: user | planner | session, hash}` (`session` never for an ambiguity; `hash` the spec as it
 stood when the disposition was written) · `review_skipped {folder, hash, reason}` ·
 `reviewed {folder, hash, complete, remaining[], ambiguities[], clean[], sections{}, closed_short?{round}}` (one per
@@ -5385,8 +5410,9 @@ folder id, on the line `effort.mjs rename` appends for a renamed folder. A findi
 settlement id: its evidence item id, or `<hash>#<P-id>` when the review could not anchor it;
 `disposition` and `reviewed.ambiguities` both use it. A folder's approval state and its review gate
 are derived, never stored, and a spec with an open `blocking` question is refused approval.
-`node lib/approval.mjs approve|dispose|skip-review|reviewed|state|gate --repo <r> --effort <e>
---folder <id>` prints each function's result; `state` prints the folder's act token, empty with
+`node lib/approval.mjs approve|whole|dispose|skip-review|reviewed|state|gate --repo <r> --effort <e>
+--folder <id>` prints each function's result; `state` prints the folder's act tokens (`token` to
+approve, `whole_token` to keep it whole), the approval token empty with
 the `problems` that stop a spec never approved or edited from being approved and compiled
 (`askState`), and `approve` verifies the user's answer to it ([The user's word](#the-users-word)).
 `node lib/answers.mjs ask --repo <r> --effort <e> [--node <id>…]` prints `{ok, asked, token}`, or a

@@ -15,7 +15,7 @@ import { executionContext } from '../../lib/boundaries/records.mjs'
 import { compileEffort } from '../../lib/compile.mjs'
 import { openEffort } from '../../lib/effort.mjs'
 import { ensureIntegration } from '../../lib/integration.mjs'
-import { executionLog, runLog } from '../../lib/ledger.mjs'
+import { append, executionLog, runLog } from '../../lib/ledger.mjs'
 import { programContext } from '../../lib/programs/common.mjs'
 import {
   ROOT_ID, branchOf, configPath, executionDir, mkdirState, specPath, worktreeOf, writeJson,
@@ -83,7 +83,7 @@ const RIG_FILES = {
 /**
  * One execution's world: a temporary repository on `main` holding `src/`, a test and `files`; the
  * effort `e1` whose specs (`spec`: the root spec's text, or `{<folder>: text}` with the root at
- * `.`) are approved and compiled; the effort branch cut at `main`; the execution's home with its
+ * `.`) are approved and compiled, each folder in `whole` kept whole on the user's word first; the effort branch cut at `main`; the execution's home with its
  * `execution.json` (`commands` as the session named them); its log port, its boundary context
  * `xc` and a program context `ctx` over the scripted runner. `script(steps)` replaces the script
  * the runner plays, each key from its first step; `relaunch()` is the program started again: a
@@ -91,9 +91,9 @@ const RIG_FILES = {
  * runs in the repository and returns its trimmed output. Each world is built once per process and
  * copied (`templated`); the copy is removed in `t.after`.
  */
-export function executionRig(t, { spec = RIG_SPEC, commands = RIG_COMMANDS, files = {}, maxAgents = 6, env = {} } = {}) {
-  const key = JSON.stringify(['execution', spec, commands, files])
-  const { dir: repo, built: { base_sha, envelope } } = templated(t, 'agentics-execution-', key, (into) => buildExecution(into, { spec, commands, files }))
+export function executionRig(t, { spec = RIG_SPEC, commands = RIG_COMMANDS, files = {}, whole = [], maxAgents = 6, env = {} } = {}) {
+  const key = JSON.stringify(['execution', spec, commands, files, whole])
+  const { dir: repo, built: { base_sha, envelope } } = templated(t, 'agentics-execution-', key, (into) => buildExecution(into, { spec, commands, files, whole }))
   const inRepo = (...args) => git(repo, ...args).trim()
   const dir = executionDir(repo, EFFORT, STAMP)
 
@@ -122,7 +122,7 @@ export function executionRig(t, { spec = RIG_SPEC, commands = RIG_COMMANDS, file
 }
 
 /** The execution world `executionRig` copies, built in `repo`: `{base_sha, envelope}`. */
-function buildExecution(repo, { spec, commands, files }) {
+function buildExecution(repo, { spec, commands, files, whole }) {
   const seed = seededRepo('agentics-execution-seed-', { branch: 'main', message: 'base', files: { ...RIG_FILES, ...files }, autocrlf: false })
   cpSync(seed, repo, { recursive: true })
   rmSync(seed, { recursive: true, force: true })
@@ -135,6 +135,7 @@ function buildExecution(repo, { spec, commands, files }) {
     mkdirState(dirname(specPath(repo, EFFORT, id)))
     writeFileSync(specPath(repo, EFFORT, id), text)
   }
+  if (whole.length) append(repo, EFFORT, 'ledger', whole.map((folder) => ({ kind: 'kept_whole', folder, hash: '', by: 'user' })))
   const depth = (id) => (id === ROOT_ID ? 0 : id.split('/').length)
   for (const id of Object.keys(specs).sort((a, b) => depth(a) - depth(b))) {
     const out = recordApproval(repo, EFFORT, id)

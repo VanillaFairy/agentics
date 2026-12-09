@@ -24,7 +24,7 @@ import {
 } from '../lib/effort.mjs'
 import { modeOf } from '../lib/items.mjs'
 import { append, readLog } from '../lib/ledger.mjs'
-import { SECTIONS, checkFolder, hashSpec, parseSpec } from '../lib/spec.mjs'
+import { SECTIONS, checkFolder, hashSpec, parseSpec, rulesOf } from '../lib/spec.mjs'
 import { effortStateDir } from '../lib/store.mjs'
 import * as store from '../lib/store.mjs'
 
@@ -323,6 +323,14 @@ test('a rename carries each approval by a new ledger line for the renamed text, 
   assert.deepEqual(loader.decisions, [{ id: 'loader.D1', text: 'The loader returns a plain object.', source: 'rule' }])
   assert.equal(approvalState(repo, E, 'loader/parse').state, 'approved')
   assert.equal(approvalState(repo, E, '.').state, 'edited', 'its plan changed: the user approves the parent again')
+})
+
+test("a rename carries the user's word to keep a folder whole", () => {
+  const repo = approvedEffort()
+  assert.equal(append(repo, E, 'ledger', [{ kind: 'kept_whole', folder: 'api', hash: 'h', by: 'user' }]).ok, true)
+  assert.equal(renameSubEffort(repo, E, 'api', 'loader').ok, true)
+  assert.equal(rulesOf(ledgerOf(repo), 'loader').has('split_by_size'), false)
+  assert.equal(rulesOf(ledgerOf(repo), 'loader/parse').has('split_by_size'), true, 'the word was for api alone')
 })
 
 test('a folder edited since its approval carries no approval through a rename', () => {

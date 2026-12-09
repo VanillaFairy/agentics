@@ -169,7 +169,7 @@ test('live is the running dispatch\'s activity while its execution\'s run is liv
   const run = executionRunId(effort, stamp)
   const meta = (pid) => writeJson(runJsonPath(repo, run), { run, pid, heartbeat_at: new Date().toISOString() })
   meta(process.pid)
-  const expected = { dispatch: running, ...activity }
+  const expected = { dispatch: running, role: 'implementer', ...activity }
   assert.deepEqual(nodeOf(repo, effort, 'a/impl').live, expected, 'the latest dispatch\'s activity, never an earlier one\'s')
   const byId = Object.fromEntries(snapshotOf(repo, effort).nodes.map((n) => [n.id, n]))
   assert.deepEqual(byId['a/impl'].live, expected)

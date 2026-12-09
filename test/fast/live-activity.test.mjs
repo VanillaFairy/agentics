@@ -8,14 +8,14 @@ import assert from 'node:assert/strict'
 
 import { liveActivity } from '../../lib/status.mjs'
 
-const dispatched = (seq, dispatch, node, thread) => ({ kind: 'dispatched', seq, execution: 'x1', dispatch, node, thread })
+const dispatched = (seq, dispatch, node, thread) => ({ kind: 'dispatched', seq, execution: 'x1', dispatch, node, thread, role: 'ruler' })
 const activity = (turns) => ({ turns, tool: { name: 'Grep', target: 'x' }, at: '2026-12-05T08:00:00.000Z' })
 const reading = (running) => (d) => (running[d.dispatch] === undefined ? null : running[d.dispatch])
 
 test("a folder shows a running call its design owns, though the call names no node", () => {
   const events = [dispatched(1, 'probe-a', '', 'probe:a:3/locate'), dispatched(2, 'impl-a-x', 'a/x', 'producer:a/x')]
   const live = liveActivity(events, 'a', reading({ 'probe-a': activity(4) }))
-  assert.deepEqual(live, { dispatch: 'probe-a', ...activity(4) })
+  assert.deepEqual(live, { dispatch: 'probe-a', role: 'ruler', ...activity(4) })
   assert.equal(liveActivity(events, 'b', reading({ 'probe-a': activity(4) })), null, "another folder's call is not this one's")
 })
 

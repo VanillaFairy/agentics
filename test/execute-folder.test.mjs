@@ -23,7 +23,7 @@ import { PLAN_AXIS, QUIET_AXIS, STANDING_AXES } from '../lib/briefs/probe.mjs'
 import { renderMessage } from '../lib/conversation.mjs'
 import { changedParts, recordCites, recordItems, sectionsOf, unitsOf } from '../lib/evidence.mjs'
 import { commandsOf } from '../lib/gotchas.mjs'
-import { append, readLog } from '../lib/ledger.mjs'
+import { append, lastMinted, readLog } from '../lib/ledger.mjs'
 import { writePermissions } from '../lib/permissions.mjs'
 import { dispatch, programContext } from '../lib/programs/common.mjs'
 import { runUnits } from '../lib/programs/execute.mjs'
@@ -1149,6 +1149,25 @@ test("a plan journaled on a round an earlier plan already used replays none of t
   assert.equal((await w.run({ why: 'spec_edited' })).outcome, 'prepared')
   assert.equal(approvalState(w.rig.repo, E, 'p').state, 'prepared', 'the edit as it stands is prepared')
   assert.equal(ledger(w.rig, 'prepared').at(-1).hash, hashSpec(EDITED_TWICE))
+})
+
+test("a second edit under no new stop, after the first edit's plan compiled, is a plan of its own that records its outcome", async (t) => {
+  const w = world(t, { steps: clean(), writes: { 1: S1 } })
+  assert.equal((await w.run()).outcome, 'prepared', 'the fixture: p is planned and compiled')
+  recordAll(w.rig.xc, [parked('p', 'integration_critical', 'the landed work lacks y')])
+  putSpec(w.rig, EDITED_SPEC)
+  assert.equal(recordReviewed(w.rig.repo, E, 'p', { complete: true }).ok, true)
+  assert.equal((await w.run({ why: 'spec_edited' })).outcome, 'prepared', 'the fixture: the first edit is prepared and its park released')
+  // The re-spec route: the session edits the prepared folder again with no park over it, and relaunches.
+  putSpec(w.rig, EDITED_TWICE)
+  assert.equal(recordReviewed(w.rig.repo, E, 'p', { complete: true }).ok, true)
+  assert.deepEqual(schedule(w.rig.xc, {}).launch.filter((l) => l.unit === 'plan' && l.id === 'p').map((l) => l.why), ['spec_edited'])
+  const before = lastMinted(w.rig.repo, E)
+  assert.equal((await w.run({ why: 'spec_edited' })).outcome, 'prepared')
+  assert.ok(lastMinted(w.rig.repo, E) > before, 'the plan records what it did, never replaying the first edit\'s plan')
+  assert.equal(ledger(w.rig, 'prepared').at(-1).hash, hashSpec(EDITED_TWICE), 'the second edit is what is prepared')
+  assert.equal(approvalState(w.rig.repo, E, 'p').state, 'prepared')
+  assert.equal(new Set(planStarts(w.rig).map((e) => e.key)).size, planStarts(w.rig).length, 'each edit has a plan key of its own')
 })
 
 test('a unit that settles with nothing recorded is a program fault, taken up once more and then held for the run, and the tick loop yields to timers', async (t) => {

@@ -4016,9 +4016,10 @@ parked (but for `spec_changed`), whose latest stop is released (a `replanned`
 newer than it: a retry, an answer), or which stands under no stop with no plan of it in flight (no
 planner dispatch on it newer than its latest `replanned {reason: compiled}`: the session's edit,
 such as the `runs` a leaf's `command_not_in_runs` asked for, which `rule` leaves to the run), is
-planned `spec_edited`: one plan per stop it answers, its
-first step keyed by it (`editedPlanKey` in `lib/boundaries/execution.mjs`), so a relaunch resumes
-the plan a dead run left, whatever the text became under it. A plan that stops leaves a stop of its
+planned `spec_edited`: one plan per stop or compile it answers, the later of the folder's latest
+stop and its latest `compiled` line (`editedAt`), its first step keyed by it (`editedPlanKey` in
+`lib/boundaries/execution.mjs`), so a relaunch resumes the plan a dead run left, whatever the text
+became under it, and an edit after a plan that prepared is a plan of its own, never that plan replayed. A plan that stops leaves a stop of its
 own, and one that prepares leaves nothing edited. A stale planner's folder
 ([Specs, approval and compile](#specs-approval-and-compile)) launches no integration review until its
 new plan is compiled, and no leaf beneath a folder whose plan is due launches, in the pass that

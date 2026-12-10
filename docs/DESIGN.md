@@ -1618,7 +1618,7 @@ nothing outside compile calls `addNodes`.
       nodes.jsonl                 node revisions, append-only
       events.jsonl                node events, append-only
       ledger.jsonl                approvals, preparations, compiles, dispositions, rulings
-      specs/                      the text each folder was compiled from, <key>@<hash>.md
+      specs/                      the text each folder was compiled from or a request found, <key>@<hash>.md
       respec/                     a changed spec's brief and its rulings, <key>@<hash>-<basis>.*
       seq, .lock                  the counter and the effort mutex
       branch.json                 where the effort branch was cut, written once
@@ -1730,7 +1730,8 @@ listed in `released`): its node is rewritten only when its text changed, since a
 revision and voids all its work. A folder whose spec text changed while its node did not is released
 `respecced`, which voids its integration review's ruling and nothing else: the spec it ruled moved. Nothing is written when anything is refused. Compile keeps the text it built each folder
 from, by hash, under `.state/specs/`: the next change to that spec is shown against it, and the
-copies are the record of every text that was ever built.
+copies are the record of every text that was ever built. A planner-written folder handed a request keeps the
+spec as the request found it there too: its answer's reach is measured against that copy.
 
 **Why:** the user reads and approves a document, never JSON. The graph is derived from what they
 approved, so the two cannot disagree about a decision.
@@ -2372,7 +2373,9 @@ request back after one is a new state. A rewrite that changes or retires a task 
 neither as asker nor by a file (`reachesPast`) is handed back once (message `reaches_past`); still
 past, its line ends. A planner's edit of its own spec answering a request is held to the same
 breadth once it checks: the tasks its entries add, ask differently (`askedMoved`) or drop, against
-the folder's live tasks (`specEditOf`). An end moves the cause one rung (`climbOf` in
+the spec as the request found it, kept under its hash when the request is handed over (`from`), both read
+as compile would build their entries (`specEditOf`): an edit a review settled since the last compile
+is not the answer's. An end moves the cause one rung (`climbOf` in
 `lib/programs/execute/recompose.mjs`, journaled by the rung it leaves). Rung 4 reopens the Design
 section the asker's entry cites, once. For a folder the user wrote, a `needs_respec` park on the
 asker carrying `line`, `section`, `end` and `checks` lists it priced before anything is bought —

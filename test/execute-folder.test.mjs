@@ -876,6 +876,19 @@ test('an answer that rewrites a task its request does not name is handed back on
   assert.equal(nodeOf(w.rig, 'p/x').title, 'Add x, empty for empty input.')
 })
 
+test('an answer is measured against the spec as its request found it: a task a review edited since compile, or one that runs after another, is no reach', async (t) => {
+  const two = (xTitle, yTitle) => folderSpec({ plan: [
+    '- **x** — task · realises: D1 · rigor: tdd · expects: src/x.mjs, test/x.test.mjs', '  ' + xTitle, '  Write x.', '  - [ ] x works — check: `node --test test/x.test.mjs`', '',
+    '- **y** — task · realises: D1 · after: x · rigor: tdd · expects: src/y.mjs, test/y.test.mjs', '  ' + yTitle, '  Write y.', '  - [ ] y works — check: `node --test test/y.test.mjs`'] })
+  const answer = two('Add x, empty for empty input.', 'Add y, as a review settled it.')
+  const w = planned(t, { planned: two('Add x.', 'Add y.'), steps: { ...planner(written), ...probing(1, answer) }, writes: { 1: answer } })
+  writeFileSync(specFile(w.rig), two('Add x.', 'Add y, as a review settled it.'))
+  const out = await w.run({ request: request('ground', 'What does x return for empty input?') })
+  assert.equal(out.outcome, 'prepared')
+  assert.deepEqual(messages(w.rig, 'reaches_past'), [])
+  assert.equal(nodeOf(w.rig, 'p/y').title, 'Add y, as a review settled it.')
+})
+
 test('a verify finding on a planner folder is replanned in its own spec and reviewed again', async (t) => {
   const answer = folderSpec({ design: 'A design paragraph that settles the verify finding.' })
   const w = planned(t, { steps: clean(answer), writes: { 1: answer } })

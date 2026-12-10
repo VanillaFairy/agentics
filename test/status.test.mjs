@@ -348,13 +348,14 @@ function threadCall(repo, effort, stamp, thread, usd, { node = '', role = 'analy
   })
 }
 
-test("the spend view measures a probe round against its folder's spec and a leaf against the earlier efforts' mean", () => {
+test("the spend view measures a probe round against its folder's spec and a leaf against the earlier efforts' mean, with the lines its merge changed", () => {
   const repo = effortWith([composite('.'), composite('a'), leaf('a/x')])
   const spec = specPath(repo, E, 'a')
   mkdirSync(join(spec, '..'), { recursive: true })
   writeFileSync(spec, Array.from({ length: 30 }, (_, i) => 'line ' + (i + 1)).join('\n') + '\n')
   for (const sub of ['axes', 'prober:1', 'prober:2']) threadCall(repo, E, X1, 'probe:a:1/' + sub, 1)
   threadCall(repo, E, X1, 'producer:a/x', 5, { node: 'a/x', role: 'implementer' })
+  append(repo, E, 'events', { kind: 'merged', node: 'a/x', execution: X1, into: 'b', merged_sha: 's', head_sha: 'h', changed: 40, expected: 120 })
 
   const OLD = 'old'
   const OLD_STAMP = '20260801-100000'
@@ -369,6 +370,7 @@ test("the spend view measures a probe round against its folder's spec and a leaf
   const reasons = Object.fromEntries(view.flagged.map((f) => [f.kind + ' ' + f.id, f.reasons]))
   assert.deepEqual(reasons['probe a:1'], ['probers_over_size'])
   assert.deepEqual(reasons['leaf a/x'], ['usd_over_earlier_mean'])
+  assert.deepEqual(view.units.leaf.find((u) => u.id === 'a/x').lines, { expected: 120, changed: 40 })
 })
 
 const cli = (...args) => execFileSync(process.execPath, [CLI, ...args], { encoding: 'utf8' })

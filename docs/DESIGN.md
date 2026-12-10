@@ -1557,6 +1557,7 @@ owns the record, its validation and every node's derived status.
 | `ground[]`, `ground_known` | paths the node's evidence lives in; `false` earns a survey before planning |
 | `expects[]` | leaf: the files the planner expects it to change, optional and empty for a `verify` leaf: a prediction the scheduler, drift detection and the brief read, never a permission ([Role rules](#role-rules)) |
 | `reads[]` | leaf: files it builds against and never writes |
+| `lines` | leaf: the lines its entry expects its change to add and delete ([Atomicity](#atomicity-when-to-stop-splitting)); absent when none was written |
 | `runs[]` | leaf: the project commands its work runs beyond the established ones and its criterion checks (a codegen, an asset or migration script), each a literal prefix its implementer is allowed (`Bash(<command>:*)`); absent when none was written |
 | `deps[]` | node ids whose outputs this node consumes |
 | `provides[]`, `consumes[]` | named contracts (`{name, paths[]}`); the prefixes drive [drift detection](#landing-and-drift). A contract's providers form one line: a node may deliver a contract an ancestor promises, at its paths or under them, and is its yardstick; any other second provider is refused (`contractProblems` in `lib/tree.mjs`, which compile and the spec check both apply effort-wide), and a consumer resolves to the promise, the shallowest provider (`promiserOf`) |
@@ -2261,6 +2262,11 @@ best (0.85, against its criteria 0.77, its expected files 0.75 and its decisions
 counts a task's decisions any more: a decisions bound sized tasks by the weakest proxy, and beside a
 floor that merges small tasks it would refuse merges the floor asks for, sending a planner problems
 no plan meets.
+
+Each merge a batch records carries the lines it changed beside the lines its leaves stated
+(`merged`'s `changed` and `expected`, [Node record and events](#node-record-and-events)), and the
+spend view lists them per leaf ([Spend view](#spend-view)): the count the two rows are measured
+again from. Nothing tunes them by itself.
 
 Conditions 2, 4 and 7 are computed by `lib/atomicity.mjs`; 1, 3, 5 and 6 are judgment and are
 never reported by a script, because a script that claimed to check "one concern" would be a script
@@ -5202,8 +5208,10 @@ Fields as in [Nodes](#nodes). Event lines are `{kind, node, execution, seq, ...}
 `dispatched {dispatch, role, round, model, effort, tier_by, facts?, thread, session, brief_digest, brief_parts,
 carries[], pid, deny_read[]?, left_out[]?, over_budget?}` (the runner's whole record, [The agent runner](#the-agent-runner)) · `approved
 {head_sha, review_rounds, at_integration}` ·
-`merged {into, merged_sha, head_sha, by?, commits?}` (`by` and `commits` only on a leaf adopted on the
-user's word, [Outside work](#outside-work); a `merged` without `by` is agentics' own) ·
+`merged {into, merged_sha, head_sha, by?, commits?, changed?, expected?}` (`by` and `commits` only on a leaf adopted on the
+user's word, [Outside work](#outside-work); a `merged` without `by` is agentics' own; `changed` the lines
+its unit's merge added and deleted, a cycle's members sharing their unit's, and `expected` the sum of the
+`lines` its unit's leaves stated, present only when each stated one) ·
 `outside {commits, by, stop?}` (commits on a folder's integration branch that belong to no leaf, adopted on the
 user's word, or `by: session` with the `stop` the session's own commit answered) · `escalated {reason, detail, said?, unmet?, line?}` · `parked {return,
 question, said?, line?, section?, end?}` (`unmet`, `line`, `section` and `end` a climb of the
@@ -5353,7 +5361,8 @@ mean is per kind (`leaf`, `folder`, `probe`) `{units, usd, rounds}`, or null whe
 is fully measured. `by_role` is role → model → `{dispatches, tokens, usd, unmeasured}`. A unit
 carries those four and its `id`; a leaf also `status` and `rounds` (the highest round its calls
 name), a folder `rounds` (its probe rounds), a probe round `folder`, `round`, `probers`, `axes` and
-`spec_lines` (its folder's spec as it stands). Every unit carries `briefs_over`, its calls that opened
+`spec_lines` (its folder's spec as it stands); a leaf also `lines {expected, changed}`, from its `merged` event, null
+where it holds none. Every unit carries `briefs_over`, its calls that opened
 their session reading more than a first read is planned to (`BRIEF_TOKENS`, from the `opened` each recorded).
 `flagged` lists the units with `kind` and `reasons`, each one of `usd_over_effort_mean`,
 `usd_over_earlier_mean`, `rounds_over_effort_mean`, `rounds_over_earlier_mean`, `probers_over_size`,

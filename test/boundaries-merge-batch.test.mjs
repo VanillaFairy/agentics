@@ -76,9 +76,9 @@ test('a batch whose execution was paused while it waited for the lock merges not
   assert.notEqual(statusOf(w.r, 'x'), 'merged')
 })
 
-test('children merge in dependency order, whatever order they are handed in', SLOW, async (t) => {
+test('children merge in dependency order, whatever order they are handed in, each merge recording the lines it changed beside those stated', SLOW, async (t) => {
   const w = world(inTest(t), [root(),
-    leaf('x', { rigor: 'trivial', expects: ['x.txt'] }),
+    leaf('x', { rigor: 'trivial', expects: ['x.txt'], lines: 3 }),
     leaf('y', { rigor: 'trivial', expects: ['y.txt'], deps: ['x'] })])
   const x = await ready(w, 'x', { 'x.txt': 'x\n' }, 'Add x')
   const y = await ready(w, 'y', { 'y.txt': 'y\n' }, 'Add y')
@@ -91,6 +91,10 @@ test('children merge in dependency order, whatever order they are handed in', SL
   const merges = git(w.r, 'rev-list', '--first-parent', '--merges', '--reverse', pre + '..' + out.head_sha).split('\n').filter(Boolean)
   assert.deepEqual(merges.map((c) => git(w.r, 'rev-parse', c + '^2')), [x.head_sha, y.head_sha], 'the second parents of the merges, oldest first')
   assert.deepEqual(out.merged.map((m) => m.merged_sha), merges, 'each child at its own merge commit')
+  const numstat = (sha) => git(w.r, 'diff', '--numstat', sha + '^1', sha).split('\n').filter(Boolean)
+    .reduce((n, l) => n + l.split('\t').slice(0, 2).reduce((m, v) => m + Number(v), 0), 0)
+  assert.deepEqual(kindOf(eventsOf(w.r), 'merged').map((e) => [e.changed, e.expected]), [[numstat(merges[0]), 3], [numstat(merges[1]), undefined]],
+    'y stated no lines')
 })
 
 test('a cycle merges through its tip in one merge, and every member is recorded merged at that sha', SLOW, async (t) => {

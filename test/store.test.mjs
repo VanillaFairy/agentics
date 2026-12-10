@@ -16,7 +16,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path'
 import { append, readLog } from '../lib/ledger.mjs'
 import {
   AGENTICS_DIR, CONFIG_FILE, EVIDENCE_RENDER, ROOT_ID, SPEC_FILE, STATE_DIR, blobsAt,
-  agenticsRoot, configPath, contextDir, effortDir, effortStateDir, effortsRoot,
+  agenticsRoot, configPath, contextDir, dispatchKey, effortDir, effortStateDir, effortsRoot,
   evidenceStoreDir, executionDir, executionsRoot, folderDir, mainCheckout, mkdirState,
   projectStateDir, readConfig, returnPath, safeSlug, saidOf, slotsDir, specPath, withLock, writeJson,
 } from '../lib/store.mjs'
@@ -227,7 +227,8 @@ test('an effort\'s executions sit in its .state', () => {
 // ------------------------------------------------------------------ what a record said
 
 const SAID_STAMP = '20260926-120000'
-const SAID_DISPATCH = 'x.implementer.producer-x.r1'
+/** A key long enough that `dispatchKey` shortens it with its hash, as a nested folder's planner key is. */
+const SAID_DISPATCH = dispatchKey({ node: 'x', role: 'planner', thread: 'planner:x/a-folder-nested-deep-enough', round: 46 })
 
 /** A store whose execution holds `ret` as the stored return of SAID_DISPATCH (none when undefined). */
 function saidStore(ret) {

@@ -43,8 +43,11 @@ function appendCalls(path, records, session) {
   for (const r of records) appendFileSync(path, JSON.stringify({ seq: ++seq, session, ...r }) + '\n')
 }
 
-/** One CLI start as the host plays a step: the stream's lines, the stderr and the exit code. */
-function play(step, session, key, cwd) {
+/**
+ * One CLI start as the host plays a step: the stream's lines, the stderr and the exit code. A step's
+ * output is written in the shape its call asks for; a family's call (`asked`) gets it under `result`.
+ */
+function play(step, session, key, cwd, family = false) {
   const line = (event) => JSON.stringify({ ...event, session_id: session })
   const result = (over) => line({ type: 'result', usage: step.usage ?? null, total_cost_usd: step.cost_total, permission_denials: step.denials || [], ...over })
   const init = line({ type: 'system', subtype: 'init' })
@@ -63,7 +66,8 @@ function play(step, session, key, cwd) {
     return { ...out, lines: out.lines.length ? [init, turn, ...out.lines] : [] }
   }
   if (!step.output || typeof step.output !== 'object') throw new Error(key + ': a step needs an output or a status')
-  const output = step.more ? { ...step.output, more: true } : step.output
+  const shaped = step.more ? { ...step.output, more: true } : step.output
+  const output = family ? { result: shaped } : shaped
   return { code: 0, lines: [init, ...searched, ...opened, turn, result({ subtype: 'success', is_error: false, structured_output: output })], stderr: '' }
 }
 
@@ -97,7 +101,7 @@ export function scriptedRunner(script, { log, now = () => '2026-01-01T00:00:00.0
     next.set(key, i + 1)
     const session = valueAfter(args, '--resume') || valueAfter(args, '--session-id')
     starts.push({ key, round: call.round, session, resume: args.includes('--resume'), stdin, args })
-    const out = play(steps[i], session, key, call.cwd)
+    const out = play(steps[i], session, key, call.cwd, Boolean(call.asked))
     onSpawn(++pid)
     if (steps[i].calls) appendCalls(callLogOf(call, key), steps[i].calls, session)
     for (const l of out.lines) onLine(l)

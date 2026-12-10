@@ -30,7 +30,7 @@ import { dispatch, programContext } from '../lib/programs/common.mjs'
 import { runUnits } from '../lib/programs/execute.mjs'
 import { planFolder } from '../lib/programs/execute/folder.mjs'
 import { TIERS } from '../lib/tiers.mjs'
-import { schemaOf } from '../lib/schemas.mjs'
+import { familySchema, schemaOf } from '../lib/schemas.mjs'
 import { checkFolder, hashSpec } from '../lib/spec.mjs'
 import { GitHung, dispatchKey, mainCheckout, posix, readConfig, readJson, sessionOf, specPath } from '../lib/store.mjs'
 import { mutationsOf, requestOf } from '../lib/reactions.mjs'
@@ -184,6 +184,8 @@ const faults = (rig, channel) => readLog(rig.repo, E, 'state:' + rig.stamp).entr
 const stepValue = (rig, key) => (rig.log.entries().find((e) => e.kind === 'step' && e.key === key) || {}).value
 const plannerCalls = (rig) => rig.calls.filter((c) => c.role.name === 'planner')
 const under = (rig, prefix) => rig.calls.filter((c) => c.thread.key.startsWith(prefix))
+/** All a prober is handed: its round's shared charge, in its system prompt, then its own brief. */
+const handed = (c) => readFileSync(c.role.systemPromptFile, 'utf8') + '\n\n' + c.brief
 const nodeOf = (rig, id) => readTree(rig.repo, E).nodes.get(id)
 /** The tree roots the search servers of the calls under `prefix` were started over. */
 const searchedUnder = (rig, prefix) => new Set(under(rig, prefix).filter((c) => c.mcpConfig).map((c) => {
@@ -257,7 +259,8 @@ test("the planner writes on planner:<folder> in the session the folder mints, at
   assert.equal(call.node, 'p')
   assert.equal(call.thread.session, sessionKey(w.rig))
   assert.deepEqual(call.tier, TIERS.planner)
-  assert.deepEqual(call.schema, schemaOf('planner_write'))
+  assert.deepEqual(call.asked, schemaOf('planner_write'))
+  assert.deepEqual(call.schema, familySchema(['planner_write', 'planner_settle', 'planner_answer']), 'sent as the folder thread\'s one family')
   assert.equal(call.cwd, w.rig.repo)
   assert.equal(call.round, 1)
   const rel = posix(relative(mainCheckout(w.rig.repo), specFile(w.rig)))
@@ -531,7 +534,8 @@ test("fresh findings go to the planner's own session as a findings message, and 
   assert.equal(rest.length, 0)
   assert.equal(settle.resume, true)
   assert.equal(settle.thread.session, write.thread.session)
-  assert.deepEqual(settle.schema, schemaOf('planner_settle'))
+  assert.deepEqual(settle.asked, schemaOf('planner_settle'))
+  assert.deepEqual(settle.schema, write.schema, 'the resume sends the schema its session was opened with')
   assert.ok(settle.carries.includes(sent[0].seq))
   assert.ok(settle.brief.includes(renderMessage({ msg: 'findings', payload: sent[0].payload })))
   const dispositions = ledger(w.rig, 'disposition')
@@ -585,9 +589,9 @@ test("the planner's session is resumed for every message on its folder", async (
   assert.deepEqual(calls[3].carries, [refusals[0].seq])
   assert.deepEqual([problems[0].round, findings[0].round, refusals[0].round], [2, 3, 4])
   assert.ok(calls[3].brief.includes(renderMessage({ msg: 'refusals', payload: refusals[0].payload })))
-  assert.deepEqual(calls[1].schema, schemaOf('planner_write'))
-  assert.deepEqual(calls[2].schema, schemaOf('planner_settle'))
-  assert.deepEqual(calls[3].schema, schemaOf('planner_settle'))
+  assert.deepEqual(calls[1].asked, schemaOf('planner_write'))
+  assert.deepEqual(calls[2].asked, schemaOf('planner_settle'))
+  assert.deepEqual(calls[3].asked, schemaOf('planner_settle'))
 })
 
 test('a discard refused once, then incorporated, is reviewed again and prepared', async (t) => {
@@ -658,7 +662,7 @@ test('an ambiguity incorporated by an edit elsewhere is ruled again on its secti
   const second = stepValue(w.rig, 'probe:p:2/record')
   assert.deepEqual(second.findings.filter((f) => f.carried), [], 'no judge re-ruled the ambiguity by carrying it')
   const [prober] = under(w.rig, 'probe:p:2/prober:')
-  assert.ok(prober.brief.includes(AMBIGUITY.claim), 'the prober is told the answered ambiguity')
+  assert.ok(handed(prober).includes(AMBIGUITY.claim), 'the prober is told the answered ambiguity')
   assert.equal(plannerCalls(w.rig).length, 2)
   assert.equal(ledger(w.rig, 'disposition').length, 1)
   assert.equal(ledger(w.rig, 'prepared').length, 1)
@@ -743,7 +747,7 @@ test('a settle dispatch that fails is a fault on the folder, recording no dispos
 })
 
 test('a settle that needs a decision parks the folder on its dispatch', async (t) => {
-  const asking = { output: { status: 'needs_decision', text: 'Which of the two readings is meant?' } }
+  const asking = { output: { status: 'needs_decision', dispositions: [], text: 'Which of the two readings is meant?' } }
   const w = world(t, { steps: { ...planner(written, asking), ...probing(1, S1, [GAP]) }, writes: { 1: S1 } })
   const out = await w.run()
   assert.equal(out.outcome, 'stopped')

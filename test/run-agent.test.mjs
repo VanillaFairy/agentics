@@ -608,6 +608,27 @@ test('a return that misses its schema twice fails', async () => {
   assert.equal(last.cause, 'schema_failed')
 })
 
+const DONE = { type: 'object', properties: { status: { enum: ['done'] }, text: { type: 'string' } }, required: ['status'], additionalProperties: false }
+const COUNT = { type: 'object', properties: { count: { type: 'integer' } }, required: ['count'], additionalProperties: false }
+const FAMILY = { type: 'object', properties: { result: { anyOf: [DONE, COUNT] } }, required: ['result'], additionalProperties: false }
+const answering = (result, cost) => ok({ structured_output: { result }, total_cost_usd: cost })
+
+test("a family's call sends the family and returns the branch it asked for", async () => {
+  const { spawns, out } = await run({ schema: FAMILY, asked: COUNT }, { script: [{ pid: 4242, lines: answering({ count: 3 }, 0.01) }] })
+  assert.equal(valueAfter(spawns[0].args, '--json-schema'), JSON.stringify(FAMILY))
+  assert.equal(out.status, 'returned')
+  assert.deepEqual(out.output, { count: 3 })
+})
+
+test("a family's return on another branch is asked again, naming why", async () => {
+  const { spawns, out } = await run({ schema: FAMILY, asked: COUNT },
+    { script: [{ pid: 4242, lines: answering({ status: 'done' }, 0.01) }, { pid: 4243, lines: answering({ count: 2 }, 0.02) }] })
+  assert.equal(spawns.length, 2)
+  assert.equal(valueAfter(spawns[1].args, '--json-schema'), JSON.stringify(FAMILY), 'the retry keeps the family')
+  assert.ok(spawns[1].stdin.includes('count'), `the retry names what was missing: ${spawns[1].stdin}`)
+  assert.deepEqual(out.output, { count: 2 })
+})
+
 test('a schema retry carries what the call carried', async () => {
   const { log } = await run({}, { script: [{ pid: 4242, lines: MISSED }, { pid: 4243, lines: SUCCESS }] })
   const dispatched = log.entries().filter((e) => e.kind === 'dispatched')

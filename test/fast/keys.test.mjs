@@ -95,19 +95,20 @@ test('a task is new as planned only when a field its brief is composed from move
   assert.equal(askedMoved(was, { ...was, acceptance: [{ text: 't', check: 'd' }] }), true)
 })
 
-test('a fresh call asked again at an equal key is counted; a resumed one, a different brief and one after an unreturned call are not', () => {
-  const d = (dispatch, session, digest, node = 'a', role = 'analyst') => ({ kind: 'dispatched', dispatch, session, node, role, brief_digest: digest })
+test('a fresh call is asked again at an equal key only when its whole input equals a call that had already returned', () => {
+  const d = (dispatch, session, over = {}) =>
+    ({ kind: 'dispatched', dispatch, session, node: 'a', role: 'analyst', thread: 't', prompt: 'p', brief_digest: 'h1', carries: [], ...over })
   const r = (dispatch, status = 'returned') => ({ kind: 'returned', dispatch, status })
-  const entries = [
-    d('d1', 's1', 'h1'), r('d1'),
-    d('d2', 's1', 'h1'), r('d2'),
-    d('d3', 's2', 'h2'), r('d3'),
-    d('d4', 's3', 'h1'), r('d4'),
-    d('d5', 's4', 'h9'), r('d5', 'failed'),
-    d('d6', 's5', 'h9'),
-  ]
-  assert.deepEqual(equalKeys(entries), [{ node: 'a', role: 'analyst', first: 'd1', again: 'd4' }])
-  assert.deepEqual(equalKeys([null, { kind: 'dispatched' }, d('x', 's', '')]), [])
+  const after = (...later) => equalKeys([d('d1', 's1'), r('d1'), ...later])
+  assert.deepEqual(after(d('d2', 's2')), [{ node: 'a', role: 'analyst', first: 'd1', again: 'd2' }])
+  assert.deepEqual(after(d('d2', 's1')), [], 'a resumed session')
+  for (const field of ['node', 'role', 'thread', 'prompt', 'brief_digest']) assert.deepEqual(after(d('d2', 's2', { [field]: 'other' })), [], field)
+  assert.deepEqual(after(d('d2', 's2', { carries: [7] })), [], 'a new round carrying new messages')
+  assert.deepEqual(equalKeys([d('d1', 's1'), r('d1', 'cut_off'), d('d1', 's2'), r('d1')]), [], 'the same dispatch resumed after a cut-off')
+  assert.deepEqual(after(d('d2', 's2'), d('d2', 's3')).map((k) => k.again), ['d2'], 'a re-ask resumed after a host stop counts once')
+  assert.deepEqual(equalKeys([d('d1', 's1'), d('d2', 's2'), r('d1'), r('d2')]), [], 'asked before the earlier call returned')
+  assert.deepEqual(equalKeys([d('d1', 's1'), r('d1', 'failed'), d('d2', 's2')]), [], 'after a call that did not return')
+  assert.deepEqual(equalKeys([null, { kind: 'dispatched' }, d('x', 's', { brief_digest: '' })]), [])
 })
 
 test('a survey is keyed by the revision its question has stood since: a rewrite keeping the question keeps the key', () => {

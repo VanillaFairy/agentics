@@ -1412,9 +1412,12 @@ commits of theirs, relaunches), hours — with this effort, what approval showed
 earlier efforts give it now) and the earlier efforts' values, then a line only where it has
 something to say: the folder that cost most after an event, a line higher than every earlier
 effort, the plugin faults, and the calls dispatched again at an equal key ("Dispatched again at an
-equal key: n (<role> on <node>, …)."): a fresh call of the same role on the same node with the same
-brief as an earlier fresh call that returned (`equalKeys` in `lib/keys.mjs`), the line the keys
-exist to keep at zero. Hours are not measured yet and say so.
+equal key: n (<role> on <node>, …)."): a fresh call whose whole input — its role, node and thread,
+its system prompt, its brief and the messages it carries — equals that of an earlier fresh call
+which had returned before it was dispatched (`equalKeys` in `lib/keys.mjs`), the line the keys
+exist to keep at zero. A new round that carries new messages asks something new, and a dispatch
+opened again in a new session after a cut-off or a host stop resumes itself, asking nothing again.
+Hours are not measured yet and say so.
 
 A call is a first pass unless a row of `AFTER_EVENTS` holds (`afterEventOf`): a park on its node or
 a folder above it before it (the user's answers), an escalation there (retries), a round past the

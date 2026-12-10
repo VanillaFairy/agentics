@@ -29,8 +29,8 @@ const DRAFT = read('root.md')
 const BLOCKING = DRAFT.split('\n').find((l) => l.startsWith('- **blocking:**'))
 const ROOT = DRAFT.replace(BLOCKING + '\n', '')
 const SUB = read('sub.md')
-// The spec of `planner-part`, a sub-effort the root spec gives `author: planner`: no Decisions rows.
-const PLANNED = SUB.replace(/\| store-layout\.D1 .*\n/, '').replace(', store-layout.D1', '').replace('# Store layout', '# Planner part')
+// The spec of `planner-part`, a sub-effort the root spec gives `author: planner`: no Decisions rows, the D3 its entry hands it realised.
+const PLANNED = SUB.replace(/\| store-layout\.D1 .*\n/, '').replace(', store-layout.D1', ', D3').replace('# Store layout', '# Planner part')
 const E = 'e1'
 // The user's word for the CLI's approve: a transcript under its own config folder, never the suite's session.
 const SESSION = randomUUID()

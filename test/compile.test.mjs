@@ -356,17 +356,16 @@ test('a task whose own folder holds a prepared spec compiles as a composite carr
   assertLeafFrom(tree.get('api/parse/tokens'), entryOf(PARSE, 'tokens'))
 })
 
-test('a promoted spec whose entries drop a decision the task realised is refused', () => {
+test('a promoted spec whose entries drop a decision the task realised is refused at its preparation', () => {
   const lossy = PARSE.replace(/ · realises: D1/g, '')
   const repo = effort()
   approve(repo, '.')
   approve(repo, 'api')
   compiled(repo)
   write(repo, 'api/parse', lossy)
-  prepare(repo, 'api/parse')
-  const out = compileEffort(repo, E)
+  const out = recordPreparation(repo, E, 'api/parse', { review: 'probe-api.parse.json' })
   assert.equal(out.ok, false)
-  assert.ok(out.problems.some((p) => /api\/parse\/DESIGN\.md$/.test(p.file) && /D1/.test(p.problem)))
+  assert.match(out.error, /api\/parse\/DESIGN\.md:\d+ [^;]*\bD1\b/)
 })
 
 test('re-approving a provider\'s spec after a plan-only edit parks none of its consumers', () => {
@@ -658,11 +657,10 @@ test('a dropped entry in a prepared spec does not give up the decision it realis
     .replace(/ {2}- \[ \] tokens split on newlines.*\n/, '')
     .replace('- **lookup** — task · realises: D2 · after: tokens ·', '- **lookup** — task ·')
   write(repo, 'tuning', gaveUp)
-  prepare(repo, 'tuning')
   const before = sizes(repo)
-  const out = compileEffort(repo, E)
+  const out = recordPreparation(repo, E, 'tuning', { review: 'probe-tuning.json' })
   assert.equal(out.ok, false, JSON.stringify(out))
-  assert.ok(out.problems.some((p) => /D2/.test(p.problem)), JSON.stringify(out.problems))
+  assert.match(out.error, /\bD2\b/)
   assert.deepEqual(sizes(repo), before)
 })
 

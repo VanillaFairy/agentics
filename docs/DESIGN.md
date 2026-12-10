@@ -1670,8 +1670,12 @@ written into one. `lib/spec.mjs` parses a spec, checks it in its place in the ef
 and their folder prefix, what each entry realises and waits for, which keys fit which kind, a
 planner-written spec stating no decision, every consumed contract provided somewhere, every
 decision it defines realised by one of its own entries — a sub-effort or a task lists it, or a
-dropped entry gives it up), and refuses with the file and the line. Approval refuses a spec with
-any such problem, so compile never meets an unrealised decision.
+dropped entry gives it up — and, in a planner-written spec, every decision its parent entry
+realises listed by one of its sub-efforts or tasks, traced by preflight's `trace` over the nodes
+compile would build), and refuses with the file and the line. Approval refuses a spec with any
+such problem, and so do preparation (`prepare_refused`) and compile (`compile_refused`), which
+route a planner's spec back to its planner: compile never meets an unrealised decision, and a
+planner's gap never reaches preflight's `blocking_gaps`.
 
 Approval is a ledger line holding the spec's hash: `fnv1a` over its text, with `\r\n` read as
 `\n` and a byte-order mark dropped, so a checkout's line endings never read as an edit.

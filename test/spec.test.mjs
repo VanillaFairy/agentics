@@ -516,6 +516,17 @@ test('checkFolder refuses a decision no entry of the spec realises, at its Decis
   }
 })
 
+test('checkFolder refuses a planner-written plan that realises none of a decision its parent entry hands it, at its Plan', () => {
+  const planned = SUB.replace(/\| store-layout\.D1 .*\n/, '').replace('# Store layout', '# Planner part')
+  const problemsOf = (realises) => checkFolder(effortOnDisk({ '.': ROOT, 'planner-part': planned.replace('realises: D1, store-layout.D1', realises) }), 'e1', 'planner-part').problems
+
+  assert.deepEqual(problemsOf('realises: D3'), [])
+  const refused = problemsOf('realises: D2')
+  assert.equal(refused.length, 1, JSON.stringify(refused))
+  assert.equal(refused[0].line, lineOf(planned, '## Plan'))
+  assert.match(refused[0].problem, /\bD3\b/)
+})
+
 test('checkFolder refuses a task whose node compile would refuse: no rigor, an unknown rigor, a role that does not fit its rigor (I3); a task with no expects is fine', () => {
   const at = (text) => effortOnDisk({ '.': ROOT, 'store-layout': text })
   const line = (text) => lineOf(text, '**paths**')

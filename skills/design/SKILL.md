@@ -174,16 +174,16 @@ and the plan entries, which `lib/spec.mjs check` parses:
   why> |`, the source whose word it is: `answered #<seq>` (the `answered` line of their answer),
   `on record: "<quote>"`, `rule R<n>`, `delegated: "<sentence>"` or `chosen by the run`. Ids are unique across the effort: `D<n>` in the root folder; below it, the folder id
   with `/` written `.`, then `.D<n>` (`foundations.entities.D3`).
-- `## Design`: this layer's design at its level of detail, which is only what the layer below
-  needs from it. A high layer talks in parts and how they interact; a low one in interfaces and
-  data shapes. Diagrams where they show more than prose.
+- `## Design`: only what the layer below needs from this one: the approach and why, the parts and
+  their duties, algorithms as ideas, how parts relate and data flows, the contracts between them
+  (public names, shapes, semantics), invariants, failure policy. A high layer talks in parts and
+  how they interact, the lowest in the contracts between its tasks; none says what lies inside one
+  task. Diagrams where they show more than prose.
 - `## Plan`: the entries, below.
 - `## Open questions`: `- **blocking:** …`, `- **parked (reopens at <x>):** …`,
   `- **lookup:** …`, `- **compost:** …`. A `lookup` that gates work becomes a `task` entry the
   gated entry lists in `after`.
 - `## Evidence`: a pointer to `evidence.md`, with every coverage gap named and what rests on it.
-
-**Status never goes into a spec**: no ticked box, no "approved", no "done". State is derived.
 
 ```
 - **<name>** — <sub-effort | task | deferred | dropped> · realises: D1, D2 · goal: G1 · after: <sibling>, /<path>
@@ -191,7 +191,7 @@ and the plan entries, which `lib/spec.mjs check` parses:
   · rigor: <rigor> · lines: <n> · expects: <path>, … · reads: <path>, … · runs: <command>, … · cites: Design | "<part>", …
   · label: <the work in free text, at most 16 characters: World tests, not world-red>
   <title: one imperative line>
-  <context: free prose>
+  <context: what it makes true and where its edges are, never how>
   - [ ] <criterion> — check: `<command>`
   - [ ] HUMAN: <a criterion the user judges>
 ```
@@ -388,8 +388,11 @@ A spec with an open `blocking` question does not hand off: not to Draft, not to 
 
 ### Draft. Gate: `lib/spec.mjs check` passes and no decision is unrealised
 
-Write Design and Plan at this layer's level of detail. Show each section in chat, and write it
-into the spec once the user okays it. Then run the check:
+Write Design and Plan at this layer's level of detail, as its architect, never its coder: an entry
+says what its task makes true, its edges and contracts, its criteria as observable behaviour, and
+never how (no pseudocode, private names, edit steps or test-literal recipes): that is its
+executor's, who reads the code. Show each section in chat, and write it into the spec once the
+user okays it. Then run the check:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/lib/spec.mjs" check --repo . --effort <e> --folder <id>

@@ -1565,7 +1565,7 @@ owns the record, its validation and every node's derived status.
 | `rigor` | leaf: see [Rigor](#rigor) |
 | `role` | leaf: `none`, `red`, `green`, `audit` |
 | `dispatch` | `{producer?, reviewer?}` each `{model, effort}` — set by the node's author; a producer's only raises the rule's tier (see [Model tier](#model-tier)) |
-| `context` | self-contained prose for the executor |
+| `context` | prose for the executor, self-contained as to intent and contracts, never as to implementation ([Design](#design)) |
 | `retired` | a replan removed it |
 
 Events: `planned`, `replanned`, `dispatched`, `approved`, `merged`, `escalated`, `parked`,
@@ -2191,7 +2191,8 @@ any fails:
    all the testing a leaf gets before it merges ([Verification](#verification)).
 5. **Green when done.** After it merges, the tree builds and the suites pass — except the declared
    failing tests of a `red` leaf, which never reach the effort branch without their green.
-6. **Decided.** Its brief carries every decision the executor needs.
+6. **Decided.** Its brief carries every decision and contract the executor builds to; how it builds
+   is the executor's ([Design](#design), the altitude).
 7. **Fits one executor.** Brief + expected files + reads fit the executor model's context budget
    with headroom for its turns, computed by script from file sizes, at the bytes a token a first
    read measured (`bytes_per_token` in [the numbers table](#the-numbers-table)), and the model's limit. The brief itself
@@ -2710,7 +2711,7 @@ at any depth, and each stage writes what it settles into the spec at once.
 |---|---|---|
 | Analyze | write back the understanding; survey this layer's question, and search for existing solutions when it would build a capability, the two programs side by side; cite every item their runs returned in one `lib/evidence.mjs cite --from-run` | the user confirms or corrects the understanding |
 | Grill | one question at a time, recommendation first; each answer is a Decisions row at once; a cheap choice nothing consumes is defaulted and ruled with the rest at Review; approach drafts when the decision space is open, from the `drafts` program, each recorded as it returns | no `blocking` question is open |
-| Draft | Design and Plan at this layer's level of detail, shown section by section | `lib/spec.mjs check` passes; no decision is unrealised |
+| Draft | Design and Plan at this layer's altitude (below), shown section by section | `lib/spec.mjs check` passes; no decision is unrealised |
 | Review | the `probe` program when earned (by length, or a contract other entries consume); a second round, earned by a resolution that reshaped the design, narrowed by `--since`, the previous round's snapshot; a partial round that left only units open finished by the next narrowed round, and one that lost a channel, ground or a finding probed whole; every round recorded from its run (`lib/approval.mjs reviewed --from-run`); its findings settled with the user, incorporated or discarded, each a recorded disposition, the session's own for a gap it designed away and the user's for an ambiguity or an accepted gap, each settled by one edit in one place; then the user reads the spec | `lib/approval.mjs gate` ratifiable, or the review not earned; and the user's answer chose `Approve` |
 | Approve | a spec never compiled: `lib/approval.mjs approve`, which confirms the user's answer, then `lib/compile.mjs`; a spec compiled before: the `rule` program, which approves the change by ruling or hands back the questions the user must answer ([A changed spec](#a-changed-spec)) | — |
 | Move on | `lib/next.mjs` offers: design a sub-effort, develop, or stop | the user picks |
@@ -2730,8 +2731,32 @@ at any depth, and each stage writes what it settles into the spec at once.
 - **Scale check.** Before the first question the session says whether the work looks small and
   settled enough for `task`. The user can override; complexity found later never downgrades the
   path.
-- **Level of detail.** A layer states only what the layer below needs: a high layer talks in parts
-  and how they interact, a low one in interfaces and data shapes. Depth comes from folders.
+- **Altitude.** A layer states only what the layer below needs: a high layer talks in parts and
+  how they interact, the lowest in the contracts between its tasks. Depth comes from folders. A
+  spec's Design holds what crosses a task boundary or outlives one task: the approach and why, the
+  parts and their responsibilities, algorithms at the level of the idea, how the parts relate and
+  data flows between them, the contracts between tasks (public names, shapes, and the semantics
+  others rely on), invariants, and failure handling as policy. A task entry holds its goal, its
+  scope and boundaries, the contracts it provides and consumes, the decisions it realises, a
+  constraint the code does not show, and criteria stated as observable behaviour: its context is
+  self-contained as to intent and contracts, never as to implementation — no pseudocode, no private
+  names, no placing of one check before another, no edit steps, no recipe for test literals, nothing
+  the code already says. Everything inside a task — its control flow, private names, where a check
+  goes, how its tests are built, its layout within `expects` — is its producer's, which reads the
+  code to learn it (`roles/implementer.md`, `roles/test-author.md`). The planner
+  (`roles/planner.md`), the `design` skill at every layer, the lowest included, and develop's root spec
+  write to this line; a review of a spec attacks only above it ([Probe](#probe)). A task still
+  `cites` the Design parts it builds to, since its executor learns those contracts only from its
+  brief (`citedDesign` in `lib/spec.mjs`). **Why:** a spec that pre-writes its tasks' code is a
+  second copy of the code, written before the facts the code meets, and every review reads it as a
+  claim and finds more precision to ask for. On record, one effort's specs (697 KB) outweighed all
+  the code and tests built from them (444 KB); they named in advance 99% of the files touched, 77%
+  of the new identifiers and 55% of the new declarations, as prose pseudocode (5% of the code's
+  lines appeared in them verbatim), about 2 KB of entry for a 54-line diff; 95% of 732 spec-review
+  findings argued code-level detail, each a planner round; design and its review cost about 85% of
+  the effort and building 15%; and tasks described in more detail were not reworked less. An
+  architect who states the contracts and leaves the inside of a task to its builder buys the same
+  work for the cost of the contracts.
 - **Approach drafts.** The `drafts` program runs one analyst per stance, all at once, each handed
   the question file — the evidence excerpts, the decisions so far and the layer's question — and its
   stance's charge: `minimal-change`, the smallest change that satisfies the decisions so far;

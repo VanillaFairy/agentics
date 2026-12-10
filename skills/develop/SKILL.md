@@ -236,7 +236,7 @@ settled request is its own design, and the user approves the spec before anythin
 
 - **<name>** — task · realises: D1 · goal: G1 · label: <the work> · rigor: <rigor> · lines: <n> · expects: <path>, … · reads: <path>, … · runs: <command>, …
   <title: one imperative line>
-  <context: self-contained, for an executor who never saw this conversation>
+  <context: for an executor who never saw this conversation: its goal, scope, contracts and any constraint the code does not show, never how>
   - [ ] <criterion> — check: `<command>`
 
 ## Open questions

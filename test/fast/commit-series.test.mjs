@@ -406,10 +406,9 @@ test('the bare squash! prefix is what matches, not the words following it', () =
 //
 // A checkpoint is the deliberate stop: a coder that notices it is running long commits its
 // work in progress rather than leaving a dirty tree nothing vouches for. It is a legitimate
-// artifact right up until the series is measured, and at that moment it is the opposite of
-// one — its author committed it to say "unfinished". So its PRESENCE at verification time is
-// what is blocking, not its creation, and the continuation coder dissolves it by squashing it
-// into its next commit.
+// artifact, and blocking only while it is the series tip — its author stopped there to say
+// "unfinished". The continuation coder never rewrites it: its next commit builds on it, and the
+// series is judged on its net diff, so any later commit dissolves it.
 //
 // Two marks, either sufficient. The trailer is load-bearing (it survives a reworded subject,
 // which is what lets the resume ladder trust it); the subject prefix is the readable one.
@@ -425,9 +424,8 @@ test('a checkpoint subject is a blocking finding at verification time', () => {
 })
 
 test('the trailer alone is enough — a reworded subject does not hide a checkpoint', () => {
-  // The case the trailer exists for. A continuation coder that renamed the subject and
-  // stopped short of actually squashing would otherwise present an unfinished series as a
-  // finished one, which is the single failure mode this plugin exists to prevent.
+  // The case the trailer exists for: a checkpoint tip under an ordinary subject would
+  // otherwise present an unfinished series as a finished one.
   const commits = [
     { sha: SHA_A, subject: 'feat: most of the parser', trailers: 'W3', files: ['lib/commit-series.mjs'] },
   ]
@@ -441,9 +439,17 @@ test('the checkpoint prefix is matched without regard to case', () => {
   assert.deepEqual(idsOf(analyzeSeries(commits)), [`${SHA_A} checkpoint-commit true`])
 })
 
-test('a dissolved series carries no checkpoint and no finding', () => {
-  // What the continuation coder is supposed to leave behind: ordinary commits, empty trailer
-  // fields, nothing to dissolve.
+test('a checkpoint followed by a commit is dissolved, not blocking', () => {
+  // The continuation coder never rewrites a checkpoint: its next commit builds on it.
+  const commits = [
+    { sha: SHA_A, subject: 'checkpoint: half of the parser', trailers: 'W3', files: ['lib/commit-series.mjs'] },
+    commit(SHA_B, 'feat: finish the parser', ['lib/commit-series.mjs']),
+  ]
+
+  assert.deepEqual(analyzeSeries(commits), [])
+})
+
+test('a series of ordinary commits carries no finding', () => {
   const commits = [
     { sha: SHA_A, subject: 'feat: the parser', trailers: '', files: ['lib/commit-series.mjs'] },
     { sha: SHA_B, subject: 'test: cover the series checks', trailers: '', files: ['test/commit-series.test.mjs'] },

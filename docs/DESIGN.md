@@ -5669,6 +5669,8 @@ touches a path a rebase round resolved by the role, but the merge that resolved 
 flags a test case removed from a test file the cycle approved. `tests_rewritten[]` names the test
 files the net diff changed that exist at the base, outside `expects` and the cycle's tests, and every
 resolved test: an observation a reviewer rules, never a failure.
+`checkpoint-commit` blocks only a checkpoint at the series tip: a later commit builds on it and
+dissolves it, the series being judged on its net diff and no producer rewriting a commit.
 
 ### Gotcha file
 

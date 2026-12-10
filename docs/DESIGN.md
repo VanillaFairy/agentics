@@ -1316,13 +1316,15 @@ the planner and stops nothing.
 
 **The asker reads the answer before anything runs on it.** When the session's edit answers the
 planner's own question (its `needs_decision` park), the folder's plan first hands the planner the
-question and the user's words as an `answered` message, and the planner returns four things
+question and the user's words — the `answered` lines naming the folder after its park, and no plan
+starts on the park before one is recorded — as an `answered` message, and the planner returns four things
 (`planner_answer`): settled, with its one-line reading beside their words; not settled, with what is
 still open; a different point; and what the answer opens, as questions in the same shape, or none.
 Code keeps the account as an `answer_read` ledger line and sorts what it opens like any question
 (`specAnswerRead` in `lib/boundaries/spec.mjs`). Only a settled answer that opens no question of
-the user's goes on to the check and the review; anything else parks the folder again at once, so
-no review round is bought until the chain is drained.
+the user's goes on to the check and the review; anything else parks the folder again at once, a
+park of the reading dispatch's that the answer before it does not answer, so no review round is
+bought until the chain is drained and no plan starts again until the user answers it.
 
 **A permission has a lifetime.** It is a sentence of the user's on record, asked as a `permission`
 item with the choices for this effort, for this project, or no. For the effort it is a `permission
@@ -3776,7 +3778,7 @@ attached).
 The spec boundaries of a planner's folder are in [Autonomous review](#autonomous-review).
 
 **A record lands once.** A boundary appends a record only while it is not already the node's word
-(`freshRecords`): a stop while it stands, an approval at the same head, a review's claims at the
+(`freshRecords`): a stop while it stands (a park while it stands on the same dispatch's word, `said`), an approval at the same head, a review's claims at the
 same head while they stand, a fault once per node and channel in a run, a `read` once per node and
 ruling dispatch (`said`), a `marked` once per node, source, ranges, files and contract, an `overlap`
 once per pair and head, a message once per node, thread, round and `msg`. So a boundary run again
@@ -4016,7 +4018,8 @@ the planner writes it; one the user writes is parked `needs_design` by the tick 
 folder the planner wrote that its compile parked `spec_changed` (the park's `return`) is re-derived
 once per park: again only when this execution has no planner dispatch on that folder newer than
 that park. One the planner wrote whose spec is edited past its last `prepared` line while it is
-parked (but for `spec_changed`), whose latest stop is released (a `replanned`
+parked (but for `spec_changed`, and a `needs_decision` park until an `answered` line of the user's
+names the folder after it, `answersTo`: the planner's own edits before it asked read as edited too), whose latest stop is released (a `replanned`
 newer than it: a retry, an answer), or which stands under no stop with no plan of it in flight (no
 planner dispatch on it newer than its latest `replanned {reason: compiled}`: the session's edit,
 such as the `runs` a leaf's `command_not_in_runs` asked for, which `rule` leaves to the run), is

@@ -1079,6 +1079,23 @@ test("the planner reads the user's answer to its own question before the edit is
   assert.deepEqual(ledger(w.rig, 'answer_read').map((l) => [l.park, l.state, l.reading]), [[park.seq, 'settled', 'y is added after x']])
 })
 
+test("a planner's question is answered by the user's recorded words alone, and an answer it reads as not settled parks it again", async (t) => {
+  const read = { output: { state: 'not_settled', reading: 'no option was chosen', open: 'one line or two', questions: [] } }
+  const w = world(t, { steps: { ...planner(written, read), ...probing(1, S1) }, writes: { 1: S1 } })
+  assert.equal((await w.run()).outcome, 'prepared', 'the fixture: p is planned and compiled')
+  const said = events(w.rig, 'dispatched', (e) => e.role === 'planner').at(-1).dispatch
+  recordAll(w.rig.xc, [parked('p', 'needs_decision', 'Which?', said)])
+  putSpec(w.rig, EDITED_SPEC)
+  const plans = () => schedule(w.rig.xc, {}).launch.filter((l) => l.unit === 'plan' && l.id === 'p')
+  assert.deepEqual(plans(), [], "the planner's own edit before it asked answers nothing")
+  append(w.rig.repo, E, 'ledger', [{ kind: 'answered', asked: 1, nodes: ['p'], answers: [{ question: 'Which?', answer: 'the first' }], by: 'user' }])
+  assert.deepEqual(plans().map((l) => l.why), ['spec_edited'])
+  assert.equal((await w.run({ why: 'spec_edited' })).outcome, 'stopped')
+  assert.equal(parks(w.rig).length, 2, 'the asker parks again on the answer it read')
+  assert.match(parks(w.rig).at(-1).question, /one line or two/)
+  assert.deepEqual(plans(), [], 'and nothing plans it again until the user answers that')
+})
+
 test('an edited planner spec whose gate is open is prepared and compiled once its plan stop is retried, with no review again', async (t) => {
   const w = world(t, { steps: clean(), writes: { 1: S1 } })
   assert.equal((await w.run()).outcome, 'prepared', 'the fixture: p is planned and compiled')

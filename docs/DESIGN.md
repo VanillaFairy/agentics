@@ -2828,10 +2828,24 @@ The `probe` program attacks a written artefact — a design, a proposal, a spec 
 builds from it. The probers are not the author: each is an analyst handed the document and the
 repository's excerpts and nothing from the author. A prober's findings sit on two rungs
 (**ambiguity** blocks ratification; **gap** is designed away or accepted out loud), and its return
-holds nothing else: an advisory grade is output the prober pays for and nothing reads. A question the artefact's level of detail leaves to its builder — a
-type, a call order, a timing, an edge a planned test's criterion pins — is no finding: the layer
-below or the red test settles it, and a review that blocked on it would keep finding precision in
-the text written to answer the last round, never converging. When a person drives it there is no fix loop: the probe reports and a human rules. The
+holds nothing else: an advisory grade is output the prober pays for and nothing reads.
+
+**A probe attacks the design, at its altitude** ([Design](#design)): a contract readable two ways
+where one part or task hands it to another, an invariant other parts rely on and nobody states, a
+missing part, a wrong approach, machinery nobody asked for, a reinvention, an entry that does not
+realise its decisions. What lies inside one part or task that no other relies on — its control flow,
+names, types, call order, edges, how its tests are built — is outside the charge: the ladder says it
+is no finding, and the `ambiguity` and `invariants` axes (`STANDING_AXES`) hunt only across a
+boundary between parts. Such a point is not raised, so it costs no planner round, and it is
+dropped, not carried as a note to that task's implementer and reviewer. **Why:** a review that
+blocked on it would keep finding precision in the text written to answer the last round, never
+converging, and each finding a planner must incorporate is a round. Dropping it adds nothing:
+whether a prober's point is internal is a judgment, which the prober makes by not raising it (P2),
+and the task's code is read anyway by its leaf reviewer, a judge that wrote none of it (L3), against
+criteria stated as behaviour. A note would need a finding kind, a channel into a leaf's brief and a
+reader for it, to hand a producer an opinion about code not yet written.
+
+When a person drives it there is no fix loop: the probe reports and a human rules. The
 one loop is the [autonomous review](#autonomous-review) of a planner-written spec. The ladder's and
 the disposition's wording are the verbatim blocks `design-severity-ladder` and `probe-disposition`
 in the `design` and `challenge-idea` skills; every prober's brief carries the ladder word for word
@@ -3093,8 +3107,8 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
 2. **Attack.** Before each round the folder's design spend is held to its allowance (below). The
    `probe` program, nested as `probe:<folder>:<n>` (`n` the planner round it follows), reviews the
    spec, with two standing axes beside the four, because nobody else reads a planner-written spec
-   before it is built: `entries` (`PLAN_AXIS` in `lib/briefs/probe.mjs`), whether each entry's work
-   does what the decisions it realises say; and `quiet-choices` (`QUIET_AXIS`), each choice of
+   before it is built: `entries` (`PLAN_AXIS` in `lib/briefs/probe.mjs`), whether each entry's goal
+   and criteria do what the decisions it realises say; and `quiet-choices` (`QUIET_AXIS`), each choice of
    purpose, product, taste or priority the spec makes with no decision behind it. The planner settles
    a quiet choice with a question, which is sorted like any other ([Items](#items)): a detail is
    listed for veto, never held. `since` narrows the review to the spans changed since: the

@@ -457,12 +457,12 @@ left open in. A failed channel, a short search, other unreached ground or an unr
 probe the whole spec, no `--since`. An edit shuts the gate until a review reads it.
 
 <!-- agentics:verbatim design-severity-ladder -->
-- **ambiguity** — a term, contract, or interface the design leaves readable two ways. Blocks
-  ratification. The archetype is one name with two incompatible definitions in the same
-  document: every consumer implements one of them, the mismatch is invisible until
-  integration, and it costs a rework round rather than a sentence. A question the document's
-  level of detail leaves to its builder — a type, a call order, a timing, an edge a planned
-  test's criterion pins — is no finding, however precise the answer it lacks.
+- **ambiguity** — a term, contract, or interface the design leaves readable two ways where one
+  part hands it to another. Blocks ratification. The archetype is one name with two incompatible
+  definitions in the same document: every consumer implements one of them, the mismatch is
+  invisible until integration, and it costs a rework round rather than a sentence. What lies inside
+  one part or task that no other relies on (its control flow, names, types, call order, edges, how
+  its tests are built) is its builder's: no finding, however precise the answer it lacks.
 - **gap** — a growth axis or requirement the design names but cannot absorb without rework.
   Resolved, or explicitly accepted by the user with the cost stated. Never silently carried.
 <!-- /agentics:verbatim -->

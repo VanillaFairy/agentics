@@ -2216,13 +2216,14 @@ A writer is told each bound, and a byte bound refuses only past it by more than 
 (`pastBound`): a bound keeps a spec reasonable, and a writer a little past it has not made it
 unreasonable. A folder is held to `split_by_size` from its first approval or preparation, like every
 spec rule (`rulesOf`); one approved before the rule, or one the user kept whole on their word (a
-`kept_whole` line, [The user's word](#the-users-word)), is held only to what one part of a brief is
-planned to hold (`PART_BYTES`), exactly, the read budget a prober reads it within. Only the user keeps a folder whole: a
+`kept_whole` line, [The user's word](#the-users-word)), is held only to what a model can read
+(`WINDOW_BYTES`): the read budget is the plugin's own number and holds none of the user's work, so
+a prober reads a spec past it over budget, declared. Only the user keeps a folder whole: a
 planner that cannot split answers `unsplittable`. The whole spec is measured as a prober's brief
 holds it (`artefactPart` in `lib/briefs/probe.mjs`, every line after its number), Design and Evidence
 and every file of the effort's store its links reach, whatever part of it a brief holds, so linking
-text away hides none of it, and a spec that passes the check is never read over budget at a probe
-for its own size. A planner's brief states the bounds its folder is held to (`plannerBrief`, `specBounds`),
+text away hides none of it, and a spec held to `split_by_size` that passes the check is never read
+over budget at a probe for its own size. A planner's brief states the bounds its folder is held to (`plannerBrief`, `specBounds`),
 and the check after each of its rounds sends a spec past them back to it as `problems` before any
 probe round is spent on it. No bound sums an
 effort's specs: an integration reviewer holds a sub-effort's spec only as a digest its brief bounds

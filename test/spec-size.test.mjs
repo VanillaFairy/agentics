@@ -1,6 +1,6 @@
 // A spec is planned against the size bounds its folder is held to, and refused at its check, before
 // any reader is briefed with it: under `split_by_size` its design part and its whole spec, with a
-// writer's slack, and the decisions of each task; without that rule, what one part of a brief holds.
+// writer's slack, and the decisions of each task; without that rule, what a model can read.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path'
 
 import { append } from '../lib/ledger.mjs'
 import { num } from '../lib/numbers.mjs'
-import { PART_BYTES } from '../lib/roles.mjs'
+import { PART_BYTES, WINDOW_BYTES } from '../lib/roles.mjs'
 import { checkFolder } from '../lib/spec.mjs'
 import { specPath } from '../lib/store.mjs'
 
@@ -75,19 +75,24 @@ test('once work has merged under a folder its plan is past splitting, so its siz
   assert.deepEqual(sizeProblems(repo, 'a'), [])
 })
 
-test('a folder approved before split_by_size is held only to what one part of a brief holds', (t) => {
-  const repo = world(t, { '.': designPart(PART_BYTES - 5000) })
-  ledger(repo, [{ kind: 'approved', folder: '.', hash: 'h', decisions: [], by: 'user', rules: ['goal_forms', 'decision_sources'] }])
-  assert.deepEqual(sizeProblems(repo, '.'), [])
-  const past = world(t, { '.': designPart(PART_BYTES + 1) })
-  ledger(past, [{ kind: 'approved', folder: '.', hash: 'h', decisions: [], by: 'user', rules: ['goal_forms', 'decision_sources'] }])
-  assert.match(sizeProblems(past, '.').join(), new RegExp('one reader may be briefed with ' + PART_BYTES))
+test('a folder approved before split_by_size is held only to what a model can read', (t) => {
+  const approvedBefore = (bytes) => {
+    const repo = world(t, { '.': designPart(bytes) })
+    ledger(repo, [{ kind: 'approved', folder: '.', hash: 'h', decisions: [], by: 'user', rules: ['goal_forms', 'decision_sources'] }])
+    return sizeProblems(repo, '.')
+  }
+  assert.deepEqual(approvedBefore(PART_BYTES + 1), [], 'past the read budget a part is planned to hold')
+  assert.match(approvedBefore(WINDOW_BYTES + 1).join(), new RegExp('no model can read more than ' + WINDOW_BYTES))
 })
 
-test("the user's word to keep a folder whole lifts split_by_size from it, and leaves the capacity", (t) => {
-  const repo = world(t, { '.': designPart(DESIGN * 2) })
-  ledger(repo, [{ kind: 'kept_whole', folder: '.', hash: 'h', by: 'user' }])
-  assert.deepEqual(sizeProblems(repo, '.'), [])
+test("the user's word to keep a folder whole lifts split_by_size from it, and leaves the window", (t) => {
+  const kept = (bytes) => {
+    const repo = world(t, { '.': designPart(bytes) })
+    ledger(repo, [{ kind: 'kept_whole', folder: '.', hash: 'h', by: 'user' }])
+    return sizeProblems(repo, '.')
+  }
+  assert.deepEqual(kept(Math.max(DESIGN * 2, PART_BYTES + 1)), [])
+  assert.match(kept(WINDOW_BYTES + 1).join(), /no model can read more than/)
 })
 
 const task = (name, decisions) => '- **' + name + '** — task · realises: ' + decisions.join(', ') + ' · rigor: trivial · role: none\n  Do it.\n  - [ ] it works — check: `true`'

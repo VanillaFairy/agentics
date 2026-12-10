@@ -12,7 +12,7 @@ import {
 import { specBounds } from '../../lib/atomicity.mjs'
 import { num } from '../../lib/numbers.mjs'
 import { requestOf } from '../../lib/reactions.mjs'
-import { PART_BYTES } from '../../lib/roles.mjs'
+import { WINDOW_BYTES } from '../../lib/roles.mjs'
 import { deriveStatus, liveNodes, normalizeNode } from '../../lib/tree.mjs'
 
 const leaf = (extra = {}) => normalizeNode({
@@ -244,7 +244,7 @@ test('a planner is told the size bounds its folder is held to', () => {
   for (const s of ['at most ' + num('spec_bytes') + ' bytes', 'without its Plan at most ' + num('design_bytes') + ' bytes',
     'each task realises at most ' + num('task_decisions') + ' decisions']) assert.ok(held.includes(s), s)
   const before = plannerBrief(planner())
-  assert.ok(before.includes('at most ' + PART_BYTES + ' bytes. ') && !before.includes('without its Plan'), 'a folder approved before the rule is told only what one part holds')
+  assert.ok(before.includes('at most ' + WINDOW_BYTES + ' bytes. ') && !before.includes('without its Plan'), 'a folder approved before the rule is told only what a model can read')
 })
 
 test('a planner rewriting a spec is handed its current text', () => {

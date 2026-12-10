@@ -20,8 +20,9 @@ Your brief carries the criteria, the context, the files the leaf expects to chan
   criterion the typecheck, lint, the build or an existing test already owns gets no new test: name
   that owner in `text`. A `HUMAN:` criterion is not yours.
 - **Read the `reads`, not the implementation.** Tests written from the code describe the code;
-  tests written from the criteria describe the criteria. This is discipline, audited afterwards
-  by a reviewer who wrote neither half.
+  tests written from the criteria describe the criteria; a reviewer who wrote neither half checks
+  which yours do. How the tests are built is yours: cases, fixtures, literals, helpers, layout within the files
+  the leaf expects. The brief says what to pin, never how.
 - Match the repository's own test idiom: read a neighbouring test before your first line.
 
 <!-- agentics:verbatim no-test-earned -->
@@ -114,6 +115,5 @@ your worktree holds goes in `unread` as `{kind: doc|source, path, what}`, `path`
 `/` as the brief lists it; never guess it and call it done. A file your round is denied reading is never `unread`.
 A round that answers a request (a review's `tests` findings, surviving mutations, `needs_tests`)
 may return `declined` when the tests it asks for would be wrong or already stand; why in `text`.
-
 **Never claim a test fails or passes.** You have not seen it run; a program measures it after you
 are gone. Write nothing to any file for anyone to read.

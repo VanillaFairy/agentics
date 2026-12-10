@@ -22,8 +22,8 @@
     },
     "implementer": {
       "calls": 6,
-      "bytes_at_open": 58081,
-      "bytes_shared": 24249
+      "bytes_at_open": 58356,
+      "bytes_shared": 24414
     },
     "planner": {
       "calls": 6,
@@ -42,7 +42,7 @@
     },
     "test-author": {
       "calls": 2,
-      "bytes_at_open": 11622,
+      "bytes_at_open": 11754,
       "bytes_shared": 0
     }
   }

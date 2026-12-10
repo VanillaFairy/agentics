@@ -1315,8 +1315,8 @@ is the record of whose word it is. Every A question in the return parks the fold
 the planner and stops nothing.
 
 **The asker reads the answer before anything runs on it.** When the session's edit answers the
-planner's own question (its `needs_decision` park), the folder's plan first hands the planner the
-question and the user's words — the `answered` lines naming the folder after its park, and no plan
+planner's own question (its `needs_decision` park, standing or released by the compile of the
+spec that carries the answer), the folder's plan first hands the planner the question and the user's words — the `answered` lines naming the folder after its park, and no plan
 starts on the park before one is recorded — as an `answered` message, and the planner returns four things
 (`planner_answer`): settled, with its one-line reading beside their words; not settled, with what is
 still open; a different point; and what the answer opens, as questions in the same shape, or none.
@@ -3083,7 +3083,10 @@ it through these same steps; its preparation clears the park its own compile rai
 planner wrote whose spec the session edited on the user's word, answering a park on it (an
 integration review's `spec_defect` or `integration_critical`, standing or retried), is not ruled:
 the next tick hands the edit to the planner's path with no planner write first. The edit is checked
-as the user's (its problems escalate `spec_refused`); a gate already open on that very text is
+as the user's (its problems escalate `spec_refused`), but for a decision its parent entry hands it
+that no entry realises (`carried`, as an answer carried into the parent leaves it): that goes to the
+planner as a `problems` message naming the decision's text, and the text its round leaves is the one
+reviewed. A gate already open on that very text is
 prepared at once, else it is reviewed and its findings settled by the planner; it is prepared and
 compiled, and its preparation releases the park it answers (`replanned {reason: spec_edited}`). A
 stop of that plan the session releases, by `retry` or an answer, goes on from the step that stopped, so an edited spec whose gate opens on
@@ -5385,7 +5388,8 @@ so a bare name in `after` names one entry or group wherever it sits. `parseSpec`
 groups beside the entries (`{name, line, title, context, after}`), and each entry carries its
 `group` (`''` above the first heading); `entryId` gives the node id compile builds from one.
 `node lib/spec.mjs check --repo <r> --effort <e> --folder <id>` prints `{folder, problems}`, each
-problem `{file, line, problem}`.
+problem `{file, line, problem}`, and `carried: true` on a decision the parent entry hands a
+planner-written folder that no entry realises.
 
 ### Ledger lines
 

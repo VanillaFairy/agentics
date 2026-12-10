@@ -13,7 +13,8 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 
-import { approvalState, recordReviewed } from '../lib/approval.mjs'
+import { approvalState, recordApproval, recordReviewed } from '../lib/approval.mjs'
+import { compileEffort } from '../lib/compile.mjs'
 import { editedPlanKey, schedule, stoppedAt } from '../lib/boundaries/execution.mjs'
 import { escalated, parked, recordAll } from '../lib/boundaries/records.mjs'
 import { guidanceOf, leafBrief } from '../lib/brief.mjs'
@@ -1094,6 +1095,29 @@ test("a planner's question is answered by the user's recorded words alone, and a
   assert.equal(parks(w.rig).length, 2, 'the asker parks again on the answer it read')
   assert.match(parks(w.rig).at(-1).question, /one line or two/)
   assert.deepEqual(plans(), [], 'and nothing plans it again until the user answers that')
+})
+
+test("an answer the session carries into the parent as a decision for the asker goes to its planner with the decision, never to the session", async (t) => {
+  const read = { output: { state: 'settled', reading: 'one line per wish', open: '', questions: [] } }
+  const carried = EDITED_SPEC.replace('realises: D1 · rigor: trivial', 'realises: D1, D2 · rigor: trivial')
+  const w = world(t, { steps: { ...planner(written, read, written), ...probing(1, S1), ...probing(3, carried, [], { after: S1 }) }, writes: { 1: S1, 3: carried } })
+  assert.equal((await w.run()).outcome, 'prepared', 'the fixture: p is planned and compiled')
+  const said = events(w.rig, 'dispatched', (e) => e.role === 'planner').at(-1).dispatch
+  putSpec(w.rig, EDITED_SPEC)
+  recordAll(w.rig.xc, [parked('p', 'needs_decision', 'Which?', said)])
+  append(w.rig.repo, E, 'ledger', [{ kind: 'answered', asked: 1, nodes: ['p'], answers: [{ question: 'Which?', answer: 'One line' }], by: 'user' }])
+  writeFileSync(specPath(w.rig.repo, E, '.'), rootSpec()
+    .replace('| D1 | do it | rule R1: asked for |', '| D1 | do it | rule R1: asked for |\n| D2 | one line | rule R1: asked for |')
+    .replace('author: planner', 'author: planner · realises: D2'))
+  assert.equal(recordApproval(w.rig.repo, E, '.').ok, true)
+  assert.equal(compileEffort(w.rig.repo, E).ok, true)
+  assert.notEqual(readTree(w.rig.repo, E).status.get('p').status, 'parked', 'the fixture: the compile releases the answered park')
+  assert.deepEqual(schedule(w.rig.xc, {}).launch.filter((l) => l.unit === 'plan' && l.id === 'p').map((l) => l.why), ['spec_edited'])
+
+  assert.equal((await w.run({ why: 'spec_edited' })).outcome, 'prepared')
+  assert.deepEqual(escalations(w.rig), [])
+  assert.deepEqual(messages(w.rig, 'answered').map((m) => m.payload.answers.map((a) => a.answer)), [['One line']], 'the asker reads the answer')
+  assert.match(renderMessage(messages(w.rig, 'problems')[0]), /D2 \(one line\)/, 'and is handed the decision to realise')
 })
 
 test('an edited planner spec whose gate is open is prepared and compiled once its plan stop is retried, with no review again', async (t) => {

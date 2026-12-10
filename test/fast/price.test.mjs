@@ -8,7 +8,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { num } from '../../lib/numbers.mjs'
-import { addedOf, afterEventOf, renderPrice, sessionUsd } from '../../lib/status.mjs'
+import { addedOf, afterEventOf, equalKeysText, renderPrice, sessionUsd } from '../../lib/status.mjs'
 
 const leaf = (id) => [id, { id, kind: 'leaf', deps: [] }]
 const nodes = new Map([['.', { id: '.', kind: 'composite', deps: [] }], leaf('a'), leaf('b'), leaf('c')])
@@ -55,4 +55,10 @@ test('renderPrice says so where a part has no measurement, and computes the adde
   assert.ok(line.includes('about $40.00 dispatched, from 3 earlier efforts. This session about $6.50 (2).'))
   assert.match(line, /On record more was spent after answers, retries and findings than before them; on record none to 70 tasks were added per 100 planned once a folder's build began \(7 to 30 in 3\)\./)
   assert.ok(renderPrice({ ...none, session: { usd: null, n: 0, unpriced: ['x'] } }).includes('This session: not priced (x).'))
+})
+
+test('the equal-key line counts each role on its node, most first, a call on no node by its role', () => {
+  const k = (role, node) => ({ role, node })
+  const again = [k('planner', 'a'), k('scout', ''), k('scout', ''), k('planner', 'b'), k('scout', '')]
+  assert.equal(equalKeysText(again), 'Dispatched again at an equal key: 5 (3 scout, 1 planner on a, 1 planner on b).')
 })

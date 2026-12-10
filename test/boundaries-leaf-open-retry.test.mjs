@@ -51,6 +51,17 @@ test('a raise on the previous round\'s close renews the thread on the raised tie
   assert.deepEqual(raised.tier, { model: 'sonnet', effort: 'low', by: 'raised' }, 'one step above the thread\'s own tier')
 })
 
+test('a producer tier the plan declares opens the thread, and a raise steps one above it', async (t) => {
+  const declared = { model: 'sonnet', effort: 'high' }
+  const { xc } = setup(t, [leaf('a', { expects: ['src/a.mjs'], dispatch: { producer: declared } })])
+  const first = await leafOpen(xc, { node: 'a' })
+  assert.deepEqual(first.tier, { ...declared, by: 'declared' })
+  ran(xc, { node: 'a', round: 1, role: 'implementer', thread: 'producer:a', ...declared, ret: { status: 'done' } })
+  closed(xc, { node: 'a', role: 'implementer', round: 1, raise: true })
+  const raised = await leafOpen(xc, { node: 'a' })
+  assert.deepEqual([raised.fresh, raised.tier], ['raised', { model: 'opus', effort: 'medium', by: 'raised' }])
+})
+
 test('a raise on the previous round\'s review renews the thread on the raised tier', async (t) => {
   const { xc } = setup(t, [leaf('a', { expects: ['src/a.mjs'], provides: [{ name: 'A', paths: ['src/a.mjs'] }] })])
   await leafOpen(xc, { node: 'a' })

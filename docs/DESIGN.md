@@ -1564,7 +1564,7 @@ owns the record, its validation and every node's derived status.
 | `shared[]` | composite: designated shared files for its subtree (the [coupled lane](#coupled-work)) |
 | `rigor` | leaf: see [Rigor](#rigor) |
 | `role` | leaf: `none`, `red`, `green`, `audit` |
-| `dispatch` | `{producer?, reviewer?}` each `{model, effort}` — set by the node's author; a producer's only raises the rule's tier (see [Model tier](#model-tier)) |
+| `dispatch` | `{producer?, reviewer?}` each `{model, effort}` — set by the node's author, and stands above or below the row; a producer's never below the marked floor (see [Model tier](#model-tier)) |
 | `context` | prose for the executor, self-contained as to intent and contracts, never as to implementation ([Design](#design)) |
 | `retired` | a replan removed it |
 
@@ -4580,22 +4580,31 @@ run picks one.
 
 | row | tier |
 |---|---|
-| implementer | sonnet, high |
-| implementer/marked | opus, medium |
-| test-author, auditor, reviewer, ruler, analyst, planner | opus, medium |
+| implementer, implementer/marked, test-author, auditor, reviewer, ruler, analyst, planner | opus, medium |
 | analyst/rejudge | haiku, low |
 | scout | sonnet, high |
 | historian, doc-researcher, investigator | sonnet, medium |
 
 A leaf's producer is tiered before it runs, because the faults that cost most are quiet ones: work
 that passes its own close and is found wrong several merges later, where no fix round or check
-signals it. A failed round is no measure of whether the tier was right. A producer runs its role's
-row unless the leaf is a yardstick (`red`, `audit`, or one that `provides` a contract) or carries a
-**marker**: it realises 3 or more decisions, expects 4 or more files, or consumes a contract
-(`hasMarker` and `isYardstick` in `lib/tree.mjs`). Such a leaf's producer, whichever role produces
-it, runs at least at `implementer/marked`. On the records, an implementer leaf with no marker was
-caught wrong after merging about one time in seven, one with a marker about two in five; re-run
-from the same brief, opus at medium left about half the quiet faults sonnet at medium did.
+signals it. A failed round is no measure of whether the tier was right.
+
+**A declared tier stands.** A task's entry may state `dispatch: producer=<model>/<effort>`, and its
+producer runs at it, above the row or below it. An entry that states none runs at its role's row,
+and the implementer's is opus at medium: a task's entry stays at the architect's altitude and leaves
+everything inside the task to its producer ([Design](#design)), so a producer that designs inside
+its task is not safely sonnet by default, and a cheaper tier is a choice someone states.
+
+**The marker floor.** Whatever the declaration, a leaf that is a yardstick (`red`, `audit`, or one
+that `provides` a contract) or carries a **marker** — it realises 3 or more decisions, expects 4 or
+more files, or consumes a contract (`hasMarker` and `isYardstick` in `lib/tree.mjs`) — runs its
+producer, whichever role produces it, at least at `implementer/marked`. On the records, an
+implementer leaf with no marker was caught wrong after merging about one time in seven, one with a
+marker about two in five; re-run from the same brief, opus at medium left about half the quiet
+faults sonnet at medium did. The marked row equals the implementer's, and stays a row of its own:
+it is the floor a cheaper declaration, or a lower row the user names for a producer's role, does
+not go under, and the user names it apart from either.
+
 `analyst/rejudge` ([The drift ladder](#the-drift-ladder)) is the narrow question any doubt routes
 to a fuller search, so being too cheap there can cost
 money but never correctness.
@@ -4613,16 +4622,19 @@ What picks a call's tier, first match wins:
    `EFFORTS`, before the program starts (`config_unreadable`, `namedRows`). An execution's latest
    `tiers_named {rows, ground}` state record names rows too, for that execution alone; the config
    wins where both name one.
-4. **Declared** — a node's author sets `dispatch` per stage. A producer's raises its row and never
-   lowers it, so a declaration cannot undo the marker rule; a reviewer's is taken as given. The
-   planner is not asked to declare one: code tiers each producer from the entry's fields.
+4. **Declared** — a node's author sets `dispatch` per stage, and it stands above its row or below
+   it: a producer's as its author chose it for the task, a reviewer's as given.
 5. **Row** — the call's class's row.
+
+Under Named, Declared and Row, a yardstick or marked leaf's producer is lifted to the marker floor
+when it is below it; a floor the user named stands in either direction.
 
 The call's `dispatched` line records what picked it as `tier_by` (`row:<name>`, `named`, `raised`,
 `declared` or `resumed`), and a leaf's producer or reviewer call the entry's `facts {rigor, role,
 decisions, expects, consumes, provides}`, the counts and flags its class is read from, so any class
-can be formed again from the records. A leaf's review record keeps `producer_tier`, the tier of the
-producer round it read.
+can be formed again from the records. `declared` marks the tiers a plan's author chose, so a replay can
+set each choice beside what its leaf cost and how it ended; nothing tunes them by itself. A leaf's
+review record keeps `producer_tier`, the tier of the producer round it read.
 
 ### Landing and drift
 

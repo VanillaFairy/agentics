@@ -1,6 +1,6 @@
 // test/fast/tiers.test.mjs — pins how a call's tier is picked: each class's row, the marker floor at its
-// thresholds, the plan author's declaration (a producer's only raises), a named row in both
-// directions, a raise, a resume, and the named rows read from config and an execution's record.
+// thresholds, the plan author's declaration in both directions, a named row in both directions, a
+// raise, a resume, and the named rows read from config and an execution's record.
 //
 // Design: docs/DESIGN.md#model-tier.
 
@@ -35,23 +35,29 @@ test("a leaf with no marker runs its producer on the role's row", () => {
   assert.deepEqual(tierOf({ role: 'implementer', leaf: leaf() }), row('implementer'))
 })
 
-test('each marker puts the producer on the marked row, from its threshold up', () => {
+test('an entry that declares no producer tier runs its implementer at opus, medium', () => {
+  assert.deepEqual(plain(tierOf({ role: 'implementer', leaf: leaf() })), { model: 'opus', effort: 'medium' })
+})
+
+const cheap = { model: 'haiku', effort: 'low' }
+
+test('each marker lifts a producer declared below the marked row to it, from its threshold up', () => {
   const below = [leaf({ decisions: ids(2) }), leaf({ expects: files(3) }), leaf()]
   const at = [leaf({ decisions: ids(3) }), leaf({ expects: files(4) }), leaf({ consumes: [contract('c')] })]
   for (const l of below) {
     assert.equal(hasMarker(l), false)
-    assert.deepEqual(tierOf({ role: 'implementer', leaf: l }), row('implementer'))
+    assert.deepEqual(tierOf({ role: 'implementer', leaf: l, declared: cheap }), { ...cheap, by: 'declared' })
   }
   for (const l of at) {
     assert.equal(hasMarker(l), true)
-    assert.deepEqual(tierOf({ role: 'implementer', leaf: l }), row(MARKED))
+    assert.deepEqual(tierOf({ role: 'implementer', leaf: l, declared: cheap }), row(MARKED))
   }
 })
 
-test("a yardstick leaf's producer runs on the marked row", () => {
+test("a yardstick leaf's producer declared below the marked row is lifted to it", () => {
   for (const l of [leaf({ role: 'red' }), leaf({ role: 'audit' }), leaf({ provides: [contract('store-paths')] })]) {
     assert.equal(isYardstick(l), true)
-    assert.deepEqual(tierOf({ role: 'implementer', leaf: l }), row(MARKED), l.role)
+    assert.deepEqual(tierOf({ role: 'implementer', leaf: l, declared: cheap }), row(MARKED), l.role)
   }
 })
 
@@ -68,11 +74,10 @@ test("an author's producer declaration above the row is taken", () => {
   assert.deepEqual(tierOf({ role: 'implementer', leaf: leaf({ role: 'red' }), declared: given }), { ...given, by: 'declared' })
 })
 
-test("an author's producer declaration below the row is raised to it", () => {
-  const cheap = { model: 'haiku', effort: 'low' }
-  assert.deepEqual(tierOf({ role: 'implementer', leaf: leaf(), declared: cheap }), row('implementer'))
-  assert.deepEqual(tierOf({ role: 'implementer', leaf: leaf({ role: 'red' }), declared: cheap }), row(MARKED))
-  assert.deepEqual(tierOf({ role: 'implementer', leaf: leaf({ consumes: [contract('c')] }), declared: { model: 'sonnet', effort: 'xhigh' } }), row(MARKED))
+test("an author's producer declaration below the row stands", () => {
+  for (const given of [{ model: 'sonnet', effort: 'high' }, { model: 'haiku', effort: 'low' }]) {
+    assert.deepEqual(tierOf({ role: 'implementer', leaf: leaf(), declared: given }), { ...given, by: 'declared' })
+  }
 })
 
 test("an author's reviewer declaration is taken as given, above the row or below it", () => {
@@ -90,6 +95,7 @@ test('a named row stands in either direction, over the declaration and the marke
   assert.deepEqual(tierOf({ role: 'planner', named: { planner: low } }), { ...low, by: 'named' })
   assert.deepEqual(tierOf({ role: 'scout', named: { scout: high } }), { ...high, by: 'named' })
   assert.deepEqual(tierOf({ role: 'reviewer', declared: high, named: { reviewer: low } }), { ...low, by: 'named' })
+  assert.deepEqual(tierOf({ role: 'implementer', leaf: leaf(), declared: low, named: { implementer: high } }), { ...high, by: 'named' })
   assert.deepEqual(tierOf({ role: 'implementer', leaf: leaf({ role: 'red' }), named: { [MARKED]: low } }), { ...low, by: 'named' })
 })
 

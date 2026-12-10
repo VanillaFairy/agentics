@@ -1,7 +1,7 @@
 // A spec is planned against the size bounds its folder is held to, and refused at its check, before
 // any reader is briefed with it: under `split_by_size` its design part and its whole spec, with a
 // writer's slack, and without that rule what a model can read; under `task_size` the lines each task
-// is expected to change.
+// is expected to change; under `task_tier` the producer tier each task of the planner's states.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -99,8 +99,9 @@ test("the user's word to keep a folder whole lifts split_by_size from it, and le
 const FLOOR = num('task_lines_floor')
 const CEILING = num('task_lines_ceiling')
 /** A task entry: its `lines` (none when null), what it waits on, its rigor and role. */
-const task = (name, lines, { after = [], rigor = 'trivial', role = 'none' } = {}) => '- **' + name + '** — task' +
+const task = (name, lines, { after = [], rigor = 'trivial', role = 'none', producer = '' } = {}) => '- **' + name + '** — task' +
   (after.length ? ' · after: ' + after.join(', ') : '') + ' · rigor: ' + rigor + ' · role: ' + role + (lines === null ? '' : ' · lines: ' + lines) +
+  (producer ? ' · dispatch: producer=' + producer : '') +
   '\n  Do ' + name + '.\n  - [ ] it works — check: `true`'
 const sizeOf = (repo) => checkFolder(repo, E, '.').problems.map((p) => p.problem).filter((p) => /lines|states no size/.test(p))
 const small = FLOOR - 1
@@ -140,4 +141,25 @@ test('a folder approved before task_size, or kept whole on the user\'s word, is 
   const kept = world(t, { '.': plan })
   ledger(kept, [{ kind: 'kept_whole', folder: '.', hash: 'h', by: 'user' }])
   assert.deepEqual(sizeOf(kept), [])
+})
+
+const tierOf = (repo, folder) => checkFolder(repo, E, folder).problems.map((p) => p.problem).filter((p) => /producer tier/.test(p))
+
+test('a task the planner wrote states its producer tier under task_tier; one the user wrote may', (t) => {
+  const plan = (producer) => body('S', [task('b', small, { producer }), task('c', small, { producer: 'opus/high' })].join('\n'))
+  const repo = world(t, { '.': body('Root', [task('a', small), '- **s** — sub-effort · author: planner\n  Do s.'].join('\n')), s: plan('') })
+  assert.deepEqual(tierOf(repo, '.'), [])
+  assert.deepEqual(tierOf(repo, 's'), ['task b states no producer tier: write `dispatch: producer=<model>/<effort>`, the model and effort its work asks of its producer'])
+  const stated = world(t, { '.': body('Root', '- **s** — sub-effort · author: planner\n  Do s.'), s: plan('haiku/low') })
+  assert.deepEqual(tierOf(stated, 's'), [])
+})
+
+test('a folder approved before task_tier, or kept whole on the user\'s word, is held to no producer tier', (t) => {
+  const specs = { '.': body('Root', '- **s** — sub-effort · author: planner\n  Do s.'), s: body('S', task('b', small)) }
+  const before = world(t, specs)
+  ledger(before, [{ kind: 'prepared', folder: 's', hash: 'h', review: 'r', by: 'planner', rules: ['goal_forms', 'decision_sources', 'split_by_size', 'task_size'] }])
+  assert.deepEqual(tierOf(before, 's'), [])
+  const kept = world(t, specs)
+  ledger(kept, [{ kind: 'kept_whole', folder: 's', hash: 'h', by: 'user' }])
+  assert.deepEqual(tierOf(kept, 's'), [])
 })

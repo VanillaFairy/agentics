@@ -234,7 +234,7 @@ settled request is its own design, and the user approves the spec before anythin
 
 ## Plan
 
-- **<name>** — task · realises: D1 · goal: G1 · label: <the work> · rigor: <rigor> · lines: <n> · expects: <path>, … · reads: <path>, … · runs: <command>, …
+- **<name>** — task · realises: D1 · goal: G1 · label: <the work> · rigor: <rigor> · lines: <n> · dispatch: producer=<model>/<effort> · expects: <path>, … · reads: <path>, … · runs: <command>, …
   <title: one imperative line>
   <context: for an executor who never saw this conversation: its goal, scope, contracts and any constraint the code does not show, never how>
   - [ ] <criterion> — check: `<command>`
@@ -249,7 +249,7 @@ No survey ran: the request named its ground.
 - **Decisions** are the request's items, one per item, `D1`…`Dn`, in the user's words and nothing
   added. Every `Dn` is realised by an entry.
 - **Plan**: a `task` for each item triage found atomic with known ground, rigor per
-  `docs/DESIGN.md#rigor`, `lines` the lines its change is expected to add and delete, every criterion naming its check (the tests the change clearly affects,
+  `docs/DESIGN.md#rigor`, `lines` the lines its change is expected to add and delete, `dispatch` its producer's model and effort (opus where the task designs or reasons across modules, sonnet where the code already shows its shape), every criterion naming its check (the tests the change clearly affects,
   and from the gray area fast tests only, never big ones) or starting `HUMAN:`, and in `runs` each project
   command the work runs beyond build, tests and its checks (codegen, an asset script); a removal's tasks as
   triage planned them; otherwise one `sub-effort` with `author: planner` realising the items it covers.

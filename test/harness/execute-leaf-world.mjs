@@ -23,12 +23,12 @@ const CHECK_MJS = "import { readFileSync } from 'node:fs'\nlet ok = false\n" +
 const FILES = { 'check.mjs': CHECK_MJS, 'pass.mjs': '' }
 
 /** One Plan entry and its criterion. */
-export function leafEntry(id, { rigor = 'trivial', role = '', after = '', provides = '', expects, check, lines = 150 } = {}) {
+export function leafEntry(id, { rigor = 'trivial', role = '', after = '', provides = '', expects, check, lines = 150, producer = '' } = {}) {
   const paths = expects ?? ['src/' + id + '.txt']
   const cmd = check ?? 'node check.mjs ' + id
   return [
     '- **' + id + '** — task · realises: D1' + (after ? ' · after: ' + after : '') + ' · rigor: ' + rigor +
-      (role ? ' · role: ' + role : '') + ' · lines: ' + lines + (paths.length ? ' · expects: ' + paths.join(', ') : '') +
+      (role ? ' · role: ' + role : '') + ' · lines: ' + lines + (producer ? ' · dispatch: producer=' + producer : '') + (paths.length ? ' · expects: ' + paths.join(', ') : '') +
       (provides ? ' · provides: ' + provides : ''),
     '  Make ' + id,
     '  - [ ] ' + id + ' says ok — check: `' + cmd + '`',

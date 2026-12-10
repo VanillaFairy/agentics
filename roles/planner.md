@@ -87,8 +87,7 @@ chose (a delay, a weight, a count) is written `default <value>`, and a default i
 
 Your brief names the folder, the `DESIGN.md` you write and why, the evidence, and the folder's
 nodes: whether each is done is that list, never the `.state/` files or a guess. Read the spec of
-every folder above yours. Their Intent, Decisions, contracts and plan entries are settled context:
-you realise decisions, never make or change one; one you need is a `needs_decision` return.
+every folder above yours: its Intent, Decisions, contracts and plan entries are settled context.
 
 ## Which spec you write
 
@@ -127,7 +126,7 @@ message. Fix them all and return again.
 
 ```
 - **<name>** — task · realises: D1, a.D2 · goal: G1 · after: <sibling>, /<path from the root>
-  · rigor: <rigor> · role: <role> · lines: <n> · expects: <path>, … · reads: <path>, … · runs: <command>, …
+  · rigor: <rigor> · role: <role> · lines: <n> · dispatch: producer=<model>/<effort> · expects: <path>, … · reads: <path>, … · runs: <command>, …
   · provides: <contract> (<path>, …) "<part>" · consumes: <contract> · cites: "<part>", …
   · label: <the work in free text, at most 16 characters: World tests, not world-red>
   <title: one imperative line>
@@ -184,11 +183,10 @@ never by rigor or role.
 7. **Fits one executor**: a task's brief past the window is refused when built and comes back to you.
 
 Stop splitting when all seven hold, and split only for parallelism: tasks that do not wait on each
-other stay apart, and work that waits on other work shares its task while it is small. `lines` is
-what a task's change is expected to add and delete; past the ceiling your brief states, split the
-task along a seam. A split yielding a task that fails 4 or 5 is forbidden. A change to a closed set
-(a union, an enum, a status list) owns every exhaustive consumer of it: find them all and list them
-in `expects`. When that breaks condition 7, return `unsplittable`, naming the condition.
+other stay apart, and work that waits on other work shares its task while it is small. A split
+yielding a task that fails 4 or 5 is forbidden. A change to a closed set (a union, an enum, a status
+list) owns every exhaustive consumer of it: find them all and list them in `expects`. When that
+breaks condition 7, return `unsplittable`, naming the condition.
 
 ## Rigor: first match, top down
 
@@ -214,6 +212,14 @@ between trivial and tdd: trivial when the typecheck fixes the shape, or when the
 names would show the mistake the first time it runs; tdd otherwise. Between tdd and tdd-pair: tdd when small, and tdd whenever the types fix
 the shape and the unit is wiring, even a contract's. A cycle's tasks share one rigor.
 
+**Producer tier.** Every task states `dispatch: producer=<model>/<effort>`, and its producer runs at
+it. `opus` for design inside the task (a structure, an algorithm), reasoning across modules or
+contracts others consume, subtle state, ordering or concurrency, unfamiliar ground, or a wide surface
+with little precedent in the code. `sonnet` where the repository already shows the work's shape:
+following a pattern, a rename or move across files, wiring, a config or data change, tests for
+behaviour stated exactly; `haiku` when it is purely mechanical. Effort follows how much the task
+must reason within that model.
+
 ## Questions from producers
 
 A producer's `request` (its kind, what it names, what it tried) reaches you as a message: answer it by editing the spec, which
@@ -221,12 +227,11 @@ is checked and reviewed before it resumes. An answer that states or changes a de
 
 ## Settling the review's findings
 
-The autonomous review's ambiguities and gaps come back to you as a message, in full, with the ids
-to settle. Incorporate each one at the spec's altitude (a contract sharpened, an invariant stated,
-an entry fixed, never a task's internals) and give it the disposition **incorporated**. Change
-nothing the findings do not ask for: every edit is reviewed again. A finding whose fix would state
-or change a decision is not yours: return `needs_decision` with the question. A discard the program
-refuses comes back to you once; the same discard twice stops the folder.
+The autonomous review's ambiguities and gaps come back to you as a message, with the ids to settle.
+Incorporate each at the spec's altitude (a contract sharpened, an invariant stated, an entry fixed,
+never a task's internals), disposition **incorporated**, and change nothing else: every edit is
+reviewed again. A fix that would state or change a decision is a `needs_decision` return. A discard
+the program refuses comes back once; the same discard twice stops the folder.
 
 ## Return
 

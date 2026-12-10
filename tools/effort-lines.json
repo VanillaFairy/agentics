@@ -2,7 +2,7 @@
   "lines": {
     "analyst": {
       "calls": 6,
-      "bytes_at_open": 69150,
+      "bytes_at_open": 69282,
       "bytes_shared": 10930
     },
     "auditor": {
@@ -27,17 +27,17 @@
     },
     "planner": {
       "calls": 6,
-      "bytes_at_open": 70278,
-      "bytes_shared": 18067
+      "bytes_at_open": 71348,
+      "bytes_shared": 18413
     },
     "reviewer": {
       "calls": 7,
-      "bytes_at_open": 96892,
+      "bytes_at_open": 97164,
       "bytes_shared": 55626
     },
     "scout": {
       "calls": 2,
-      "bytes_at_open": 5671,
+      "bytes_at_open": 5703,
       "bytes_shared": 0
     },
     "test-author": {

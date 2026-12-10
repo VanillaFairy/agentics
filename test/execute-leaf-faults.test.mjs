@@ -66,7 +66,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
   test("a request under a planner's folder comes back as a route to that planner", T, async (t) => {
     const root = specText([['- **f** — sub-effort · realises: D1 · author: planner', '  Fold f', '']])
     // A planner-written spec states no decision of its own: its task realises the root's D1.
-    const sub = specText([leafEntry('b', { expects: ['src/b.txt'] })], { decisions: false })
+    const sub = specText([leafEntry('b', { expects: ['src/b.txt'], producer: 'sonnet/high' })], { decisions: false })
     const w = world(t, { spec: { '.': root, f: sub } })
     const ASKED = 'which format does the folder want?'
     w.rig.script({ 'implementer|f/b|producer:f/b': [{ output: { status: 'request', kind: 'premise', names: [], text: ASKED } }] })
@@ -84,7 +84,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
   const HUGE_GUIDANCE = { 'CLAUDE.md': 'g'.repeat(WINDOW_BYTES + 1) + '\n' }
   // A task whose own intent is past what a model can read: the leaf's own work.
   // A spec that size is refused when it is checked, so the node grows past the check.
-  const hugeLeaf = (id) => leafEntry(id, { expects: ['src/' + id + '.txt'] })
+  const hugeLeaf = (id) => leafEntry(id, { expects: ['src/' + id + '.txt'], producer: 'sonnet/high' })
   const enlarge = (w, ...ids) => {
     const { nodes } = readTree(w.rig.repo, E)
     assert.equal(append(w.rig.repo, E, 'nodes', ids.map((id) => ({ kind: 'node', node: { ...nodes.get(id), context: 'w'.repeat(WINDOW_BYTES + 1) } }))).ok, true)
@@ -129,7 +129,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
   })
 
   test("a leaf whose repository guidance is past what its model can read escalates brief_too_large naming the file, never its planner's", T, async (t) => {
-    const w = world(t, { spec: { '.': PLANNED, f: specText([leafEntry('b', { expects: ['src/b.txt'] })], { decisions: false }) }, files: HUGE_GUIDANCE })
+    const w = world(t, { spec: { '.': PLANNED, f: specText([leafEntry('b', { expects: ['src/b.txt'], producer: 'sonnet/high' })], { decisions: false }) }, files: HUGE_GUIDANCE })
     w.rig.script({})
     const out = await w.run('f/b')
     assert.equal(w.rig.calls.length, 0, 'no producer is started')
@@ -154,7 +154,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
 
   test("a relaunch routes a request round again while the leaf is unrevised, and opens the next round once a plan revised it", T, async (t) => {
     const root = specText([['- **f** — sub-effort · realises: D1 · author: planner', '  Fold f', '']])
-    const sub = specText([leafEntry('b', { expects: ['src/b.txt'] })], { decisions: false })
+    const sub = specText([leafEntry('b', { expects: ['src/b.txt'], producer: 'sonnet/high' })], { decisions: false })
     const w = world(t, { spec: { '.': root, f: sub } })
     const WHY = 'src/c.txt must change too'
     w.job('implementer|f/b#1', (cwd) => work(cwd, { 'src/b.txt': 'ok\n' }, 'make b'))

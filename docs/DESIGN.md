@@ -1207,7 +1207,8 @@ session reads first prints: `lib/approval.mjs state` prints `approve <folder>@<h
 `lib/boundary.mjs land --action check` prints `land <effort>@<head8>` for landing, and
 `lib/boundary.mjs adopt --action check` prints `adopt <folder>@<digest8>` for adopting, the digest
 being that of the normalized mapping and the folder branch's head. A fourth word is the user's too:
-keeping a folder whole past its size bounds ([Atomicity](#atomicity-when-to-stop-splitting)), whose
+keeping a folder whole past its size bounds ([Atomicity](#atomicity-when-to-stop-splitting)), and
+free of the rules that shape its tasks (`task_size`, `task_tier`), whose
 token `whole <folder>@<hash8>` `state` prints as `whole_token`, whose call is `lib/approval.mjs
 whole` (`keepWholeAct`), and which records a `kept_whole` line: the word is the folder's, not its
 text's, so a later edit keeps it. The calls are
@@ -4589,11 +4590,17 @@ A leaf's producer is tiered before it runs, because the faults that cost most ar
 that passes its own close and is found wrong several merges later, where no fix round or check
 signals it. A failed round is no measure of whether the tier was right.
 
-**A declared tier stands.** A task's entry may state `dispatch: producer=<model>/<effort>`, and its
-producer runs at it, above the row or below it. An entry that states none runs at its role's row,
-and the implementer's is opus at medium: a task's entry stays at the architect's altitude and leaves
-everything inside the task to its producer ([Design](#design)), so a producer that designs inside
-its task is not safely sonnet by default, and a cheaper tier is a choice someone states.
+**The planner chooses each task's producer tier.** A task's entry stays at the architect's altitude
+and leaves everything inside the task to its producer ([Design](#design)), so what a producer must
+reason out differs task by task, and the planner, who has read what each task asks, is the one
+placed to judge it. Every task it writes states `dispatch: producer=<model>/<effort>`, chosen by
+what the task asks of its producer (`roles/planner.md`): opus, at more effort the more it reasons,
+for design inside the task, reasoning across modules or contracts others consume, subtle state,
+ordering or concurrency, unfamiliar ground or a wide surface with little precedent in the code;
+sonnet where the repository already shows the work's shape; haiku for the purely mechanical. The
+declaration stands above the row or below it. An entry that states none runs at its role's row,
+and the implementer's is opus at medium: a producer that designs inside its task is not safely
+sonnet by default, so a cheaper tier is a choice someone states.
 
 **The marker floor.** Whatever the declaration, a leaf that is a yardstick (`red`, `audit`, or one
 that `provides` a contract) or carries a **marker** — it realises 3 or more decisions, expects 4 or
@@ -4604,6 +4611,16 @@ marker about two in five; re-run from the same brief, opus at medium left about 
 faults sonnet at medium did. The marked row equals the implementer's, and stays a row of its own:
 it is the floor a cheaper declaration, or a lower row the user names for a producer's role, does
 not go under, and the user names it apart from either.
+
+**The `task_tier` spec rule.** In a folder held to it, every spec check refuses a task of a spec the
+planner wrote that states no producer tier (`tierProblems` in `lib/spec.mjs`), sent back to the
+planner as problems the way a missing `lines` is. A spec the user writes may state one, and is not
+required to. It is a rule of its own beside `task_size`, not a clause of it, because a folder is
+held to the rules its first approval or preparation recorded (`rulesOf`): a folder first approved
+under `task_size` before the planner chose tiers would otherwise be held to a field its planner was
+never asked for. It binds from a folder's first approval or preparation, a folder approved before
+it is held to none, and the user's word that keeps a folder whole lifts it with the size rules,
+since that word frees the folder from the plugin's rules over the shape of its tasks.
 
 `analyst/rejudge` ([The drift ladder](#the-drift-ladder)) is the narrow question any doubt routes
 to a fuller search, so being too cheap there can cost
@@ -5470,7 +5487,7 @@ plan, or `/a/b` from the root folder), `provides` (`<name> (<path>, …) "<part>
 `author` (`you` or `planner`) and `shared` on a sub-effort; `rigor`, `role`, `lines` (a whole number, the lines its change is
 expected to add and delete, required of a planner's task in a folder held to `task_size`, [Atomicity](#atomicity-when-to-stop-splitting)), `expects` (optional), `reads`,
 `runs` (the project commands the work runs beyond its role's and its checks, each named literally
-and without `*`: ``runs: `npm run asset:rename` ``), `cites` (`Design | "<part>", …`) and `dispatch` (`producer=<model>/<effort>, reviewer=<model>/<effort>`) on a task,
+and without `*`: ``runs: `npm run asset:rename` ``), `cites` (`Design | "<part>", …`) and `dispatch` (`producer=<model>/<effort>, reviewer=<model>/<effort>`, the producer's required of a planner's task in a folder held to `task_tier`, [Model tier](#model-tier)) on a task,
 which also needs a criterion; `label` on either, the node's visible name. A node's id is its path and carries its
 parents; the label names the work done there in free text for people, at most 16 characters so
 it fits a node's block in the viewer (`foundations/world/world-red` is shown as `World tests`). The
@@ -5544,7 +5561,7 @@ their questions to the run) · `answer_read {folder, park, state: settled | not_
 reading, open, opens, by: planner}` (the planner's account of the user's answer to its question, the
 reading marked as the asker's; [Items](#items)) · `prepared {folder, hash,
 review, by: planner, rules[], renamed_from?}` · `kept_whole {folder, hash, by: user | terminal,
-renamed_from?}` (the user's word that the folder is planned whole, past `split_by_size` and `task_size`) · `compiled {folder, hash}` · `disposition {folder, finding,
+renamed_from?}` (the user's word that the folder is planned whole, past `split_by_size`, `task_size` and `task_tier`) · `compiled {folder, hash}` · `disposition {folder, finding,
 outcome: incorporated | discarded, by: user | planner | session, hash}` (`session` never for an ambiguity; `hash` the spec as it
 stood when the disposition was written) · `review_skipped {folder, hash, reason}` ·
 `reviewed {folder, hash, complete, remaining[], ambiguities[], clean[], sections{}, closed_short?{round}}` (one per

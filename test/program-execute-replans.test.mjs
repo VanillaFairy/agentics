@@ -36,7 +36,7 @@ import {
 delete process.env.NODE_TEST_CONTEXT
 
 /** A planner folder's spec: no decision of its own, its leaves realise the root's D1, each stating its size. */
-const plannerSpec = (...entries) => specText(entries.map(([first, ...rest]) => [first + ' · lines: 150', ...rest]), { decisions: [], title: 'Build p' })
+const plannerSpec = (...entries) => specText(entries.map(([first, ...rest]) => [first + ' · lines: 150 · dispatch: producer=sonnet/high', ...rest]), { decisions: [], title: 'Build p' })
 
 /** The planner folder world: the root holds `p` (planner-written, ground known) and the leaf `q`; `p` holds the leaf `x`. */
 function plannerWorld(t, over = {}) {

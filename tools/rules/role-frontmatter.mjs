@@ -7,16 +7,16 @@
 // uses: `ROLE_NAMES` and `ROLE_KINDS` in lib/roles.mjs, and the schemas lib/schemas.mjs exports. A
 // role's tier is a row of lib/tiers.mjs, never a key here.
 
-import { ROLE_KINDS, ROLE_NAMES } from '../../lib/roles.mjs'
+import { CACHE_LIFETIMES, ROLE_KINDS, ROLE_NAMES } from '../../lib/roles.mjs'
 import { SCHEMAS } from '../../lib/schemas.mjs'
 
 export const id = 'role-frontmatter'
 
 export const applies = /^roles\/[^/]+\.md$/
 
-/** The keys the loader reads; `commands` alone may be left out. */
-const KEYS = ['name', 'kind', 'tools', 'commands', 'schemas']
-const REQUIRED = KEYS.filter((k) => k !== 'commands')
+/** The keys the loader reads; `commands` and `cache` may be left out. */
+const KEYS = ['name', 'kind', 'tools', 'commands', 'schemas', 'cache']
+const REQUIRED = KEYS.filter((k) => k !== 'commands' && k !== 'cache')
 
 const listOf = (value) => value.split(',').map((s) => s.trim()).filter(Boolean)
 
@@ -57,6 +57,9 @@ export function check(source, filePath) {
   }
   if (value('kind') !== '' && !ROLE_KINDS.includes(value('kind'))) {
     flag('kind', 'kind `' + value('kind') + '` is not one of ' + ROLE_KINDS.join(', '))
+  }
+  if (fields.has('cache') && !CACHE_LIFETIMES.includes(value('cache'))) {
+    flag('cache', 'cache `' + value('cache') + '` is not one of ' + CACHE_LIFETIMES.join(', '))
   }
   for (const schema of listOf(value('schemas'))) {
     if (!Object.hasOwn(SCHEMAS, schema)) flag('schemas', 'schema `' + schema + '` is not exported by lib/schemas.mjs')

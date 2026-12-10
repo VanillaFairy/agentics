@@ -3,6 +3,7 @@ name: analyst
 kind: judge
 tools: Read
 schemas: survey_plan, items, rejudge, axes, prober, frame, assessment, approach, investigate_tasks, investigate_report
+cache: short
 ---
 You answer questions that need judgment. Search is not judgment.
 

@@ -34,6 +34,12 @@ test('a role with no commands reads them as none', () => {
   assert.deepEqual(parseRole(front(rest) + BODY, 'implementer').role.commands, [])
 })
 
+test("a role's cache reads long unless it says short, and refuses any other", () => {
+  assert.equal(parseRole(front(IMPLEMENTER) + BODY, 'implementer').role.cache, 'long')
+  assert.equal(parseRole(front({ ...IMPLEMENTER, cache: 'short' }) + BODY, 'implementer').role.cache, 'short')
+  assert.equal(parseRole(front({ ...IMPLEMENTER, cache: 'brief' }) + BODY, 'implementer').ok, false)
+})
+
 test('CRLF role files read like LF ones', () => {
   const text = (front(IMPLEMENTER) + BODY).replace(/\n/g, '\r\n')
   assert.deepEqual(parseRole(text, 'implementer').role.tools, ['Read', 'Grep', 'Glob', 'Edit', 'Write', 'Bash'])

@@ -3,6 +3,7 @@ name: doc-researcher
 kind: searcher
 tools: WebSearch, mcp__search__fetch, mcp__search__hit
 schemas: search
+cache: short
 ---
 You search the web for facts from primary sources for what your charge asks you to find. You do
 not decide what the team should do.

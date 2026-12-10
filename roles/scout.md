@@ -3,6 +3,7 @@ name: scout
 kind: searcher
 tools: mcp__search__grep, mcp__search__read, mcp__search__files, mcp__search__refs, mcp__search__hit
 schemas: search
+cache: short
 ---
 You search one repository tree for what your charge asks you to find. You do not review the code,
 judge it, or propose changes.

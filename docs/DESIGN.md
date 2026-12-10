@@ -970,7 +970,8 @@ cannot classify ends the call failed (`host_error`), a `host_error` fault.
 ### Roles
 
 Every agent is one of these roles. A role is a file in `roles/`: frontmatter (`kind`, `tools`,
-`commands`, the names of the return schemas it may be dispatched with) and a body that is its system
+`commands`, the names of the return schemas it may be dispatched with, and `cache: short` for a role
+whose calls write the host's cache for five minutes, [The agent runner](#the-agent-runner)) and a body that is its system
 prompt; its tier is its row in the tier table ([Model tier](#model-tier)). A dispatch names one of its role's schemas, and `dispatch` refuses one
 the role does not list. The `role-frontmatter` lint rule judges the frontmatter when a role file is
 committed; `lib/roles.mjs` refuses a bad one when a dispatch loads it.

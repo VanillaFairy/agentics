@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { classifyCall, cleanEnv, dispatchedEntry, parseStream, returnedEntry, runAgent, spawner } from '../lib/runner.mjs'
+import { SHORT_CACHE_VARIABLE, callEnv, classifyCall, cleanEnv, dispatchedEntry, parseStream, returnedEntry, runAgent, spawner } from '../lib/runner.mjs'
 import { dispatchKey, livePath, returnPath, sessionOf } from '../lib/store.mjs'
 import { memoryLog } from './fast/harness/memory-log.mjs'
 
@@ -223,6 +223,14 @@ test('the call gets a clean environment', async () => {
   assert.ok(!('CLAUDE_CODE_SESSION_ID' in env), 'the launching session id is dropped')
   assert.equal(env.CLAUDE_CONFIG_DIR, BASE_ENV.CLAUDE_CONFIG_DIR)
   assert.deepEqual(env, cleanEnv(BASE_ENV), 'the environment is ports.env, cleaned, and nothing from elsewhere')
+})
+
+test("a role's short cache reaches the call's environment, and only its own", async () => {
+  const short = await run({ role: { ...makeCall().role, cache: 'short' } }, { env: { ...BASE_ENV, [SHORT_CACHE_VARIABLE]: '' } })
+  assert.deepEqual(short.spawns[0].env, callEnv(BASE_ENV, 'short'))
+  assert.equal(short.spawns[0].env[SHORT_CACHE_VARIABLE], '1')
+  const long = await run({}, { env: { ...BASE_ENV, [SHORT_CACHE_VARIABLE]: '1' } })
+  assert.ok(!(SHORT_CACHE_VARIABLE in long.spawns[0].env), "the user's shell does not shorten a long role's cache")
 })
 
 test('the call runs in its own working folder', async () => {

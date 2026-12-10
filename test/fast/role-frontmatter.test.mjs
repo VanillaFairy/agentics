@@ -46,6 +46,12 @@ test('a well-formed role passes', () => {
   assert.deepEqual(lint(GOOD), [])
 })
 
+test('a cache key names a lifetime the loader knows', () => {
+  assert.deepEqual(lint(edit('schemas:', 'schemas: search\ncache: short')), [])
+  const bad = edit('schemas:', 'schemas: search\ncache: brief')
+  assert.deepEqual(lint(bad).map((f) => f.line), [lineOf(bad, 'cache:')])
+})
+
 test('every shipped role file is judged and passes', () => {
   const names = readdirSync(join(ROOT, 'roles')).filter((f) => f.endsWith('.md'))
   assert.deepEqual(names.map((f) => f.slice(0, -3)).sort(), [...ROLE_NAMES].sort())

@@ -273,7 +273,7 @@ test('each carried finding reaches the prober beside its own claim', async (t) =
   const run = w.rig.relaunch({ ...locateScript(EDITED), 'analyst||prober:1': [{ output: proberOut(unitsOf(STANDING, touched)) }, { output: proberOut(unitsOf(STANDING, touched)) }] })
   await probe(run.ctx, probeArgs(w.rig.repo, { since: w.since }))
   const [call] = run.calls.filter((c) => c.thread.key === 'prober:1')
-  const briefLines = call.brief.split('\n')
+  const briefLines = (readFileSync(call.role.systemPromptFile, 'utf8') + '\n' + call.brief).split('\n')
   for (const f of carried) {
     const line = briefLines.find((l) => l.startsWith('- ' + f.id + ' ['))
     assert.ok(line, f.id + ' is carried')

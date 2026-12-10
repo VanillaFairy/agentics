@@ -1176,7 +1176,11 @@ A resumed session sends its whole conversation again. The host caches it for an 
 call renews the hour: a resume inside it pays cache reads, and one after an hour idle pays to
 write the whole history again, an order of magnitude more. So the scheduler delivers a waiting
 message while its recipient's hour is still running whenever it can, and the runner's records
-show per thread what resuming cost.
+show per thread what resuming cost. The host reads a cached prefix only as far as a point it
+marked: its tools, the system prompt, the end of a message. A resume reads its history only while
+the tools are the same, so a thread whose calls ask for several return shapes is sent them as one
+family; and two fresh calls share only a system prompt that is the same, never the head of their
+briefs, so ground several calls share goes in the system prompt, the call's own work in its brief.
 
 ### The user's word
 
@@ -2904,7 +2908,10 @@ bound below keeps it within what a prober may read: what a round sheds is not ke
 ([The agent runner](#the-agent-runner)) — the artefact, the settled specs, a narrowed round's carried
 findings, the units, the document's citations, the repository ground, the guidance, each beside the
 charge's own, each guidance file one part — and is sent whole, the artefact always line-numbered in
-full. The ground and the settled specs are code's ([The agent runner](#the-agent-runner)), and grow with
+full. Every part but its axes and units is the same for each prober of a round, so those go after
+the role's body as its system prompt (`proberSplit`), which the host caches once and each sibling
+reads back, and only its axes and units are its brief; a prober asked again keeps that system
+prompt, and one whose round's shared parts changed opens a fresh session (`renewOnPrompt`). The ground and the settled specs are code's ([The agent runner](#the-agent-runner)), and grow with
 the folder's rounds and its ancestors, so they are bounded as the briefs are built (`boundedBriefs`):
 while a prober's brief is past the room, or the ground or the settled part past its budget, the
 ground's oldest places go first, a kept round's before the round's own, then the farthest settled

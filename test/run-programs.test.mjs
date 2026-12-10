@@ -188,7 +188,8 @@ test('run.mjs refuses a probe whose --since is not snapshot:<8 hex>, before disp
 test('a probe started by run.mjs probes the file it names, under the guidance of the repository root', async (t) => {
   const { written, calls } = await assertResultWritten(t, 'probe', ['--artifact', 'doc.md'], { script: PROBE_SCRIPT })
   assert.equal(written.artifact, 'doc.md')
-  const brief = calls.find((c) => c.thread.key === 'prober:1').brief
+  const prober = calls.find((c) => c.thread.key === 'prober:1')
+  const brief = readFileSync(prober.role.systemPromptFile, 'utf8') + '\n\n' + prober.brief
   for (const line of DOC.trim().split('\n').filter(Boolean)) assert.ok(brief.includes(line), line)
   assert.ok(brief.includes(GUIDE), "the repository root's CLAUDE.md is the guidance")
 })

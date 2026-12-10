@@ -148,7 +148,9 @@ function reviewedThenEdited(t, { text = DOC, edited = EDITED, path = ART, findin
   return { rig, file, since, rec, scope, itemOf }
 }
 
+/** Each prober's call, its `brief` all it is handed: its round's shared charge, in its system prompt, then its own brief. */
 const proberCalls = (rig) => rig.calls.filter((c) => c.thread.key.startsWith('prober:'))
+  .map((c) => ({ ...c, brief: readFileSync(c.role.systemPromptFile, 'utf8') + '\n\n' + c.brief }))
 const probeReturns = (repo) => {
   const dir = evidenceReturnsDir(repo)
   return existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('-probe.json')) : []
@@ -390,7 +392,7 @@ test('a round on an edit over kept ground buys no scout and no axes: it looks up
   const { run, since, units, result } = await keptRound(t, {}, NAMING)
   assert.deepEqual(run.calls.map((c) => c.thread.key), ['prober:1'])
   assert.deepEqual(result.axes.map((a) => a.key), KEYS, 'the kept axes stand beside the standing four')
-  const brief = run.calls[0].brief
+  const [{ brief }] = proberCalls(run)
   for (const note of ['KEPT_GUIDANCE_NOTE', 'KEPT_GROUND_NOTE', 'named by the changed lines']) assert.ok(brief.includes(note), 'the prober holds the joined ground: ' + note)
   assert.equal(result.repo_ground.status, 'looked_up')
   assert.deepEqual(result.repo_ground.paths, ['src/limiter.js'])
@@ -536,7 +538,7 @@ test('a narrowed round keeps its ground for the round after it', async (t) => {
   const third = await probe(run.ctx, argsFor(rig.repo, ART, { since: result.snapshot }))
   assert.deepEqual(run.calls.map((c) => c.thread.key), ['prober:1'])
   assert.deepEqual(third.axes.map((a) => a.key), KEYS)
-  assert.ok(run.calls[0].brief.includes('KEPT_GROUND_NOTE'))
+  assert.ok(proberCalls(run)[0].brief.includes('KEPT_GROUND_NOTE'))
 })
 
 // --- a narrowed round after a partial one -------------------------------------------------------

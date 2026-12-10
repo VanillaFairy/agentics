@@ -122,11 +122,13 @@ async function probeIn(t, { files = { [ART]: DOC }, path = ART, script, over = {
 const chargeOf = (call) => readFileSync(call.role.systemPromptFile, 'utf8')
 
 const callsOf = (rig, thread) => rig.calls.filter((c) => c.thread.key === thread)
-const proberCalls = (rig) => rig.calls.filter((c) => c.thread.key.startsWith('prober:'))
+/** A prober's call with `brief` all it is handed: the round's shared charge in its system prompt, then its own brief. */
+const handed = (c) => ({ ...c, brief: chargeOf(c) + '\n\n' + c.brief })
+const proberCalls = (rig) => rig.calls.filter((c) => c.thread.key.startsWith('prober:')).map(handed)
 const proberBrief = (rig, n) => {
   const calls = callsOf(rig, 'prober:' + n)
   assert.ok(calls.length > 0, 'prober:' + n + ' was called')
-  return calls[0].brief
+  return handed(calls[0]).brief
 }
 const probeReturns = (repo) => {
   const dir = evidenceReturnsDir(repo)
@@ -664,6 +666,19 @@ test("each prober's brief lists the units it rules and no other prober's", async
     for (const u of own) assert.ok(brief.includes(u), 'prober:' + (i + 1) + ' names ' + u)
     for (const u of unitsOfGroup.flat().filter((x) => !own.includes(x))) assert.ok(!brief.includes(u), 'prober:' + (i + 1) + ' does not name ' + u)
   })
+})
+
+test("probers of one round share their system prompt, and each holds its own axes and units only in its brief", async (t) => {
+  const { script, unitsOfGroup } = scriptFor(DOC, STANDING, { perAxis: true })
+  const { rig } = await probeIn(t, { script, over: { per_axis: true, context: 'SHARED_CONTEXT_TOKEN' } })
+  const calls = rig.calls.filter((c) => c.thread.key.startsWith('prober:'))
+  assert.ok(calls.length > 1)
+  assert.equal(new Set(calls.map((c) => c.role.systemPromptFile)).size, 1, 'one system prompt for the round')
+  assert.ok(chargeOf(calls[0]).includes('SHARED_CONTEXT_TOKEN'), 'the shared ground is in the system prompt')
+  for (const c of calls) {
+    assert.ok(!c.brief.includes('SHARED_CONTEXT_TOKEN'), c.thread.key + "'s brief does not repeat the shared ground")
+    for (const u of unitsOfGroup.flat()) assert.ok(!chargeOf(c).includes('- ' + u), c.thread.key + "'s system prompt names no prober's units")
+  }
 })
 
 test('the context reaches every prober', async (t) => {

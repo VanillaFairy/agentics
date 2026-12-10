@@ -1097,6 +1097,20 @@ test("a planner's question is answered by the user's recorded words alone, and a
   assert.deepEqual(plans(), [], 'and nothing plans it again until the user answers that')
 })
 
+test("a planner's own contract_changed or premise_mismatch park is answered by the user's recorded words, never by the planner's edits before it", async (t) => {
+  const w = world(t, { steps: clean(), writes: { 1: S1 } })
+  assert.equal((await w.run()).outcome, 'prepared', 'the fixture: p is planned and compiled')
+  const said = events(w.rig, 'dispatched', (e) => e.role === 'planner').at(-1).dispatch
+  putSpec(w.rig, EDITED_SPEC)
+  const plans = () => schedule(w.rig.xc, {}).launch.filter((l) => l.unit === 'plan' && l.id === 'p').map((l) => l.why)
+  for (const ret of ['contract_changed', 'premise_mismatch']) {
+    recordAll(w.rig.xc, [parked('p', ret, '', said)])
+    assert.deepEqual(plans(), [], ret)
+  }
+  append(w.rig.repo, E, 'ledger', [{ kind: 'answered', asked: 1, nodes: ['p'], answers: [{ question: '', answer: 'keep the premise' }], by: 'user' }])
+  assert.deepEqual(plans(), ['spec_edited'])
+})
+
 test("an answer the session carries into the parent as a decision for the asker goes to its planner with the decision, never to the session", async (t) => {
   const read = { output: { state: 'settled', reading: 'one line per wish', open: '', questions: [] } }
   const carried = EDITED_SPEC.replace('realises: D1 · rigor: trivial', 'realises: D1, D2 · rigor: trivial')

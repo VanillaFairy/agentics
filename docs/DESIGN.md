@@ -4021,8 +4021,9 @@ the planner writes it; one the user writes is parked `needs_design` by the tick 
 folder the planner wrote that its compile parked `spec_changed` (the park's `return`) is re-derived
 once per park: again only when this execution has no planner dispatch on that folder newer than
 that park. One the planner wrote whose spec is edited past its last `prepared` line while it is
-parked (but for `spec_changed`, and a `needs_decision` park until an `answered` line of the user's
-names the folder after it, `answersTo`: the planner's own edits before it asked read as edited too), whose latest stop is released (a `replanned`
+parked (but for `spec_changed`, and a `needs_decision` park or any park its own planner said —
+`contract_changed`, `premise_mismatch` — until an `answered` line of the user's names the folder after
+it, `answersTo`: the planner's own edits before it parked read as edited too), whose latest stop is released (a `replanned`
 newer than it: a retry, an answer), or which stands under no stop with no plan of it in flight (no
 planner dispatch on it newer than its latest `replanned {reason: compiled}`: the session's edit,
 such as the `runs` a leaf's `command_not_in_runs` asked for, which `rule` leaves to the run), is

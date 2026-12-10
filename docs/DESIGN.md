@@ -6307,8 +6307,10 @@ which `recordCommands` writes as the investigator's.
   runner answering each call from what its brief asks, so no model is called and every measurement
   runs. From the run's `dispatched` records, each joined to the start that wrote it, the test computes
   per role: the calls scheduled; the bytes at open — a fresh call's system prompt file and brief, a
-  resumed call's message; and the bytes each call shares from the first byte with the role's call
-  before it, which is what a cache can read. Openings are measured with the repository's path and
+  resumed call's message; and the bytes of each call the host can read from the cache the role's call
+  before it wrote: its system prompt when that is the same, its whole opening when that is the same
+  too, and nothing for a resumed call, which opens in another session (`cacheable` in
+  `tools/effort-lines.mjs`). Openings are measured with the repository's path and
   each sha replaced by a token, so the lines are the same on every machine. A line above the
   reference fails until it is accepted by name: `AGENTICS_EFFORT_LINES=write` with
   `AGENTICS_ACCEPT=<role>.<line>,…` writes it, and the commit names what pays for it. A line below

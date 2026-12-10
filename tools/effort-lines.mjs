@@ -8,31 +8,36 @@
 export const REFERENCE = 'tools/effort-lines.json'
 export const LINES = ['calls', 'bytes_at_open', 'bytes_shared']
 
-/** Pure. The bytes `a` and `b` hold alike from the first byte. */
-function sharedBytes(a, b) {
-  const x = Buffer.from(a, 'utf8')
-  const y = Buffer.from(b, 'utf8')
-  let n = 0
-  while (n < x.length && n < y.length && x[n] === y[n]) n++
-  return n
+const bytes = (text) => Buffer.byteLength(text, 'utf8')
+
+/**
+ * Pure. The bytes of call `b`'s opening the host can read from what call `a` wrote to its cache: it
+ * reads a prefix only up to where a call marked its cache, the end of the system prompt and the end
+ * of the first message, so `b` reads `a`'s system prompt when it is the same, and its whole opening
+ * when that is the same too. A resumed call (`system` '') opens in another session and reads none.
+ */
+function cacheable(a, b) {
+  if (!a.system || a.system !== b.system) return 0
+  return a.opening === b.opening ? bytes(b.opening) : bytes(b.system)
 }
 
 /**
- * Pure. Each role's lines over a pass's calls, `{role, opening}` in dispatch order: the calls it
- * scheduled, the bytes they opened with, and the bytes each shared from the first byte with the
- * role's call before it.
- * @param {Array<{role: string, opening: string}>} calls
+ * Pure. Each role's lines over a pass's calls, `{role, system, opening}` in dispatch order, `opening`
+ * the system prompt then the brief, or a resumed call's message with `system` '': the calls it
+ * scheduled, the bytes they opened with, and the bytes of each the host can read from the cache the
+ * role's call before it wrote (`cacheable`).
+ * @param {Array<{role: string, system: string, opening: string}>} calls
  * @returns {Record<string, {calls: number, bytes_at_open: number, bytes_shared: number}>}
  */
 export function linesOf(calls) {
   const out = {}
   const before = {}
-  for (const { role, opening } of calls) {
-    const line = (out[role] ||= { calls: 0, bytes_at_open: 0, bytes_shared: 0 })
+  for (const call of calls) {
+    const line = (out[call.role] ||= { calls: 0, bytes_at_open: 0, bytes_shared: 0 })
     line.calls++
-    line.bytes_at_open += Buffer.byteLength(opening, 'utf8')
-    if (before[role] !== undefined) line.bytes_shared += sharedBytes(before[role], opening)
-    before[role] = opening
+    line.bytes_at_open += bytes(call.opening)
+    if (before[call.role] !== undefined) line.bytes_shared += cacheable(before[call.role], call)
+    before[call.role] = call
   }
   return Object.fromEntries(Object.keys(out).sort().map((r) => [r, out[r]]))
 }

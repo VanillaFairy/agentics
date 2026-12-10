@@ -297,8 +297,8 @@ function openingsOf(entries, starts, repo) {
     const start = (bySession.get(d.session) || [])[i]
     if (!start) throw new Error('the fixed effort: no start wrote dispatch ' + d.dispatch)
     const promptFile = start.args[start.args.indexOf('--system-prompt-file') + 1]
-    const opened = start.resume ? start.stdin : readFileSync(promptFile, 'utf8') + start.stdin
-    return { role: d.role, seq: d.seq, resume: start.resume, opening: normalise(opened, repo, shas) }
+    const system = start.resume ? '' : readFileSync(promptFile, 'utf8')
+    return { role: d.role, seq: d.seq, resume: start.resume, system: normalise(system, repo, shas), opening: normalise(system + start.stdin, repo, shas) }
   })
 }
 

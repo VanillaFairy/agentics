@@ -10,15 +10,22 @@ import { findingsOf, linesOf, written } from '../../tools/effort-lines.mjs'
 
 const line = (calls, bytes_at_open, bytes_shared) => ({ calls, bytes_at_open, bytes_shared })
 
-test("a role's lines count its calls, their bytes, and what each shares from the first byte with the role's call before it", () => {
+test("a role's lines count its calls, their bytes, and what each can read from the cache of the role's call before it", () => {
+  const call = (role, system, brief) => ({ role, system, opening: system + brief })
   const lines = linesOf([
-    { role: 'reviewer', opening: 'PROMPT-é one' },
-    { role: 'planner', opening: 'PROMPT-é one' },
-    { role: 'reviewer', opening: 'PROMPT-é two' },
+    call('reviewer', 'PROMPT-é ', 'one'),
+    call('planner', 'PROMPT-é ', 'one'),
+    call('reviewer', 'PROMPT-é ', 'onx'),
+    call('reviewer', 'PROMPT-é ', 'onx'),
+    call('reviewer', 'OTHER ', 'two'),
+    call('reviewer', '', 'resumed'),
   ])
-  const bytes = Buffer.byteLength('PROMPT-é one')
-  assert.deepEqual(lines.reviewer, line(2, 2 * bytes, Buffer.byteLength('PROMPT-é ')), 'measured in bytes, against the reviewer before, not the planner between')
-  assert.deepEqual(lines.planner, line(1, bytes, 0))
+  const system = Buffer.byteLength('PROMPT-é ')
+  const opening = Buffer.byteLength('PROMPT-é one')
+  assert.deepEqual(lines.reviewer.bytes_shared, system + opening, 'the same system prompt alone though the briefs share a head, then the same whole opening; nothing past a changed prompt or in a resume')
+  assert.equal(lines.reviewer.calls, 5)
+  assert.equal(lines.reviewer.bytes_at_open, 3 * opening + Buffer.byteLength('OTHER two') + Buffer.byteLength('resumed'), 'measured in bytes')
+  assert.deepEqual(lines.planner, line(1, opening, 0), 'against the reviewer before, not the planner between')
 })
 
 test('a line that grew is refused unless it is named; one that fell, or a role no longer opened, is written', () => {

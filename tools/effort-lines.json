@@ -3,7 +3,7 @@
     "analyst": {
       "calls": 6,
       "bytes_at_open": 68752,
-      "bytes_shared": 28874
+      "bytes_shared": 10930
     },
     "auditor": {
       "calls": 1,
@@ -23,22 +23,22 @@
     "implementer": {
       "calls": 6,
       "bytes_at_open": 58081,
-      "bytes_shared": 24282
+      "bytes_shared": 24249
     },
     "planner": {
       "calls": 6,
       "bytes_at_open": 67752,
-      "bytes_shared": 18028
+      "bytes_shared": 17507
     },
     "reviewer": {
       "calls": 7,
       "bytes_at_open": 96780,
-      "bytes_shared": 56175
+      "bytes_shared": 55626
     },
     "scout": {
       "calls": 2,
       "bytes_at_open": 5657,
-      "bytes_shared": 1832
+      "bytes_shared": 0
     },
     "test-author": {
       "calls": 2,

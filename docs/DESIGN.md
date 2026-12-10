@@ -2958,7 +2958,7 @@ plan's check, gate or preparation. The plan's basis — the
 folder's revision and the park it re-derives, the request it answers, or the stop the session's edit
 answers — holds no retry ([P3](#p3--state-is-derived-records-are-written-as-things-happen)): a retry's
 window keeps the step that stopped from replaying, so it goes on, and a retry that voided the folder's
-loop (a folder's own failure, `spec_refused`, `compile_refused`, `review_not_converging` and their like) starts the plan's rounds again from the planner
+loop (a folder's own failure, `spec_refused`, `compile_refused`, `review_not_converging`, a planner's `plan_blocked` and their like) starts the plan's rounds again from the planner
 thread's next round, never a replay back to the stop the user retried. Each plan of a folder searches one
 tree: before anything else it journals, as the step `tree:<folder>:<basis>`, the head of the nearest
 existing integration branch among the folder and its ancestors, else the execution's `base_sha`, and

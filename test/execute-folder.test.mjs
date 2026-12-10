@@ -332,6 +332,16 @@ test('a folder the user retried after its loop stopped starts its rounds again, 
   assert.equal(ledger(w.rig, 'prepared').length, 1)
 })
 
+test('a folder the user retried after its planner said blocked asks the planner again, not its stored return', async (t) => {
+  const blocked = { output: { status: 'blocked', text: 'The spec names no owner for the cue table.' } }
+  const w = world(t, { steps: { ...planner(blocked, written), ...probing(2, S1) }, writes: { 2: S1 } })
+  assert.equal((await w.run()).outcome, 'stopped')
+  assert.deepEqual(escalations(w.rig).map((e) => e.reason), ['plan_blocked'])
+  append(w.rig.repo, E, 'events', [{ kind: 'replanned', execution: w.rig.stamp, ...retryOf(readTree(w.rig.repo, E), 'p', 'session') }])
+  assert.equal((await w.run()).outcome, 'prepared')
+  assert.deepEqual(plannerCalls(w.rig).map((c) => c.round), [1, 2])
+})
+
 test('a retry of a review a prober left incomplete asks a fresh prober, not the stored one', async (t) => {
   const units = unitsFor(S1)
   const steps = { ...planner(written), ...closedSearch({ name: 'probe:p:1/locate' }),

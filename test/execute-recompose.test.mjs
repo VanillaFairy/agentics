@@ -30,7 +30,7 @@ const rootSpec = ({ forms = true } = {}) => [
   '## Decisions', '', '| id | decision | why |', '|---|---|---|', '| D1 | `a` returns 1. | rule R1: Callers need it. |', '',
   '## Design', '', 'One function in src/a.mjs.', '',
   '## Plan', '',
-  '- **a** — task · realises: D1' + (forms ? ' · goal: G1' : '') + ' · rigor: tdd · expects: src/a.mjs, test/a.test.mjs · cites: Design',
+  '- **a** — task · lines: 200 · realises: D1' + (forms ? ' · goal: G1' : '') + ' · rigor: tdd · expects: src/a.mjs, test/a.test.mjs · cites: Design',
   '  Write a',
   '  - [ ] a returns 1 — check: `node --test test/a.test.mjs`', '',
   '## Open questions', '', '## Evidence', '', 'None yet.', '',

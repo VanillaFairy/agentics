@@ -188,7 +188,7 @@ and the plan entries, which `lib/spec.mjs check` parses:
 ```
 - **<name>** — <sub-effort | task | deferred | dropped> · realises: D1, D2 · goal: G1 · after: <sibling>, /<path>
   · author: you|planner · provides: <contract> (<path>, …) "<part>" · consumes: <contract>
-  · rigor: <rigor> · expects: <path>, … · reads: <path>, … · runs: <command>, … · cites: Design | "<part>", …
+  · rigor: <rigor> · lines: <n> · expects: <path>, … · reads: <path>, … · runs: <command>, … · cites: Design | "<part>", …
   · label: <the work in free text, at most 16 characters: World tests, not world-red>
   <title: one imperative line>
   <context: free prose>
@@ -199,8 +199,9 @@ and the plan entries, which `lib/spec.mjs check` parses:
 `author` is for a `sub-effort` only. `you`, the default, means it comes back through this loop
 when it is next. `planner` lets develop's planner write its spec, which then passes an adversarial
 review instead of the user's approval: only for a part the user says may go autonomously, and its
-spec may state no decision. `rigor`, `expects`, `reads`, `runs`, `cites` and criteria are for a `task` only (rigor per
-`docs/DESIGN.md#rigor`; `runs` each project command the work runs beyond build, tests and its checks,
+spec may state no decision. `rigor`, `lines`, `expects`, `reads`, `runs`, `cites` and criteria are for a `task` only (rigor per
+`docs/DESIGN.md#rigor`; `lines`, optional here, the lines its change is expected to add and delete: where given, a small task joins
+the one it alone waits on, one past the bound the check names is split, and tasks that do not wait on each other stay apart; `runs` each project command the work runs beyond build, tests and its checks,
 which its implementer is otherwise denied; `cites` each Design part, a `###` or `####` heading, its executor reads, `Design` for all); a test check runs the tests that decide its criterion: those the change
 clearly affects, and from the gray area fast tests only, never big ones. A `green` task's criteria
 add no behaviour: each it states is pinned by a criterion of its red, in a test file red

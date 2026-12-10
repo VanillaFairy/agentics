@@ -50,7 +50,7 @@ const rootSpec = ({ known = true } = {}) => [
   '## Design', '', 'A sub-effort the planner writes and a task.', '',
   '## Plan', '',
   '- **p** — sub-effort · author: planner' + (known ? ' · ground: src' : ''), '  Build p.', '  The planner writes its spec.',
-  '- **q** — task · realises: D1 · rigor: tdd · expects: src/q.mjs', '  Add q.', '  Write q and its test.',
+  '- **q** — task · lines: 200 · realises: D1 · rigor: tdd · expects: src/q.mjs', '  Add q.', '  Write q and its test.',
   '  - [ ] q works — check: `node --test test/add.test.mjs`', '',
   '## Open questions', '', '## Evidence', '', 'None gathered.', '',
 ].join('\n')
@@ -61,7 +61,7 @@ const folderSpec = ({ expects = 'src/x.mjs, test/x.test.mjs', extra = '', after 
   '## Decisions', ...(decisions.length ? ['', '| id | decision | why |', '|---|---|---|', ...decisions.map(([id, text]) => '| ' + id + ' | ' + text + ' | rule R1: faster |')] : []), '',
   '## Design', '', design, '', ...(extra ? [extra, ''] : []),
   '## Plan', '',
-  ...(plan || ['- **x** — task · realises: D1 · rigor: ' + rigor + ' · expects: ' + expects + after, '  ' + title, '  Write x and its test.',
+  ...(plan || ['- **x** — task · lines: 200 · realises: D1 · rigor: ' + rigor + ' · expects: ' + expects + after, '  ' + title, '  Write x and its test.',
     '  - [ ] x works — check: `node --test test/x.test.mjs`']), '',
   '## Open questions', '', '## Evidence', '', 'The root\'s.', '',
 ].join('\n')
@@ -74,9 +74,9 @@ const S2 = folderSpec({ design: DESIGN_B })
 const BAD = folderSpec({ rigor: 'wild' })
 const SPLIT = folderSpec({
   plan: [
-    '- **x1** — task · realises: D1 · rigor: tdd · expects: src/x1.mjs, test/x1.test.mjs', '  Add x1.', '  Write x1 and its test.',
+    '- **x1** — task · lines: 200 · realises: D1 · rigor: tdd · expects: src/x1.mjs, test/x1.test.mjs', '  Add x1.', '  Write x1 and its test.',
     '  - [ ] x1 works — check: `node --test test/x1.test.mjs`',
-    '- **x2** — task · realises: D1 · rigor: tdd · expects: src/x2.mjs, test/x2.test.mjs', '  Add x2.', '  Write x2 and its test.',
+    '- **x2** — task · lines: 200 · realises: D1 · rigor: tdd · expects: src/x2.mjs, test/x2.test.mjs', '  Add x2.', '  Write x2 and its test.',
     '  - [ ] x2 works — check: `node --test test/x2.test.mjs`',
   ],
 })
@@ -209,7 +209,7 @@ function briefFor(rig, { mode, why = '', spec = '', request = null, context = ''
   assert.deepEqual(node.decisions, [], 'the fixture: p realises no decision, so its brief lists none')
   return plannerBrief({
     folder: { id: 'p', title: node.title, intent: node.intent, spec_path: specFile(rig), why },
-    mode, spec, decisions: [], request, guidance: guidance(rig), context, nodes, bounds: specBounds(true),
+    mode, spec, decisions: [], request, guidance: guidance(rig), context, nodes, bounds: specBounds(new Set(['split_by_size', 'task_size'])),
   })
 }
 /** Prompts compare with their paths spelt alike: the spec path is native on one side and POSIX on the other. */
@@ -878,8 +878,8 @@ test('a ground request answered without changing the asking leaf reopens the sec
 
 test('an answer that rewrites a task its request does not name is handed back once, and an answer within it goes on', async (t) => {
   const two = (xTitle, yTitle) => folderSpec({ plan: [
-    '- **x** — task · realises: D1 · rigor: tdd · expects: src/x.mjs, test/x.test.mjs', '  ' + xTitle, '  Write x.', '  - [ ] x works — check: `node --test test/x.test.mjs`', '',
-    '- **y** — task · realises: D1 · rigor: tdd · expects: src/y.mjs, test/y.test.mjs', '  ' + yTitle, '  Write y.', '  - [ ] y works — check: `node --test test/y.test.mjs`'] })
+    '- **x** — task · lines: 200 · realises: D1 · rigor: tdd · expects: src/x.mjs, test/x.test.mjs', '  ' + xTitle, '  Write x.', '  - [ ] x works — check: `node --test test/x.test.mjs`', '',
+    '- **y** — task · lines: 200 · realises: D1 · rigor: tdd · expects: src/y.mjs, test/y.test.mjs', '  ' + yTitle, '  Write y.', '  - [ ] y works — check: `node --test test/y.test.mjs`'] })
   const past = two('Add x, empty for empty input.', 'Add y, rewritten too.')
   const within = two('Add x, empty for empty input.', 'Add y.')
   const w = planned(t, { planned: two('Add x.', 'Add y.'), steps: { ...planner(written, written), ...probing(2, within) }, writes: { 1: past, 2: within } })
@@ -892,8 +892,8 @@ test('an answer that rewrites a task its request does not name is handed back on
 
 test('an answer is measured against the spec as its request found it: a task a review edited since compile, or one that runs after another, is no reach', async (t) => {
   const two = (xTitle, yTitle) => folderSpec({ plan: [
-    '- **x** — task · realises: D1 · rigor: tdd · expects: src/x.mjs, test/x.test.mjs', '  ' + xTitle, '  Write x.', '  - [ ] x works — check: `node --test test/x.test.mjs`', '',
-    '- **y** — task · realises: D1 · after: x · rigor: tdd · expects: src/y.mjs, test/y.test.mjs', '  ' + yTitle, '  Write y.', '  - [ ] y works — check: `node --test test/y.test.mjs`'] })
+    '- **x** — task · lines: 200 · realises: D1 · rigor: tdd · expects: src/x.mjs, test/x.test.mjs', '  ' + xTitle, '  Write x.', '  - [ ] x works — check: `node --test test/x.test.mjs`', '',
+    '- **y** — task · lines: 200 · realises: D1 · after: x · rigor: tdd · expects: src/y.mjs, test/y.test.mjs', '  ' + yTitle, '  Write y.', '  - [ ] y works — check: `node --test test/y.test.mjs`'] })
   const answer = two('Add x, empty for empty input.', 'Add y, as a review settled it.')
   const w = planned(t, { planned: two('Add x.', 'Add y.'), steps: { ...planner(written), ...probing(1, answer) }, writes: { 1: answer } })
   writeFileSync(specFile(w.rig), two('Add x.', 'Add y, as a review settled it.'))
@@ -1043,9 +1043,9 @@ test('a new ceiling releases the hold and the design goes on where it stood, cal
 })
 
 const EDITED_SPEC = folderSpec({ design: DESIGN_A, plan: [
-  '- **x** — task · realises: D1 · rigor: tdd · expects: src/x.mjs, test/x.test.mjs', '  Add x.', '  Write x and its test.',
+  '- **x** — task · lines: 200 · realises: D1 · rigor: tdd · expects: src/x.mjs, test/x.test.mjs', '  Add x.', '  Write x and its test.',
   '  - [ ] x works — check: `node --test test/x.test.mjs`',
-  '- **y** — task · realises: D1 · rigor: trivial · after: x · expects: src/y.mjs', '  Add y.', '  Write y.',
+  '- **y** — task · lines: 200 · realises: D1 · rigor: trivial · after: x · expects: src/y.mjs', '  Add y.', '  Write y.',
   '  - [ ] y exists — check: `node -e "process.exit(0)"`',
 ] })
 
@@ -1317,8 +1317,8 @@ test("a unit whose git hung past its ceiling holds its node on a git_hung stop, 
 
 test("a folder finding's answer by its planner's own edit holds the tasks it writes to the finding's mutation checks", async (t) => {
   const answer = folderSpec({ plan: [
-    '- **x** — task · realises: D1 · rigor: tdd · expects: src/x.mjs, test/x.test.mjs', '  Add x.', '  Write x and its test.', '  - [ ] x works — check: `node --test test/x.test.mjs`', '',
-    '- **x-guard** — task · realises: D1 · rigor: tests-only · expects: test/x-guard.test.mjs', '  Guard x', '  Pin x.', '  - [ ] the guard fails under the break — check: `node --test test/x-guard.test.mjs`'] })
+    '- **x** — task · lines: 200 · realises: D1 · rigor: tdd · expects: src/x.mjs, test/x.test.mjs', '  Add x.', '  Write x and its test.', '  - [ ] x works — check: `node --test test/x.test.mjs`', '',
+    '- **x-guard** — task · lines: 200 · realises: D1 · rigor: tests-only · expects: test/x-guard.test.mjs', '  Guard x', '  Pin x.', '  - [ ] the guard fails under the break — check: `node --test test/x-guard.test.mjs`'] })
   const w = planned(t, { steps: clean(answer), writes: { 1: answer } })
   const m = { file: 'src/x.mjs', find: 'a', replace: 'b', expect_failing: ['test/x-guard.test.mjs'] }
   const ask = requestOf('p', { kind: 'finding', asker: 'folder', at: 'd9', names: [{ what: 'file', ref: 'src/x.mjs' }], checks: [], mutations: [m], text: 'x is unpinned' })

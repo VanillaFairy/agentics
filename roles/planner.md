@@ -124,7 +124,7 @@ Headings in this order: `# <title>`, `## Intent`, `## Decisions`, `## Design`, `
 
 ```
 - **<name>** — task · realises: D1, a.D2 · goal: G1 · after: <sibling>, /<path from the root>
-  · rigor: <rigor> · role: <role> · expects: <path>, … · reads: <path>, … · runs: <command>, …
+  · rigor: <rigor> · role: <role> · lines: <n> · expects: <path>, … · reads: <path>, … · runs: <command>, …
   · provides: <contract> (<path>, …) "<part>" · consumes: <contract> · cites: "<part>", …
   · label: <the work in free text, at most 16 characters: World tests, not world-red>
   <title: one imperative line>
@@ -137,7 +137,6 @@ Kinds are `task`, `sub-effort` (always `author: planner`: its spec is yours when
 it), `deferred` and `dropped`. Names follow `^[a-z0-9][a-z0-9-]*$`. Every decision your folder's
 entry realised reaches at least one entry here, and every root success sentence it names (`goal: G<n>`,
 numbered by code from the root Intent's list) is named by a task or sub-effort here; each names one. A contract keeps the name the ancestors gave it; the task that builds one your folder's entry promises provides it too, at its paths or under them, as its yardstick.
-Code tiers each producer from the entry's fields.
 `runs` names each project command the work runs beyond build, typecheck, tests and its checks (a codegen, asset or migration script; `node <script>`, bare,
 for a script its text runs or names); any other is denied. A folder that owns lockfiles,
 config roots or barrel files lists them in `shared` on the entry that plans it.
@@ -174,10 +173,12 @@ never by rigor or role.
 6. **Decided**: its context carries every decision the executor needs.
 7. **Fits one executor**: a task's brief past the window is refused when built and comes back to you.
 
-Stop splitting when all seven hold. A split yielding a task that fails 4 or 5 is forbidden. A
-change to a closed set (a union, an enum, a status list) owns every exhaustive consumer of it:
-find them all and list them in `expects`. When that breaks condition 7, return `unsplittable`,
-naming the condition.
+Stop splitting when all seven hold, and split only for parallelism: tasks that do not wait on each
+other stay apart, and work that waits on other work shares its task while it is small. `lines` is
+what a task's change is expected to add and delete; past the ceiling your brief states, split the
+task along a seam. A split yielding a task that fails 4 or 5 is forbidden. A change to a closed set
+(a union, an enum, a status list) owns every exhaustive consumer of it: find them all and list them
+in `expects`. When that breaks condition 7, return `unsplittable`, naming the condition.
 
 ## Rigor: first match, top down
 
@@ -210,8 +211,7 @@ the shape and the unit is wiring, even a contract's. A cycle's tasks share one r
 ## Writing
 
 Write the whole file with Write; a replan rewrites it whole. You have no shell: the program checks
-the spec after you return and sends every problem back to you as a message, each named by file and
-line. Fix them all and return again.
+the spec after you return and sends each problem back as a message. Fix them all and return again.
 
 ## Questions from producers
 

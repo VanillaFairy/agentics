@@ -653,7 +653,7 @@ test('a dropped entry in a prepared spec does not give up the decision it realis
   write(repo, 'tuning', TUNING)
   prepare(repo, 'tuning')
   compiled(repo)
-  const gaveUp = TUNING.replace('- **tokens** — task · realises: D2 · rigor: tdd · expects: src/api/tokens.js, test/tokens.test.js', '- **tokens** — dropped · realises: D2')
+  const gaveUp = TUNING.replace('- **tokens** — task · realises: D2 · rigor: tdd · expects: src/api/tokens.js, test/tokens.test.js · lines: 200', '- **tokens** — dropped · realises: D2')
     .replace(/ {2}- \[ \] tokens split on newlines.*\n/, '')
     .replace('- **lookup** — task · realises: D2 · after: tokens ·', '- **lookup** — task ·')
   write(repo, 'tuning', gaveUp)

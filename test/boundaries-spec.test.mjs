@@ -51,7 +51,7 @@ const folderSpec = ({ expects = 'src/x.mjs, test/x.test.mjs', extra = '', after 
   '## Decisions', ...(decisions.length ? ['', '| id | decision | why |', '|---|---|---|', ...decisions.map(([id, text]) => '| ' + id + ' | ' + text + ' | rule R1: faster |')] : []), '',
   '## Design', '', design, '', ...(extra ? [extra, ''] : []),
   '## Plan', '',
-  ...(plan || ['- **x** — task · realises: D1 · rigor: ' + rigor + ' · expects: ' + expects + after, '  ' + title, '  Write x and its test.',
+  ...(plan || ['- **x** — task · lines: 200 · realises: D1 · rigor: ' + rigor + ' · expects: ' + expects + after, '  ' + title, '  Write x and its test.',
     '  - [ ] x works — check: `node --test test/x.test.mjs`']), '',
   '## Open questions', '', '## Evidence', '', 'The root\'s.', '',
 ].join('\n')
@@ -223,9 +223,9 @@ test('spec-check: a rewrite compile would refuse (a consumed contract dropped) g
 test('spec-check: the compile check writes nothing, over a sub-effort approved again but not compiled', async (t) => {
   const root = ROOT_SPEC.replace('- **q** — task · realises: D1 · rigor: tdd · expects: src/q.mjs', '- **q** — task · realises: D1 · rigor: tdd · expects: src/q.mjs · provides: api (src/q.mjs)')
   const sub = ['- **s** — sub-effort', '  Build s.', '  The user writes its spec.']
-  const xLines = (after = '', title = 'Add x.') => ['- **x** — task · realises: D1 · rigor: tdd · expects: src/x.mjs, test/x.test.mjs' + after, '  ' + title, '  Write x and its test.',
+  const xLines = (after = '', title = 'Add x.') => ['- **x** — task · lines: 200 · realises: D1 · rigor: tdd · expects: src/x.mjs, test/x.test.mjs' + after, '  ' + title, '  Write x and its test.',
     '  - [ ] x works — check: `node --test test/x.test.mjs`']
-  const sSpec = (title) => folderSpec({ plan: ['- **y** — task · realises: D1 · rigor: tdd · expects: src/y.mjs', '  ' + title, '  Write y.',
+  const sSpec = (title) => folderSpec({ plan: ['- **y** — task · lines: 200 · realises: D1 · rigor: tdd · expects: src/y.mjs', '  ' + title, '  Write y.',
     '  - [ ] y works — check: `node --test test/y.test.mjs`'] }).replace('# Build p', '# Build s')
   const xc = rig(t, { root, spec: folderSpec({ plan: [...xLines(' · consumes: api'), ...sub] }) })
   put(xc.repo, 'p/s', sSpec('Add y.'))
@@ -404,7 +404,7 @@ test('spec-check: different problems on the next round are sent again', async (t
   const xc = rig(t, { spec: folderSpec({ rigor: 'wild' }) })
   const first = problemsOf(xc)
   await specCheck(xc, { folder: 'p', dispatch: planner(xc, 1, { status: 'written' }) })
-  put(xc.repo, 'p', folderSpec({ plan: ['- **x** — task · realises: D9 · rigor: tdd · expects: src/x.mjs, test/x.test.mjs', '  Add x.', '  Write x and its test.', '  - [ ] x works — check: `node --test test/x.test.mjs`'] }))
+  put(xc.repo, 'p', folderSpec({ plan: ['- **x** — task · lines: 200 · realises: D9 · rigor: tdd · expects: src/x.mjs, test/x.test.mjs', '  Add x.', '  Write x and its test.', '  - [ ] x works — check: `node --test test/x.test.mjs`'] }))
   const second = problemsOf(xc)
   assert.ok(second.length > 0)
   assert.equal(textsOf(second).some((s) => textsOf(first).includes(s)), false, 'no problem in common')
@@ -420,7 +420,7 @@ test('spec-check: different problems on the next round are sent again', async (t
 test('spec-check: a set of problems that grew is a different set', async (t) => {
   const xc = rig(t, { spec: folderSpec({ rigor: 'wild' }) })
   await specCheck(xc, { folder: 'p', dispatch: planner(xc, 1, { status: 'written' }) })
-  put(xc.repo, 'p', folderSpec({ rigor: 'wild', plan: ['- **x** — task · realises: D9 · expects: src/x.mjs, test/x.test.mjs', '  Add x.', '  Write x and its test.', '  - [ ] x works — check: `node --test test/x.test.mjs`'] }))
+  put(xc.repo, 'p', folderSpec({ rigor: 'wild', plan: ['- **x** — task · lines: 200 · realises: D9 · expects: src/x.mjs, test/x.test.mjs', '  Add x.', '  Write x and its test.', '  - [ ] x works — check: `node --test test/x.test.mjs`'] }))
   const now = problemsOf(xc)
   assert.ok(now.length >= 2, JSON.stringify(now))
   const out = await specCheck(xc, { folder: 'p', dispatch: planner(xc, 2, { status: 'written' }) })

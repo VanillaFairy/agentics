@@ -2199,8 +2199,8 @@ any fails:
 
 **A folder too big to plan as one is split before it is planned.** Every spec check (`checkFolder`,
 so the draft's gate, approval and compile alike) refuses what `specSizeProblems` in
-`lib/atomicity.mjs` finds. A folder held to the `split_by_size` spec rule is held to three bounds,
-rows of [the numbers table](#the-numbers-table) measured from planned folders and leaf rounds:
+`lib/atomicity.mjs` finds. A folder held to the `split_by_size` spec rule is held to two bounds,
+rows of [the numbers table](#the-numbers-table) measured from planned folders:
 
 - **Its design**, the spec's own text without its Plan, at most `design_bytes`. Past it the folder is
   split into sub-efforts before any plan is written: the spec keeps what spans them (the intent, the
@@ -2210,9 +2210,8 @@ rows of [the numbers table](#the-numbers-table) measured from planned folders an
   a level is added only where a folder's design passes it, so depth follows the work.
 - **Its whole spec** at most `spec_bytes`, which catches a folder that grows while it is planned:
   its tasks are given specs of their own (task promotion) or its entries moved into sub-efforts.
-- **Each task** realises at most `task_decisions` decisions (`checkSpec`).
 
-A writer is told each bound, and a byte bound refuses only past it by more than `bound_slack`
+A writer is told each bound, and a bound refuses only past it by more than `bound_slack`
 (`pastBound`): a bound keeps a spec reasonable, and a writer a little past it has not made it
 unreasonable. A folder is held to `split_by_size` from its first approval or preparation, like every
 spec rule (`rulesOf`); one approved before the rule, or one the user kept whole on their word (a
@@ -2231,6 +2230,37 @@ effort's specs: an integration reviewer holds a sub-effort's spec only as a dige
 handed. The check binds a folder until work merges under it: past that its plan can no longer be
 split, a refusal would only strand its fixes, and a brief still past its bound is refused when it is
 built. A sub-effort designed after work merged elsewhere is still checked, since it can still be split.
+
+**A task is sized by the lines it is expected to change.** In a folder held to the `task_size` spec
+rule a task states `lines`, the lines its change is expected to add and delete — every task of a
+spec the planner writes, and a task of the user's where they give one — and every spec check refuses
+what `taskSizeProblems` in `lib/atomicity.mjs` finds, sent back to the planner as problems the way
+the folder's size is: a planner's task that states no size; a task past
+`task_lines_ceiling`, by more than the writer's slack, which is split along a seam (its planner may
+answer `unsplittable`); and a strictly linear pair — the later task's `after` names the earlier
+alone, the two in one group, and nothing else waits on the earlier, no entry or group of its plan
+and no path from any plan of the effort — both of role `none`, one of them under
+`task_lines_floor` and the two together within the ceiling, which is merged into one task under the
+one rigor that fits the work of both. Parallelism is the only reason to split independent work, so
+tasks that do not wait on each other are never merged; only a task that waits on another may share
+it. A red, green or audit task is never merged: its cycle's judges are separate on purpose
+([L3](#l3--separate-judges)). A task that merged is past sizing, as neighbour too. The planner's
+brief states both numbers (`specBounds`). The rule binds from a folder's first approval or
+preparation (`rulesOf`); a folder approved before it, or kept whole on the user's word, is held to
+no task size, since these are the plugin's own numbers and hold none of the user's work. A size is
+its writer's estimate, a judgment; comparing it is code's ([P2](#p2--code-does-what-is-deterministic-models-only-judge)).
+The planner owes one on every task, since its plans are what the rule shapes; a spec the user writes
+is theirs, and is sized only where it states a size.
+
+**Why:** a leaf costs a fixed part — its brief, its judges, its merge — about the work of 160
+changed lines, plus a part that grows with its change. Under the floor the fixed part dominates,
+the judges taking about half a small leaf's dollars, so a small task in a chain costs less merged
+with its neighbour, and the merge loses nothing because the two could never run side by side. Past
+the ceiling a leaf more often needs a second producer round. Lines changed predict a leaf's cost
+best (0.85, against its criteria 0.77, its expected files 0.75 and its decisions 0.37), so no bound
+counts a task's decisions any more: a decisions bound sized tasks by the weakest proxy, and beside a
+floor that merges small tasks it would refuse merges the floor asks for, sending a planner problems
+no plan meets.
 
 Conditions 2, 4 and 7 are computed by `lib/atomicity.mjs`; 1, 3, 5 and 6 are judgment and are
 never reported by a script, because a script that claimed to check "one concern" would be a script
@@ -5377,7 +5407,8 @@ The root Intent's "success criteria" list is the goal; each item ends `` — che
 
 Kinds: `sub-effort`, `task`, `deferred`, `dropped`. Keys: `realises`, `goal` (the root's `G<n>`), `after` (a name in the same
 plan, or `/a/b` from the root folder), `provides` (`<name> (<path>, …) "<part>"`, the part optional), `consumes`, `ground`;
-`author` (`you` or `planner`) and `shared` on a sub-effort; `rigor`, `role`, `expects` (optional), `reads`,
+`author` (`you` or `planner`) and `shared` on a sub-effort; `rigor`, `role`, `lines` (a whole number, the lines its change is
+expected to add and delete, required of a planner's task in a folder held to `task_size`, [Atomicity](#atomicity-when-to-stop-splitting)), `expects` (optional), `reads`,
 `runs` (the project commands the work runs beyond its role's and its checks, each named literally
 and without `*`: ``runs: `npm run asset:rename` ``), `cites` (`Design | "<part>", …`) and `dispatch` (`producer=<model>/<effort>, reviewer=<model>/<effort>`) on a task,
 which also needs a criterion; `label` on either, the node's visible name. A node's id is its path and carries its
@@ -5453,7 +5484,7 @@ their questions to the run) · `answer_read {folder, park, state: settled | not_
 reading, open, opens, by: planner}` (the planner's account of the user's answer to its question, the
 reading marked as the asker's; [Items](#items)) · `prepared {folder, hash,
 review, by: planner, rules[], renamed_from?}` · `kept_whole {folder, hash, by: user | terminal,
-renamed_from?}` (the user's word that the folder is planned whole, past `split_by_size`) · `compiled {folder, hash}` · `disposition {folder, finding,
+renamed_from?}` (the user's word that the folder is planned whole, past `split_by_size` and `task_size`) · `compiled {folder, hash}` · `disposition {folder, finding,
 outcome: incorporated | discarded, by: user | planner | session, hash}` (`session` never for an ambiguity; `hash` the spec as it
 stood when the disposition was written) · `review_skipped {folder, hash, reason}` ·
 `reviewed {folder, hash, complete, remaining[], ambiguities[], clean[], sections{}, closed_short?{round}}` (one per

@@ -240,11 +240,12 @@ test('a planner writing a spec is told the folder, the path, why, and every deci
 })
 
 test('a planner is told the size bounds its folder is held to', () => {
-  const held = plannerBrief(planner({ bounds: specBounds(true) }))
-  for (const s of ['at most ' + num('spec_bytes') + ' bytes', 'without its Plan at most ' + num('design_bytes') + ' bytes',
-    'each task realises at most ' + num('task_decisions') + ' decisions']) assert.ok(held.includes(s), s)
+  const held = plannerBrief(planner({ bounds: specBounds(new Set(['split_by_size', 'task_size'])) }))
+  for (const s of ['at most ' + num('spec_bytes') + ' bytes', 'without its Plan at most ' + num('design_bytes') + ' bytes', 'states `lines`',
+    'past ' + num('task_lines_ceiling') + ' lines is split', 'under ' + num('task_lines_floor') + ' lines']) assert.ok(held.includes(s), s)
   const before = plannerBrief(planner())
-  assert.ok(before.includes('at most ' + WINDOW_BYTES + ' bytes. ') && !before.includes('without its Plan'), 'a folder approved before the rule is told only what a model can read')
+  assert.ok(before.includes('at most ' + WINDOW_BYTES + ' bytes. ') && !before.includes('without its Plan') && !before.includes('`lines`'),
+    'a folder approved before the rules is told only what a model can read')
 })
 
 test('a planner rewriting a spec is handed its current text', () => {

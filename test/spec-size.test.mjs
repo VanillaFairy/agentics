@@ -1,6 +1,7 @@
 // A spec is planned against the size bounds its folder is held to, and refused at its check, before
 // any reader is briefed with it: under `split_by_size` its design part and its whole spec, with a
-// writer's slack, and the decisions of each task; without that rule, what a model can read.
+// writer's slack, and without that rule what a model can read; under `task_size` the lines each task
+// is expected to change.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -95,23 +96,48 @@ test("the user's word to keep a folder whole lifts split_by_size from it, and le
   assert.match(kept(WINDOW_BYTES + 1).join(), /no model can read more than/)
 })
 
-const task = (name, decisions) => '- **' + name + '** — task · realises: ' + decisions.join(', ') + ' · rigor: trivial · role: none\n  Do it.\n  - [ ] it works — check: `true`'
-const rows = (n) => Array.from({ length: n }, (_, i) => '- **D' + (i + 1) + '** — decision ' + (i + 1) + '.').join('\n')
-const withDecisions = (n, plan) => body('Root', plan).replace('## Decisions\n', '## Decisions\n\n' + rows(n) + '\n')
-const ids = (n) => Array.from({ length: n }, (_, i) => 'D' + (i + 1))
-const decisionProblems = (repo) => checkFolder(repo, E, '.').problems.map((p) => p.problem).filter((p) => /realises at most/.test(p))
+const FLOOR = num('task_lines_floor')
+const CEILING = num('task_lines_ceiling')
+/** A task entry: its `lines` (none when null), what it waits on, its rigor and role. */
+const task = (name, lines, { after = [], rigor = 'trivial', role = 'none' } = {}) => '- **' + name + '** — task' +
+  (after.length ? ' · after: ' + after.join(', ') : '') + ' · rigor: ' + rigor + ' · role: ' + role + (lines === null ? '' : ' · lines: ' + lines) +
+  '\n  Do ' + name + '.\n  - [ ] it works — check: `true`'
+const sizeOf = (repo) => checkFolder(repo, E, '.').problems.map((p) => p.problem).filter((p) => /lines|states no size/.test(p))
+const small = FLOOR - 1
 
-test('a task realises at most task_decisions decisions under split_by_size', (t) => {
-  const most = num('task_decisions')
-  const fits = world(t, { '.': withDecisions(most, task('a', ids(most))) })
-  assert.deepEqual(decisionProblems(fits), [])
-  const over = world(t, { '.': withDecisions(most + 1, task('a', ids(most + 1))) })
-  assert.deepEqual(decisionProblems(over), ['task a realises ' + (most + 1) + ' decisions, and one task realises at most ' + most + ': split it into tasks that realise fewer each'])
+test('a small task its neighbour alone waits on is sent back to be merged with it; a task past the ceiling, to be split', (t) => {
+  const chain = world(t, { '.': body('Root', [task('a', small), task('b', small, { after: ['a'] })].join('\n')) })
+  assert.deepEqual(sizeOf(chain).map((p) => p.split(':')[0]), ['tasks a (' + small + ' lines) and b (' + small + ' lines) are one chain'])
+  const big = world(t, { '.': body('Root', task('a', CEILING * 2)) })
+  assert.match(sizeOf(big).join(), new RegExp('task a is expected to change ' + CEILING * 2 + ' lines, and a task changes at most ' + CEILING + ': split it'))
 })
 
-test('a folder approved before split_by_size bounds no task by its decisions', (t) => {
-  const most = num('task_decisions')
-  const repo = world(t, { '.': withDecisions(most + 1, task('a', ids(most + 1))) })
-  ledger(repo, [{ kind: 'approved', folder: '.', hash: 'h', decisions: [], by: 'user', rules: ['goal_forms', 'decision_sources'] }])
-  assert.deepEqual(decisionProblems(repo), [])
+test('independent tasks, a chain that would pass the ceiling, and a red and its green are never merged', (t) => {
+  const apart = world(t, { '.': body('Root', [task('a', small), task('b', small)].join('\n')) })
+  assert.deepEqual(sizeOf(apart), [], 'neither waits on the other: they run side by side')
+  const shared = world(t, { '.': body('Root', [task('a', small), task('b', small, { after: ['a'] }), task('c', small, { after: ['a'] })].join('\n')) })
+  assert.deepEqual(sizeOf(shared), [], 'two tasks wait on a: merging one would hold the other')
+  const path = world(t, { '.': body('Root', [task('a', small), task('b', small, { after: ['a'] }), '- **s** — sub-effort · after: /a\n  Do s.'].join('\n')) })
+  assert.deepEqual(sizeOf(path), [], 'a plan waits on a by its path')
+  const full = world(t, { '.': body('Root', [task('a', CEILING - 1), task('b', small, { after: ['a'] })].join('\n')) })
+  assert.deepEqual(sizeOf(full), [], 'merged they would pass the ceiling')
+  const pair = world(t, { '.': body('Root', [task('r', small, { rigor: 'tdd-pair', role: 'red' }), task('g', small, { after: ['r'], rigor: 'tdd-pair', role: 'green' })].join('\n')) })
+  assert.deepEqual(sizeOf(pair), [], 'a red and its green have separate judges')
+})
+
+test('a task the planner wrote states its size under task_size; one the user wrote may', (t) => {
+  const repo = world(t, { '.': body('Root', [task('a', null), '- **s** — sub-effort · author: planner\n  Do s.'].join('\n')), s: body('S', task('b', null)) })
+  assert.deepEqual(sizeOf(repo), [])
+  assert.deepEqual(checkFolder(repo, E, 's').problems.map((p) => p.problem).filter((p) => /states no size/.test(p)),
+    ['task b states no size: write `lines: <n>`, the lines its change is expected to add and delete'])
+})
+
+test('a folder approved before task_size, or kept whole on the user\'s word, is held to no task size', (t) => {
+  const plan = body('Root', [task('a', null), task('b', small, { after: ['a'] }), task('c', CEILING * 2, { after: ['b'] })].join('\n'))
+  const before = world(t, { '.': plan })
+  ledger(before, [{ kind: 'approved', folder: '.', hash: 'h', decisions: [], by: 'user', rules: ['goal_forms', 'decision_sources', 'split_by_size'] }])
+  assert.deepEqual(sizeOf(before), [])
+  const kept = world(t, { '.': plan })
+  ledger(kept, [{ kind: 'kept_whole', folder: '.', hash: 'h', by: 'user' }])
+  assert.deepEqual(sizeOf(kept), [])
 })

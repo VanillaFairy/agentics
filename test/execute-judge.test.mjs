@@ -39,7 +39,7 @@ const specOf = (title, decisions, plan) => [
   '## Design', '', 'As the plan says.', '', '## Plan', '', ...plan, '', ...FILLER,
 ].join('\n')
 const task = (name, realises, expects) => [
-  `- **${name}** — task · realises: ${realises} · rigor: trivial · expects: ${expects.join(', ')}`,
+  `- **${name}** — task · lines: 200 · realises: ${realises} · rigor: trivial · expects: ${expects.join(', ')}`,
   `  Do ${name}`, `  - [ ] ${name} works — check: \`node --test test/add.test.mjs\``,
 ].join('\n')
 const subEffort = (name, realises) => `- **${name}** — sub-effort · realises: ${realises}\n  Folder ${name}`

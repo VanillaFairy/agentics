@@ -739,14 +739,15 @@ file refuses (`host_missing`) without looking further; otherwise it is the first
 (`host_missing`).
 
 **The runner records as it goes.** `dispatched {dispatch, node, thread, round, role, model, effort,
-tier_by, facts?, session, brief_digest, brief_parts, carries[], prompt, cwd, pid, deny_read[]?, left_out[]?}` is appended when the CLI starts — with `pid` 0
+tier_by, facts?, session, brief_digest, brief_parts, carries[], prompt, cwd, pid, deny_read[]?, left_out[]?, over_budget?}` is appended when the CLI starts — with `pid` 0
 when no CLI started (its spawn failed, or the watch's read before the call failed), so every call
 reads as started — `carries` naming the messages the call delivers
 ([Conversations](#conversations)), `brief_digest` the digest of the thread's brief on every call of
 the dispatch (its first, a schema retry, each continuation part and a renewal), and `brief_parts`
 the digest of each section of that brief by its heading, which only an execution's leaf rounds
 give (`{}` on every other call), `prompt` the digest of the system prompt it ran under, `cwd`
-where it ran and `deny_read`, only when there is any, the paths the call was denied reading. `tier_by` names what
+where it ran, `deny_read`, only when there is any, the paths the call was denied reading, and
+`over_budget`, only on a fresh call sent past its read budget, what ran over (below). `tier_by` names what
 chose the call's tier and `facts`, on a leaf's producer or reviewer call, what its entry says of its size and kind
 ([Model tier](#model-tier)). While the call streams, each host `WebSearch` call is appended as `tool_used
 {dispatch, thread, tool, input}`, so a search can journal what its scout searched for, and so is each
@@ -767,42 +768,54 @@ call of a session, so the runner records each call's cost as the difference from
 previous call. Cost is measured per call (P4). No agent writes a file that code reads, except the
 work it was dispatched to do — a producer's edits in its worktree.
 
-**A first read fits what a model can read.** A call that starts a session reads its system prompt
-and its brief before it does anything, and a read that fills its window leaves it no turns to work
-in. So every tier is planned against one window (`model_window` in [the numbers table](#the-numbers-table), 200 000 tokens),
-of which a first read may take half (`BRIEF_TOKENS`); code checks it in bytes (`BRIEF_BYTES`), at
-2.2 bytes a token, the fewest measured over large briefs (each brief's bytes against the `opened`
-its call recorded), so the estimate errs high. The runner refuses a fresh call whose system-prompt
-file and brief together hold more (`oversize`): nothing starts, the runner records no call, and the call
-fails `brief_too_large`, a terminal class like `budget`, so a relaunch builds the brief again and
-meets the same refusal unless what it is built from changed. A resumed call is not checked: its
-session carries the brief, and a session past half its window is renewed instead (below).
+**Two bounds on a first read: the window, a fact, and the read budget, a choice.** A call that
+starts a session reads its system prompt and its brief before it does anything. What its model can
+read is a property of the host: `model_window` in [the numbers table](#the-numbers-table), one
+million tokens for every model a tier names (`MODEL_WINDOW` in `lib/roles.mjs`), checked in bytes
+(`WINDOW_BYTES`) at 2.2 bytes a token, the fewest measured over large briefs (each brief's bytes
+against the `opened` its call recorded), so the estimate errs high. A first read past it cannot
+run, and only it refuses one. What a session is planned to read is the plugin's own budget,
+`read_budget` (200 000 tokens), since a resumed session reads its whole context again on every tool
+turn and a longer prompt costs more per token on some models: a first read is planned to take half
+of it (`BRIEF_TOKENS`, in bytes `BRIEF_BYTES`), and a session is renewed against it (below). The
+budget shapes what code chooses the shape of — how a batch of units is split, what a builder sheds,
+when a session is renewed, how large a plan's spec may be, the spend view's flags — and by L2 it
+never holds work: a brief past it that fits the window is sent, and declared.
+
+The runner refuses a fresh call whose system-prompt file and brief together hold more than the
+window (`oversize`): nothing starts, the runner records no call, and the call fails
+`brief_too_large`, a terminal class like `budget`, so a relaunch builds the brief again and meets
+the same refusal unless what it is built from changed. A resumed call is not checked: its session
+carries the brief, and a session past its renewal point is renewed instead (below).
 
 **A brief is sized when it is built, and sent whole or not at all.** A brief is the core its agent
 works from; a builder may hand text an agent reaches for only sometimes as an absolute path instead
 (the integration review's links to each sub-effort's Design and Evidence), by what the text is and
-never by how large it is, so nothing is ever cut to make a brief fit. The budgets sit beside the window: one
-part of a brief may hold half of what a first read may (`PART_BYTES` in `lib/roles.mjs`), so no one
-body of text crowds out the rest, and the whole may hold what the role leaves of the bound
-(`briefRoomOf` in `lib/programs/common.mjs`: `BRIEF_BYTES` less the role's system prompt and charge).
-`dispatch` composes every fresh call's prompt from its parts and checks them before anything starts
-(`oversizedPart` in `lib/briefs/size.mjs`): a part past its budget, or else a whole past the room, is
-refused `brief_too_large`, the result naming the part (`part`, the whole's largest when the whole is
-over), who can make it smaller (`owner`), the `file` it is when it is one, its `bytes`, and the
-`budget` it would have to meet — beside the rest, for the whole. Nothing is sent, so no `dispatched`
-or `returned` line names the call: `dispatch` journals the refusal instead, once per dispatch, as the
+never by how large it is, so nothing is ever cut to make a brief fit. The budgets sit inside the read
+budget: one part of a brief is planned to hold half of what a first read is (`PART_BYTES` in
+`lib/roles.mjs`), so no one body of text crowds out the rest, and the whole what the role leaves of
+it (`briefRoomOf` in `lib/programs/common.mjs`: `BRIEF_BYTES` less the role's system prompt and
+charge). `dispatch` composes every fresh call's prompt from its parts and checks them before
+anything starts. A whole past what the window leaves beside the role's system prompt and charge
+(`pastWindow` in `lib/briefs/size.mjs`) is refused `brief_too_large`, the result naming its largest
+part (`part`), who can make it smaller (`owner`), the `file` it is when it is one, its `bytes`, and
+the `budget` it would have to meet beside the rest. Nothing is sent, so no `dispatched` or
+`returned` line names the call: `dispatch` journals the refusal instead, once per dispatch, as the
 step `refused:<dispatch>` holding its thread and what the refusal names (`journalRefusal`), and the
-runner's own refusal of a session it renewed mid-call the same way; a refusal is never only a line of
-a result. A plain
+runner's own refusal of a session it renewed mid-call the same way; a refusal is never only a line
+of a result. A brief within the window with a part past its budget, or a whole past the room
+(`oversizedPart`, which names it the same way), is sent as built: its `dispatched` line records
+`over_budget {part, bytes, budget, whole}`, and every program's coverage block declares each such
+dispatch of its journal (`coverageOf`), naming the part and how far it ran over. A plain
 brief's parts are its `## ` and `### ` sections (`sectionsOf`; what comes before the first is its
 `charge`, and a heading inside a fence is the fenced text's); a fresh call's thread messages are
 parts of their own; a brief built in parts is shaped (`{parts}`, each `{key, text, file?}`), as the
-prober's is ([Probe](#probe)). Under budget the prompt is the brief exactly as built. A session the
-runner renews mid-call is briefed with the thread's fresh brief, held to the runner's whole bound
-alone (`oversize`).
+prober's is ([Probe](#probe)). The prompt is the brief exactly as built. A session the
+runner renews mid-call is briefed with the thread's fresh brief, held to the window alone
+(`oversize`).
 
-**A refusal goes to whoever owns the part.** One table beside the part names says who can make each
-part smaller (`OWNERS` and `ownerOf` in `lib/briefs/size.mjs`), by the `## ` section a part sits
+**A refusal goes to whoever owns the part.** A brief past the window is refused naming its largest
+part, and one table beside the part names says who can make each part smaller (`OWNERS` and `ownerOf` in `lib/briefs/size.mjs`), by the `## ` section a part sits
 under — kept open, for a section that embeds a document, over that document's own headings — or a
 shaped part's key:
 
@@ -812,14 +825,15 @@ shaped part's key:
 | `user` | the repository's guidance, one part per file; a changed spec's diff, the user's answers, each fenced so no answer opens a section, and the changed spec a ruler reads; a folder's spec edit and the user's word on it, that an integration reviewer reads; a probed artefact | a stop for the user naming the file and its size: in an execution `escalated brief_too_large` (`dispatchFailed` in `lib/boundaries/records.mjs`), from `rule` `shrink_brief` ([A changed spec](#a-changed-spec)); the message names the remedy (`remedyOf` in `lib/briefs/size.mjs`): a guidance file, which every brief carries, the user cuts or splits; anything else means the work is too big, and it is split into subtasks |
 | `code` | everything else: the charge, thread messages, a probe's ground, settled specs and the located guidance its axes analyst reads, an integration reviewer's sub-efforts' specs and the closed list its findings name units from, the other specs a ruler reads and the work under its changed spec, rendered records; a leaf's evidence and gotchas, a ruler's changes, a producer's return a reviewer reads, a survey's evidence a planner reads, the evidence pool's standing items and stale candidates a survey's planner and judges read ([Survey](#survey)), each bounded where it is built (`bounded`, `boundedDiff` and `specDigests` in `lib/briefs/size.mjs`, `knownText` in `lib/evidence.mjs`), whole items or files kept first and a closing line naming what was left out, within its own room (a diff's names past it counted), the bound being the part's less what the part holds beside the bounded text (`readChanges`) | none in practice: code bounds what it accumulates as it builds the brief, shedding the least valuable first and declaring what it shed; a refusal that still names one is a defect of its builder, a `role` fault whose detail carries the part, its bytes and budget |
 
-Code gives way first: a bound sheds what code owns before a refusal is laid on the work or the user.
+Code gives way first: a budget sheds what code owns before the work or the user's text runs over it.
 **A batch of units is split, never shed.** Where a brief packs units a reader rules one by one — a
 survey judge's topics and their hits, a re-judge's suspect items, a prober's units by whole sections — leaving one out would leave it
-unruled, so its builder asks the dispatch's own check before it sends (`briefFits` in
+unruled, so its builder asks the budget the dispatch declares by before it sends (`briefFits` in
 `lib/programs/common.mjs`) and halves the batch until each part fits (`splitToFit` in
 `lib/briefs/size.mjs`): every unit is ruled by some reader, no bound moves, and a part is named by
 the halves taken to reach it, so a relaunch names a reader by what it holds. Only a lone unit past
-the bound, or a brief past it with no unit in it, is left for its dispatch to refuse.
+the budget, or a brief past it with no unit in it, is left as it is: its dispatch sends it over
+budget, declared, or refuses it past the window.
 **A fresh session replays its thread within its room** (`replayOf` in `lib/programs/common.mjs`):
 its thread brief, then every message recorded on the thread but a `brief_changed`, whose copy of an
 older brief the fresh brief supersedes; while that is past the role's room, or a message past its
@@ -828,7 +842,7 @@ rest names each by seq, kind and round. Every message counts as carried. The cal
 records the seqs it left out (`left_out`), so a replayed dispatch returns them as the live one did,
 and every program's coverage block declares each such dispatch of its journal (`coverageOf`).
 
-The spend view flags a unit with a call whose session opened past the bound as measured
+The spend view flags a unit with a call whose session opened past the budget as measured
 ([Spend view](#spend-view)), which is how an estimate that errs low shows.
 
 **One driver per session.** The host lets two processes drive one session at once and interleaves
@@ -861,12 +875,14 @@ goes on in a fresh session, briefed with the thread's brief and every message re
 **A session that grew too large is not resumed.** A session's floor is what its first measured call
 ended holding (its `context`): the system prompt, the first brief and that round's reads, which a
 fresh session takes on again. When the session's latest returned call that measured a `context` read
-past the midpoint between that floor and a 200 000-token window in its last model turn (`WINDOW` in
+past the midpoint between that floor and the read budget in its last model turn (`tooLarge` in
 `lib/runner.mjs`), the thread goes on in a fresh session, briefed with the call's fresh brief: the
 thread's brief and the messages it replays (`replayOf`), the open findings among them, in a program and an
-execution alike. So a renewal is made only where it buys room: a session whose first round alone
-fills more than half the window is resumed until it nears the window, never renewed every round
-into a session as large. A session no call measured is resumed; the cumulative `usage` never decides it.
+execution alike. The budget, not the window, sets the point, since what the session reads is
+paid again on every turn it is resumed. So a renewal is made only where it buys room: a session
+whose first round alone fills more than half the budget is resumed until it nears the budget, and
+one whose floor is past the budget is resumed until it nears its model's window, never renewed every
+round into a session as large. A session no call measured is resumed; the cumulative `usage` never decides it.
 **A prompt the host refuses as too long** fails the call `context_exceeded`. A call that carries
 `briefNow` (a search's) is renewed once, briefed with what `briefNow()` returns then; a second
 refusal fails the call. A call with `briefNow` is briefed with it on every renewal, in place of
@@ -1910,12 +1926,14 @@ measured rate that replaces the admitting one.
 ### The numbers table
 
 Every number code compares to decide a purchase or an exit — how many agents a load buys, when a
-merge's load is split, how long a wait or a lock lasts, the model's window — is a row of
+merge's load is split, how long a wait or a lock lasts, the model's window and the read budget — is a row of
 `lib/numbers.json`: its `value`, its `kind`, the `count` it rests on (`none` until a measurement
 backs it) and a `note` saying what it decides. A row's kind is `user` when a key of the project's
 `.agentics/config.json` overrides it (`max_parallel`, `max_agents`), `host`
 when it is a property of the host or the machine (a timeout, a heartbeat, the model's window, bytes
-per token, the price of a model's tokens), and `measured` otherwise. A `price_*` row's value is a
+per token, the price of a model's tokens), and `measured` otherwise, the plugin's own budgets among
+them (`read_budget`, `brief_share`, `part_share`): a `host` row may bound what can run, a `measured`
+one only what code plans. A `price_*` row's value is a
 model's dollars per million tokens of each kind, its `count` the page they were read from. Code reads a number only through `num(name)` in
 `lib/numbers.mjs`, which reads the table once at import and throws on a name it lacks; a user's
 config key still overrides where it did, falling back to `num`. The `numbers-table` lint rule holds
@@ -2198,13 +2216,13 @@ A writer is told each bound, and a byte bound refuses only past it by more than 
 (`pastBound`): a bound keeps a spec reasonable, and a writer a little past it has not made it
 unreasonable. A folder is held to `split_by_size` from its first approval or preparation, like every
 spec rule (`rulesOf`); one approved before the rule, or one the user kept whole on their word (a
-`kept_whole` line, [The user's word](#the-users-word)), is held only to what one part of a brief holds
-(`PART_BYTES`), exactly, since past it a brief cannot be built. Only the user keeps a folder whole: a
+`kept_whole` line, [The user's word](#the-users-word)), is held only to what one part of a brief is
+planned to hold (`PART_BYTES`), exactly, the read budget a prober reads it within. Only the user keeps a folder whole: a
 planner that cannot split answers `unsplittable`. The whole spec is measured as a prober's brief
 holds it (`artefactPart` in `lib/briefs/probe.mjs`, every line after its number), Design and Evidence
 and every file of the effort's store its links reach, whatever part of it a brief holds, so linking
-text away hides none of it, and a spec that passes the check is never refused at a probe for its
-own size. A planner's brief states the bounds its folder is held to (`plannerBrief`, `specBounds`),
+text away hides none of it, and a spec that passes the check is never read over budget at a probe
+for its own size. A planner's brief states the bounds its folder is held to (`plannerBrief`, `specBounds`),
 and the check after each of its rounds sends a spec past them back to it as `problems` before any
 probe round is spent on it. No bound sums an
 effort's specs: an integration reviewer holds a sub-effort's spec only as a digest its brief bounds
@@ -2838,7 +2856,7 @@ and an axis that found nothing must not leave the same mark, and the per-unit ru
 them apart. One analyst holds every axis as a checklist; another is bought for every 400 lines
 attacked (`probersFor`), a narrowed round counting its changed lines alone, never more than one per
 axis, the axes dealt round-robin; `--per-axis` buys one per axis. A prober whose units are past what
-one part of a brief may hold is split by whole sections (`probersOf`, [The agent runner](#the-agent-runner)):
+one part of a brief is planned to hold is split by whole sections (`probersOf`, [The agent runner](#the-agent-runner)):
 each part, `prober:<n>.<halves>`, holds its axes on some sections and is told the others hold the
 rest, and the coverage declares the split. The checklist's length buys no
 head: what fills a prober's context is the text and its ground, which every prober is handed whole,
@@ -2921,9 +2939,11 @@ while a prober's brief is past the room, or the ground or the settled part past 
 ground's oldest places go first, a kept round's before the round's own, then the farthest settled
 spec; each place and spec shed is declared in `coverage.declared`, and a shed place leaves the kept
 ground. A part of the
-user's — the artefact, a guidance file — past its budget is refused `brief_too_large` before it is
-sent: the prober fails, its `unreached` line names the part, its size and its budget, the round
-records nothing, and the result's `refused` lists it. In an execution a planner-written folder's
+user's — the artefact, a guidance file — past its budget is no one's to shed: the prober is sent
+over budget and the coverage block declares it. A brief past what the prober's model can read is
+refused `brief_too_large` before it is sent: the prober fails, its `unreached` line names its
+largest part, its size and its budget, the round records nothing, and the result's `refused` lists
+it. In an execution a planner-written folder's
 own spec goes back to its planner as a `problems` message naming its bytes and bound, and the
 folder's next round is that planner's split, checked and then probed (`specReviewed`); the same
 refusal again escalates `spec_refused`, as a spec check's does, and a spec the session edited or a
@@ -5149,7 +5169,7 @@ Two conventions hold throughout:
 Fields as in [Nodes](#nodes). Event lines are `{kind, node, execution, seq, ...}`:
 `planned {by}` · `replanned {reason, by, voids[], stop?, runs_again?, cost_usd?, calls_n?}` (`voids` the classes of stored result it voids, named when written: `RESULTS` in `lib/keys.mjs`; a retry, `retry_escalated`, also `stop`, the seq of the stop it answered, 0 for none, and from the session `runs_again`, `cost_usd` and `calls_n`, what it runs again and what the attempt that ended in the stop cost) ·
 `dispatched {dispatch, role, round, model, effort, tier_by, facts?, thread, session, brief_digest, brief_parts,
-carries[], pid, deny_read[]?, left_out[]?}` (the runner's whole record, [The agent runner](#the-agent-runner)) · `approved
+carries[], pid, deny_read[]?, left_out[]?, over_budget?}` (the runner's whole record, [The agent runner](#the-agent-runner)) · `approved
 {head_sha, review_rounds, at_integration}` ·
 `merged {into, merged_sha, head_sha, by?, commits?}` (`by` and `commits` only on a leaf adopted on the
 user's word, [Outside work](#outside-work); a `merged` without `by` is agentics' own) ·
@@ -5303,7 +5323,7 @@ is fully measured. `by_role` is role → model → `{dispatches, tokens, usd, un
 carries those four and its `id`; a leaf also `status` and `rounds` (the highest round its calls
 name), a folder `rounds` (its probe rounds), a probe round `folder`, `round`, `probers`, `axes` and
 `spec_lines` (its folder's spec as it stands). Every unit carries `briefs_over`, its calls that opened
-their session reading more than a first read may (`BRIEF_TOKENS`, from the `opened` each recorded).
+their session reading more than a first read is planned to (`BRIEF_TOKENS`, from the `opened` each recorded).
 `flagged` lists the units with `kind` and `reasons`, each one of `usd_over_effort_mean`,
 `usd_over_earlier_mean`, `rounds_over_effort_mean`, `rounds_over_earlier_mean`, `probers_over_size`,
 `axes_again`, `brief_over_bound`. `lines` is `{test_lines, source_lines, ratio}`, the lines the
@@ -5576,7 +5596,7 @@ the series check of a green or an audit.
 A program run outside an execution keeps the same kind of log, `runs/<run>/state.jsonl`, with its
 own `seq` ([Programs](#programs)): `run {program, scope, pid}`, one per start or resume;
 `dispatched {dispatch, node, round, thread, role, model, effort, tier_by, facts?, session, brief_digest, carries[],
-prompt, cwd, pid, deny_read[]?, left_out[]?}`; `returned {dispatch, session, status: returned | part | failed | cut_off, cause,
+prompt, cwd, pid, deny_read[]?, left_out[]?, over_budget?}`; `returned {dispatch, session, status: returned | part | failed | cut_off, cause,
 usage, context, opened, cost_total, cost_usd, denials[]}`, a `cut_off` caused `orphan_ended` or
 `process_gone`; `host_stop {dispatch, cause,
 until, said?}`; `checkout_changed {dispatch, paths[]}`; `thread_renewed {thread, gen, why}`; `tool_used

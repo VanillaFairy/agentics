@@ -23,7 +23,7 @@ import { renderMessage } from '../lib/conversation.mjs'
 import { append } from '../lib/ledger.mjs'
 import { acquireAsync } from '../lib/locks.mjs'
 import { GitHung, closePath, configPath, returnPath, writeJson } from '../lib/store.mjs'
-import { PART_BYTES } from '../lib/roles.mjs'
+import { WINDOW_BYTES } from '../lib/roles.mjs'
 import { readTree } from '../lib/tree.mjs'
 import {
   T, E, leafEntry, specText, YARD, bLeaf, git, work, world, ofKind, stateOf, faultsOf, startsOf, approvals,
@@ -80,19 +80,19 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     assert.deepEqual(stopsOn(w.rig, 'f'), [], 'nor the folder')
   })
 
-  // Repository guidance past what one part of a brief may hold: the user's file, which no plan shrinks.
-  const HUGE_GUIDANCE = { 'CLAUDE.md': 'g'.repeat(PART_BYTES + 1) + '\n' }
-  // A task whose own intent is past what one part of a brief may hold: the leaf's own work.
+  // Repository guidance past what a model can read: the user's file, which no plan shrinks.
+  const HUGE_GUIDANCE = { 'CLAUDE.md': 'g'.repeat(WINDOW_BYTES + 1) + '\n' }
+  // A task whose own intent is past what a model can read: the leaf's own work.
   // A spec that size is refused when it is checked, so the node grows past the check.
   const hugeLeaf = (id) => leafEntry(id, { expects: ['src/' + id + '.txt'] })
   const enlarge = (w, ...ids) => {
     const { nodes } = readTree(w.rig.repo, E)
-    assert.equal(append(w.rig.repo, E, 'nodes', ids.map((id) => ({ kind: 'node', node: { ...nodes.get(id), context: 'w'.repeat(PART_BYTES + 1) } }))).ok, true)
+    assert.equal(append(w.rig.repo, E, 'nodes', ids.map((id) => ({ kind: 'node', node: { ...nodes.get(id), context: 'w'.repeat(WINDOW_BYTES + 1) } }))).ok, true)
     return w
   }
   const PLANNED = specText([['- **f** — sub-effort · realises: D1 · author: planner', '  Fold f', '']])
 
-  test("a leaf whose own task is past its budget, under a planner's folder, goes to that planner to split, nothing sent", T, async (t) => {
+  test("a leaf whose own task is past what its model can read, under a planner's folder, goes to that planner to split, nothing sent", T, async (t) => {
     const w = enlarge(world(t, { spec: { '.': PLANNED, f: specText([hugeLeaf('b')], { decisions: false }) } }), 'f/b')
     w.rig.script({})
     const out = await w.run('f/b')
@@ -128,7 +128,7 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     assert.ok(stops[0].detail.includes('"Task"'), stops[0].detail)
   })
 
-  test("a leaf whose repository guidance is past its budget escalates brief_too_large naming the file, never its planner's", T, async (t) => {
+  test("a leaf whose repository guidance is past what its model can read escalates brief_too_large naming the file, never its planner's", T, async (t) => {
     const w = world(t, { spec: { '.': PLANNED, f: specText([leafEntry('b', { expects: ['src/b.txt'] })], { decisions: false }) }, files: HUGE_GUIDANCE })
     w.rig.script({})
     const out = await w.run('f/b')
@@ -137,11 +137,11 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     assert.equal(out.route, undefined, 'no planner is asked to split what it cannot shrink')
     const stops = stopsOn(w.rig, 'f/b')
     assert.deepEqual(stops.map((s) => [s.kind, s.reason]), [['escalated', 'brief_too_large']])
-    assert.ok(stops[0].detail.includes('"CLAUDE.md"') && stops[0].detail.includes(String(PART_BYTES)), stops[0].detail)
+    assert.ok(stops[0].detail.includes('"CLAUDE.md"') && stops[0].detail.includes("model can read"), stops[0].detail)
     assert.deepEqual(faultsOf(w.rig), [])
   })
 
-  test('a leaf whose own task is past its budget, in a folder the user wrote, routes a does_not_fit request to its folder, nothing sent', T, async (t) => {
+  test('a leaf whose own task is past what its model can read, in a folder the user wrote, routes a does_not_fit request to its folder, nothing sent', T, async (t) => {
     const w = enlarge(world(t, { leaves: [hugeLeaf('b')] }), 'b')
     w.rig.script({})
     const out = await w.run('b')

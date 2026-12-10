@@ -1,8 +1,8 @@
-// test/fast/brief-bound.test.mjs — pins the bound on a call's first read: a fresh call whose system
-// prompt and brief hold more than a first read may is refused before anything starts; a brief is
-// sized part by part and refused, naming the part, never cut or handed as a file; a narrowed probe
-// round's kept ground holds each place once; and the spend view flags a unit whose call read past the
-// bound.
+// test/fast/brief-bound.test.mjs — pins the two bounds on a call's first read: a fresh call whose system
+// prompt and brief hold more than its model can read is refused before anything starts, and one past
+// the read budget alone is sent and declared; a brief is sized part by part, naming the part, never
+// cut or handed as a file; a narrowed probe round's kept ground holds each place once; and the spend
+// view flags a unit whose call read past the budget.
 //
 // Design: docs/DESIGN.md#the-agent-runner, docs/DESIGN.md#probe, docs/DESIGN.md#spend-view.
 
@@ -15,11 +15,11 @@ import { dispatchFailed } from '../../lib/boundaries/records.mjs'
 import { fenced, joined, oversizedPart, ownerOf, sectionsOf, splitToFit } from '../../lib/briefs/size.mjs'
 import { proberBrief } from '../../lib/briefs/probe.mjs'
 import { hitBlocks } from '../../lib/citations.mjs'
-import { briefFits, briefRoomOf, dispatch, programContext } from '../../lib/programs/common.mjs'
+import { briefFits, briefRoomOf, coverageOf, dispatch, programContext } from '../../lib/programs/common.mjs'
 import { boundedBriefs, joinedGround } from '../../lib/programs/probe.mjs'
-import { BRIEF_BYTES, BRIEF_TOKENS, PART_BYTES } from '../../lib/roles.mjs'
+import { BRIEF_BYTES, BRIEF_TOKENS, PART_BYTES, WINDOW_BYTES } from '../../lib/roles.mjs'
 import { callsOf } from '../../lib/run.mjs'
-import { oversize, runAgent } from '../../lib/runner.mjs'
+import { dispatchedEntry, oversize, runAgent } from '../../lib/runner.mjs'
 import { flagSpend, spendUnits } from '../../lib/status.mjs'
 import { memoryLog } from './harness/memory-log.mjs'
 
@@ -41,18 +41,21 @@ function fresh(brief) {
   return { log, spawns, run: () => runAgent(call, ports) }
 }
 
-test('a fresh call whose first read holds more than a call may read is refused, nothing started or recorded', async () => {
-  const r = fresh('x'.repeat(BRIEF_BYTES + 1))
+test("a fresh call whose first read holds more than its model can read is refused, nothing started or recorded; one past the budget alone starts", async () => {
+  const r = fresh('x'.repeat(WINDOW_BYTES + 1))
   const out = await r.run()
   assert.equal(out.status, 'failed')
   assert.equal(out.cause, 'brief_too_large')
   assert.deepEqual(r.spawns, [], 'never sent')
   assert.deepEqual(r.log.entries(), [], 'no call is recorded')
+  const over = fresh('x'.repeat(BRIEF_BYTES + 1))
+  await over.run()
+  assert.equal(over.spawns.length, 1, 'a brief past the read budget is no reason not to run')
 })
 
 test('a first read counts the system prompt with the brief', () => {
-  assert.equal(oversize({ systemBytes: 0, brief: 'x'.repeat(BRIEF_BYTES) }), '')
-  assert.notEqual(oversize({ systemBytes: 1, brief: 'x'.repeat(BRIEF_BYTES) }), '')
+  assert.equal(oversize({ systemBytes: 0, brief: 'x'.repeat(WINDOW_BYTES) }), '')
+  assert.notEqual(oversize({ systemBytes: 1, brief: 'x'.repeat(WINDOW_BYTES) }), '')
   assert.ok(briefRoomOf('analyst') < BRIEF_BYTES, "a brief's room is what is left after the role's system prompt")
 })
 
@@ -91,7 +94,7 @@ test('a refusal names the split as the remedy, and cutting the file only for rep
   assert.ok(!refusal('Evidence').includes('too big'), 'a part code owns is no one\'s to split')
 })
 
-test('a part past what one part may hold is refused by name, even where the whole brief would fit', () => {
+test('a part past its budget is named, even where the whole brief would fit', () => {
   const lines = Math.ceil(PART_BYTES / bytes(bigSpec(1))) + 1
   const { parts } = proberBrief({ ...at(groundOf([hit(1)])), text: bigSpec(lines) })
   const refused = oversizedPart(parts, Infinity)
@@ -101,7 +104,7 @@ test('a part past what one part may hold is refused by name, even where the whol
   assert.ok(refused.message.includes('"artefact"'), refused.message)
 })
 
-test('a brief past its room, each part within its budget, is refused naming its largest part and what that part may hold beside the rest', () => {
+test('a brief past its room, each part within its budget, is over naming its largest part and what that part may hold beside the rest', () => {
   const brief = (n) => [{ key: 'charge', text: 'Rule this.' }, { key: 'small', text: 's'.repeat(100) }, { key: 'big', text: 'b'.repeat(n) }]
   const room = 5000
   const refused = oversizedPart(brief(6000), room)
@@ -192,24 +195,51 @@ test('a batch past what one reader takes is split by halves until each part fits
   const fits = (batch) => batch.reduce((n, u) => n + u, 0) <= 6
   const parts = splitToFit(units, fits, [4])
   assert.deepEqual(parts.map((p) => [p.path.join('.'), p.units]), [['4.1.1', [3, 3]], ['4.1.2', [3]], ['4.2.1.1', [3]], ['4.2.1.2', [9]], ['4.2.2', [1]]])
-  assert.deepEqual(parts.flatMap((p) => p.units), units, 'in order, nothing left out; the unit past the bound alone is its dispatch\'s to refuse')
+  assert.deepEqual(parts.flatMap((p) => p.units), units, 'in order, nothing left out; the unit past the bound alone is its dispatch\'s to send over budget')
   assert.deepEqual(splitToFit([3, 3], fits, [1]), [{ units: [3, 3], path: [1] }], 'a batch that fits is one reader\'s, under its own name')
   assert.deepEqual(splitToFit(units, () => false, [1]), [{ units, path: [1] }], 'a brief past its bound with no unit in it is not the batch\'s to split')
 })
 
-test('a brief refused before its call is journaled once, naming the thread, the part, its owner and its sizes; nothing starts', async () => {
+/** A program context whose runner records each call it is handed as the runner's `dispatched` line would, and returns nothing. */
+const recording = () => {
   const log = memoryLog()
   const started = []
-  const ctx = programContext({ repo: tmpdir(), run: '20260101-000000-test', dir: tmpdir(), log, runAgent: async (call) => { started.push(call) }, now: () => '2026-01-01T00:00:00.000Z', sleep: async () => {} })
-  const spec = { role: 'analyst', schema: 'items', thread: 'judge:1', brief: 'Judge it.\n' + 'x'.repeat(PART_BYTES + 1) }
+  const runAgent = async (call) => {
+    started.push(call)
+    log.append('dispatched', dispatchedEntry(call, { pid: 1, session: call.thread.session }))
+    return { status: 'failed', cause: 'unscripted', session: call.thread.session }
+  }
+  return { log, started, ctx: programContext({ repo: tmpdir(), run: '20260101-000000-test', dir: tmpdir(), log, runAgent, now: () => '2026-01-01T00:00:00.000Z', sleep: async () => {} }) }
+}
+
+test("a brief past what its model can read is refused before its call and journaled once, naming the thread, the part, its owner and its sizes; nothing starts", async () => {
+  const { log, started, ctx } = recording()
+  const spec = { role: 'analyst', schema: 'items', thread: 'judge:1', brief: 'Judge it.\n' + 'x'.repeat(WINDOW_BYTES) }
   const out = await dispatch(ctx, spec)
   assert.deepEqual([out.status, out.cause, started.length], ['failed', 'brief_too_large', 0])
   await dispatch(ctx, spec)
   const [line, ...more] = log.entries()
   assert.deepEqual(more, [], 'a relaunch that meets the same refusal journals nothing more')
   assert.deepEqual([line.kind, line.key], ['step', 'refused:' + out.dispatch])
-  assert.deepEqual(line.value, { cause: 'brief_too_large', thread: 'judge:1', part: 'charge', owner: 'code', file: '', bytes: out.bytes, budget: PART_BYTES, whole: false, message: out.message })
-  assert.equal(briefFits('analyst', spec.brief), false, 'the check a builder splits on is the one the dispatch refuses by')
+  assert.deepEqual(line.value, { cause: 'brief_too_large', thread: 'judge:1', part: 'charge', owner: 'code', file: '', bytes: out.bytes,
+    budget: briefRoomOf('analyst', { bound: WINDOW_BYTES }), whole: true, message: out.message })
+})
+
+test('a brief past its read budget but within the window is sent, never refused, and the coverage block declares what ran over', async () => {
+  const cases = { part: 'Judge it.\n' + 'x'.repeat(PART_BYTES + 1), whole: '## Units\n\n' + 'u'.repeat(PART_BYTES - 20) + '\n\n## More units\n\n' + 'v'.repeat(PART_BYTES - 20) }
+  for (const [name, brief] of Object.entries(cases)) {
+    const { log, started, ctx } = recording()
+    assert.equal(briefFits('analyst', brief), false, 'past the budget a builder splits on')
+    const out = await dispatch(ctx, { role: 'analyst', schema: 'items', thread: 'judge:1', brief })
+    assert.equal(out.cause, 'unscripted', 'the call ran')
+    assert.equal(started.length, 1)
+    const [line] = log.entries().filter((e) => e.kind === 'dispatched')
+    const over = oversizedPart(sectionsOf(brief), briefRoomOf('analyst'))
+    assert.equal(over.whole, name === 'whole')
+    assert.deepEqual(line.over_budget, { part: over.part, bytes: over.bytes, budget: over.budget, whole: over.whole })
+    const { declared } = coverageOf({ log })
+    assert.ok(declared.some((d) => d.includes(line.dispatch) && d.includes('read budget') && d.includes(String(over.bytes - over.budget))), declared.join('\n'))
+  }
 })
 
 test("a prober's ground past its budget sheds its oldest places until the briefs fit, never the user's part", () => {
@@ -227,7 +257,7 @@ test("a prober's ground past its budget sheds its oldest places until the briefs
   const artefact = bigSpec(Math.ceil(PART_BYTES / bytes(bigSpec(1))) + 1)
   const user = boundedBriefs(build({ text: artefact }), { ground: groundOf([hit(1)]), settled: [] }, BRIEF_BYTES)
   assert.deepEqual(user.shed.places, [], "nothing of code's is shed for a part of the user's")
-  assert.equal(oversizedPart(user.briefs[0].parts, BRIEF_BYTES).part, 'artefact', 'the refusal stands for the dispatch')
+  assert.equal(oversizedPart(user.briefs[0].parts, BRIEF_BYTES).part, 'artefact', 'the part stays over, for the dispatch to declare')
 })
 
 test('a brief past its room with no ground left sheds the farthest settled spec first', () => {

@@ -12,6 +12,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { fnv1a } from '../../lib/plan-digest.mjs'
+import { READ_BUDGET } from '../../lib/roles.mjs'
 import { runAgent } from '../../lib/runner.mjs'
 import { GitHung, dispatchKey, returnPath, sessionOf } from '../../lib/store.mjs'
 import { memoryLog } from './harness/memory-log.mjs'
@@ -52,7 +53,7 @@ const makeCall = (over = {}) => ({
   thread: { key: THREAD, session: S, gen: 0, nextSession: NEXT },
   role: { name: ROLE, tools: ['Read', 'Edit', 'Bash'], systemPromptFile: join(tmpdir(), 'agentics-plugin', 'roles', 'executor.md') },
   cwd: CWD, brief: BRIEF,
-  tier: { model: 'opus', effort: 'high', window: 200000 },
+  tier: { model: 'opus', effort: 'high' },
   permissions: { allowed: ['Read'], disallowed: [] },
   schema: SCHEMA, carries: [4], dir: DIR, resume: false, freshBrief: FRESH,
   ...over,
@@ -170,9 +171,8 @@ test('without a given digest a renewal records the digest of the call as given',
     seed: endedWith(null), script: [{ pid: 4242, code: 1, stderr: MISSING }, { pid: 4243, lines: streamIn(NEXT) }],
   })
   assert.deepEqual(digestsOf(missing.mine), [fnv1a(BRIEF), fnv1a(BRIEF)], 'a lost session')
-  const window = 100000
-  const large = await run({ resume: true, tier: { model: 'opus', effort: 'high', window } }, {
-    seed: [...endedWith(usageOf(10, 0), 0), ...endedWith(usageOf(10, window), window)], script: [{ pid: 4242, lines: streamIn(NEXT) }],
+  const large = await run({ resume: true }, {
+    seed: [...endedWith(usageOf(10, 0), 0), ...endedWith(usageOf(10, READ_BUDGET), READ_BUDGET)], script: [{ pid: 4242, lines: streamIn(NEXT) }],
   })
   assert.equal(large.spawns[0].stdin, FRESH, 'a session too large is renewed before its first start')
   assert.deepEqual(digestsOf(large.mine), [fnv1a(BRIEF)], 'a session too large')

@@ -52,7 +52,7 @@ const makeCall = (over = {}) => ({
   thread: { key: THREAD, session: S, gen: 0, nextSession: sessionOf({ ...ids, gen: 1 }) },
   role: { name: ROLE, tools: ['Read', 'Edit', 'Bash'], systemPromptFile: join(tmpdir(), 'agentics-plugin', 'roles', 'executor.md') },
   cwd: CWD, brief: 'Make the failing test in test/a.test.mjs pass.',
-  tier: { model: 'opus', effort: 'high', window: 200000 },
+  tier: { model: 'opus', effort: 'high' },
   permissions: { allowed: ['Read', 'Edit(src/a.ts)'], disallowed: ['Bash(git push:*)'] },
   schema: SCHEMA, carries: [4, 7], dir: DIR, resume: false, freshBrief: '',
   ...over,

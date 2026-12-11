@@ -62,6 +62,18 @@ test('a producer tier the plan declares opens the thread, and a raise steps one 
   assert.deepEqual([raised.fresh, raised.tier], ['raised', { model: 'opus', effort: 'medium', by: 'raised' }])
 })
 
+test('a task written for a cause that is not returning opens on what chose its tier, naming the cause beside it', async (t) => {
+  const declared = { model: 'sonnet', effort: 'high' }
+  const { r, xc } = setup(t, [leaf('b'), leaf('a', { expects: ['src/a.mjs'], dispatch: { producer: declared } })])
+  const cause = { kind: 'does_not_fit', key: 'k', names: ['task:b'] }
+  const wrote = readTree(r, E).nodes.get('a')
+  assert.equal(append(r, E, 'events', [{ kind: 'recomposed', execution: STAMP, node: '.', asker: 'b', cause, change: { added: ['a'], replaced: [], dropped: [] }, before: [], after: [wrote] }]).ok, true)
+  const first = await leafOpen(xc, { node: 'a' })
+  assert.equal(first.tier.by, 'declared', 'the planner chose it, not the rung')
+  assert.deepEqual([first.tier.model, first.tier.effort, typeof first.tier.cause], ['sonnet', 'high', 'string'])
+  assert.deepEqual(first.facts.declared, declared, 'the planner\'s choice stays on the record whatever later raises it')
+})
+
 test('a raise on the previous round\'s review renews the thread on the raised tier', async (t) => {
   const { xc } = setup(t, [leaf('a', { expects: ['src/a.mjs'], provides: [{ name: 'A', paths: ['src/a.mjs'] }] })])
   await leafOpen(xc, { node: 'a' })

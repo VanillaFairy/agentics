@@ -739,7 +739,7 @@ file refuses (`host_missing`) without looking further; otherwise it is the first
 (`host_missing`).
 
 **The runner records as it goes.** `dispatched {dispatch, node, thread, round, role, model, effort,
-tier_by, facts?, session, brief_digest, brief_parts, carries[], prompt, cwd, pid, deny_read[]?, left_out[]?, over_budget?}` is appended when the CLI starts — with `pid` 0
+tier_by, for_cause?, facts?, session, brief_digest, brief_parts, carries[], prompt, cwd, pid, deny_read[]?, left_out[]?, over_budget?}` is appended when the CLI starts — with `pid` 0
 when no CLI started (its spawn failed, or the watch's read before the call failed), so every call
 reads as started — `carries` naming the messages the call delivers
 ([Conversations](#conversations)), `brief_digest` the digest of the thread's brief on every call of
@@ -748,7 +748,7 @@ the digest of each section of that brief by its heading, which only an execution
 give (`{}` on every other call), `prompt` the digest of the system prompt it ran under, `cwd`
 where it ran, `deny_read`, only when there is any, the paths the call was denied reading, and
 `over_budget`, only on a fresh call sent past its read budget, what ran over (below). `tier_by` names what
-chose the call's tier and `facts`, on a leaf's producer or reviewer call, what its entry says of its size and kind
+chose the call's tier, `for_cause` the cause a task's call opens for, and `facts`, on a leaf's producer or reviewer call, what its entry says of its size and kind and the producer tier it declares
 ([Model tier](#model-tier)). While the call streams, each host `WebSearch` call is appended as `tool_used
 {dispatch, thread, tool, input}`, so a search can journal what its scout searched for, and so is each
 `Read` of a file in a store, or of any file where the call asks for its reads (`recordReads`: the read
@@ -2422,7 +2422,7 @@ failed close on that session (`raiseDue` in `lib/reactions.mjs`; the close keeps
 `failed_run`, an older close reading as one); then one fresh round a step up. A close after a raise,
 a pass or another session's round counts from one. The rung belongs to the cause, not to the task that carries it: a
 task a standing rewrite added or replaced for a cause (`causeOfTask`) opens its first round with
-its call's record naming the cause (`tier_by: cause:<key>`), and when an earlier reaction is on the
+its call's record naming the cause (`for_cause: <key>`) beside what chose its tier, and when an earlier reaction is on the
 cause's line, the cause is returning and the task opens in a fresh session one step above the tier
 its asker's rounds ran on (`tierOf` with `raisedFrom` and `raisedBy`, in `leafOpen`).
 
@@ -4647,10 +4647,13 @@ Under Named, Declared and Row, a yardstick or marked leaf's producer is lifted t
 when it is below it; a floor the user named stands in either direction.
 
 The call's `dispatched` line records what picked it as `tier_by` (`row:<name>`, `named`, `raised`,
-`declared` or `resumed`), and a leaf's producer or reviewer call the entry's `facts {rigor, role,
-decisions, expects, consumes, provides}`, the counts and flags its class is read from, so any class
-can be formed again from the records. `declared` marks the tiers a plan's author chose, so a replay can
-set each choice beside what its leaf cost and how it ended; nothing tunes them by itself. A leaf's
+`declared`, `resumed`, or `cause:<key>` for a returning cause's rung), `for_cause`, on a task's
+call that opens for a cause, the cause's key, whatever chose its tier, and a leaf's producer or reviewer call the entry's `facts {rigor, role,
+decisions, expects, consumes, provides, declared?}`, the counts and flags its class is read from and
+the producer tier its author declared, so any class can be formed again from the records. `declared`
+marks the tiers a plan's author chose, and `facts.declared` keeps that choice on every call of the
+leaf, a raised or cause-opened one included, so a replay can set each choice beside what its leaf
+cost and how it ended; nothing tunes them by itself. A leaf's
 review record keeps `producer_tier`, the tier of the producer round it read.
 
 ### Landing and drift
@@ -5273,7 +5276,7 @@ Two conventions hold throughout:
 
 Fields as in [Nodes](#nodes). Event lines are `{kind, node, execution, seq, ...}`:
 `planned {by}` · `replanned {reason, by, voids[], stop?, runs_again?, cost_usd?, calls_n?}` (`voids` the classes of stored result it voids, named when written: `RESULTS` in `lib/keys.mjs`; a retry, `retry_escalated`, also `stop`, the seq of the stop it answered, 0 for none, and from the session `runs_again`, `cost_usd` and `calls_n`, what it runs again and what the attempt that ended in the stop cost) ·
-`dispatched {dispatch, role, round, model, effort, tier_by, facts?, thread, session, brief_digest, brief_parts,
+`dispatched {dispatch, role, round, model, effort, tier_by, for_cause?, facts?, thread, session, brief_digest, brief_parts,
 carries[], pid, deny_read[]?, left_out[]?, over_budget?}` (the runner's whole record, [The agent runner](#the-agent-runner)) · `approved
 {head_sha, review_rounds, at_integration}` ·
 `merged {into, merged_sha, head_sha, by?, commits?, changed?, expected?}` (`by` and `commits` only on a leaf adopted on the
@@ -5704,7 +5707,7 @@ the series check of a green or an audit.
 
 A program run outside an execution keeps the same kind of log, `runs/<run>/state.jsonl`, with its
 own `seq` ([Programs](#programs)): `run {program, scope, pid}`, one per start or resume;
-`dispatched {dispatch, node, round, thread, role, model, effort, tier_by, facts?, session, brief_digest, carries[],
+`dispatched {dispatch, node, round, thread, role, model, effort, tier_by, for_cause?, facts?, session, brief_digest, carries[],
 prompt, cwd, pid, deny_read[]?, left_out[]?, over_budget?}`; `returned {dispatch, session, status: returned | part | failed | cut_off, cause,
 usage, context, opened, cost_total, cost_usd, denials[]}`, a `cut_off` caused `orphan_ended` or
 `process_gone`; `host_stop {dispatch, cause,

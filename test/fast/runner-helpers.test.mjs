@@ -334,6 +334,12 @@ test('dispatched records the prompt digest and cwd', () => {
   assert.equal(other.prompt, 'ffffffff', 'the digest is the name\'s, wherever the file lies')
 })
 
+test('dispatched names the cause a call opens for beside what chose its tier, and no cause when there is none', () => {
+  const entry = dispatchedEntry(dispatchedCall({ tierBy: 'declared', tierCause: 'k1' }), { pid: 1, session: 's' })
+  assert.deepEqual([entry.tier_by, entry.for_cause], ['declared', 'k1'])
+  assert.equal('for_cause' in dispatchedEntry(dispatchedCall({ tierBy: 'row:implementer' }), { pid: 1, session: 's' }), false)
+})
+
 test('an empty stream reads as nothing', () => {
   const p = parseStream('')
   assert.equal(p.result ?? null, null)

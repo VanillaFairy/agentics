@@ -699,12 +699,13 @@ function ladderBlock() {
   return text.slice(start + open.length, end)
 }
 
-test("each prober's brief holds the design severity ladder", async (t) => {
+test("the axes analyst's brief and each prober's hold the design severity ladder", async (t) => {
   const ladder = collapse(ladderBlock())
   assert.ok(ladder.includes('ambiguity'))
-  const { rig } = await probeIn(t, { script: scriptFor(DOC, STANDING, { perAxis: true }).script, over: { per_axis: true } })
-  const calls = proberCalls(rig)
-  assert.equal(calls.length, STANDING.length)
+  const { script } = withGuidance([{ output: axesOut([]) }], STANDING, { perAxis: true })
+  const { rig } = await probeIn(t, { files: { [ART]: DOC, ...GROUND_FILES }, script, over: { per_axis: true } })
+  const calls = [...callsOf(rig, 'axes'), ...proberCalls(rig)]
+  assert.equal(calls.length, 1 + STANDING.length)
   for (const c of calls) assert.ok(collapse(c.brief).includes(ladder), c.thread.key)
 })
 

@@ -2,8 +2,8 @@
   "lines": {
     "analyst": {
       "calls": 6,
-      "bytes_at_open": 69282,
-      "bytes_shared": 10930
+      "bytes_at_open": 70485,
+      "bytes_shared": 10920
     },
     "auditor": {
       "calls": 1,

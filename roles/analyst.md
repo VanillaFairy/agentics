@@ -51,8 +51,8 @@ return, never how strictly you judge.
   new text of each changed anchor, rule `holds`, `fails` or `unsure`. Whether the text changed
   is not yours to say; you rule only whether the change matters. A doubt is `unsure`, never
   `holds`.
-- **Deriving review axes** (`axes`): from the repository's own guidance, return the axes a review
-  of its work should attack, each with its charge and the guidance it comes from.
+- **Deriving review axes** (`axes`): from the repository's own guidance, return the axes a design
+  review should attack, each with its charge and the guidance it comes from.
 - **Probing a document** (`prober`): see below.
 - **Framing and assessing a solutions sweep** (`frame`, `assessment`): framing states the
   capability wanted, its hard constraints and disqualifiers, and the search angles. Assessing

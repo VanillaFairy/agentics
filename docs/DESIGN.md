@@ -2844,12 +2844,17 @@ converging, and each finding a planner must incorporate is a round. Dropping it 
 whether a prober's point is internal is a judgment, which the prober makes by not raising it (P2),
 and the task's code is read anyway by its leaf reviewer, a judge that wrote none of it (L3), against
 criteria stated as behaviour. A note would need a finding kind, a channel into a leaf's brief and a
-reader for it, to hand a producer an opinion about code not yet written.
+reader for it, to hand a producer an opinion about code not yet written. The repository's own axes
+are derived at the same altitude: the axes analyst's rules (`AXES_RULES` in `lib/briefs/probe.mjs`)
+carry the ladder and give no axis to guidance on how one task's code is written — its style, names,
+comments, the shape of its functions and tests, how its fakes are built. **Why:** a repository's
+guidance is mostly written for code, and every axis multiplies a round's units by its sections; an
+axis no design can fail is a prober paid to rule it clean.
 
 When a person drives it there is no fix loop: the probe reports and a human rules. The
 one loop is the [autonomous review](#autonomous-review) of a planner-written spec. The ladder's and
 the disposition's wording are the verbatim blocks `design-severity-ladder` and `probe-disposition`
-in the `design` and `challenge-idea` skills; every prober's brief carries the ladder word for word
+in the `design` and `challenge-idea` skills; every prober's brief and the axes analyst's carry the ladder word for word
 from `lib/briefs/probe.mjs`, which `test/program-probe.test.mjs` holds to the design skill's block.
 
 **A folder's spec is probed against its settled context.** When the artefact is a folder's
@@ -2952,8 +2957,9 @@ hit's excerpts (`hitExcerpts`); the axes analyst gets the `guidance`-labelled on
 when the repository has guidance (`guidanceOf`: the `CLAUDE.md` chain and `config.guidance`,
 resolved by code) or any hit is labelled `guidance`. Its axes are keyed by what the guidance is, never
 by the excerpt a scout returned: a completed return is kept in the evidence store as
-`axes/<digest>.json`, the digest of the roots and the `guidanceOf` text (`axesFile` in
-`lib/programs/probe.mjs`), beside the located guidance sources it rests on, each file by its path and the
+`axes/<digest>.json`, the digest of the roots, the `guidanceOf` text and the analyst's rules
+(`AXES_RULES`; `axesFile` in `lib/programs/probe.mjs`), so a change to those rules derives every
+repository's axes again, beside the located guidance sources it rests on, each file by its path and the
 digest of its whole text. A later round of any folder, in any effort, whose located guidance files the
 record already holds reuses it and says so in `declared`; one that located a file the record does not
 hold buys the analyst over that file's places alone, its brief naming the kept axes as `known`, and

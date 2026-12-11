@@ -14,7 +14,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { executionContext } from '../lib/boundaries/records.mjs'
-import { specAnswerRead, specCheck, specGate, specPrepare, specReviewed, specSettle } from '../lib/boundaries/spec.mjs'
+import { siftable, specAnswerRead, specCheck, specGate, specPrepare, specReviewed, specSettle, specSift } from '../lib/boundaries/spec.mjs'
 import {
   approvalState, recordApproval, recordDisposition, recordPreparation, recordReviewed, unreviewedOf,
 } from '../lib/approval.mjs'
@@ -1065,6 +1065,55 @@ test('spec-reviewed: a narrowed round that returns gaps alone closes the review 
     assert.deepEqual(closedShort(xc), [0, 2], name)
     assert.equal(specGate(xc, { folder: 'p', edited: true }).ratifiable, true, name)
   }
+})
+
+// ================================================================== the sift
+
+/** A judge's sift of `result`'s new findings, returned as `rulings`, closed by spec-sift. */
+function sifted(xc, n, result, rulings) {
+  const dispatch = dispatchKey({ node: 'p', role: 'ruler', thread: 'ruler:sift:p:' + n, round: 1 })
+  xc.log.append('dispatched', { dispatch, node: 'p', round: 1, thread: 'ruler:sift:p:' + n, role: 'ruler', model: 'opus', effort: 'medium', session: 'sift-' + n })
+  mkdirSync(join(xc.dir, 'returns'), { recursive: true })
+  writeFileSync(returnPath(xc.dir, dispatch), JSON.stringify({ rulings }))
+  return specSift(xc, { folder: 'p', dispatch, result, findings: siftable(xc, { folder: 'p', result }) })
+}
+const discards = (xc) => ledger(xc, 'disposition').filter((d) => d.outcome === 'discarded').map((d) => [d.finding, d.by])
+
+test("spec-sift: a finding the judge rules the builder's, or a duplicate of one that stands, is discarded and never reaches the planner", (t) => {
+  const xc = rig(t)
+  const result = probeResult(xc, { findings: [
+    finding('P1', 'ambiguity', 'Two meanings of tick', { item: 'Ia' }), finding('P2', 'ambiguity', 'tick means two things', { item: 'Ib' }),
+    finding('P3', 'gap', 'The loop counter is unnamed', { item: 'Ic', section: 'plan' }), finding('P4', 'gap', 'No retry', { item: 'Id' }),
+    finding('P5', 'gap', 'The counter has no name', { item: 'Ie' }),
+  ] })
+  assert.deepEqual(siftable(xc, { folder: 'p', result }), ['P1', 'P2', 'P3', 'P4', 'P5'])
+  const out = sifted(xc, 1, result, [
+    { finding: 'P1', ruling: 'stands', why: 'two parts read it' }, { finding: 'P2', ruling: 'duplicate', of: 'P1', why: 'the same term' },
+    { finding: 'P3', ruling: 'builders', why: 'one task names it' }, { finding: 'P5', ruling: 'duplicate', of: 'P3', why: 'the same name' },
+  ])
+  assert.deepEqual([out.status, out.discarded], ['sifted', ['P2', 'P3']])
+  assert.deepEqual(discards(xc), [['Ib', 'judge'], ['Ic', 'judge']], 'P4, left out, and P5, a duplicate of a finding that does not stand, stand')
+  assert.deepEqual(siftable(xc, { folder: 'p', result }), ['P1', 'P4', 'P5'], 'a discarded finding is not sifted again')
+  const reviewed = specReviewed(xc, { folder: 'p', result })
+  assert.deepEqual(reviewed.fresh, ['P1', 'P4', 'P5'])
+  assert.deepEqual(ledger(xc, 'reviewed')[0].clean, ['plan'], 'a section whose only finding was discarded reads clean')
+})
+
+test('spec-sift: a round whose every finding is discarded opens the gate on a spec nobody edited', (t) => {
+  const xc = rig(t)
+  const result = probeResult(xc, { findings: [finding('P1', 'ambiguity', 'Which tick is meant', { item: 'Ia' })] })
+  sifted(xc, 1, result, [{ finding: 'P1', ruling: 'builders', why: 'one task reads it' }])
+  assert.deepEqual(specReviewed(xc, { folder: 'p', result }).fresh, [])
+  const gate = specGate(xc, { folder: 'p', edited: false })
+  assert.deepEqual([gate.ratifiable, gate.open, gate.stops], [true, [], []])
+})
+
+test('spec-sift: a judge that returned nothing holds the folder', (t) => {
+  const xc = rig(t)
+  const result = probeResult(xc, { findings: [finding('P1', 'gap', 'No retry', { item: 'Ig' })] })
+  const dispatch = dispatchKey({ node: 'p', role: 'ruler', thread: 'ruler:sift:p:1', round: 1 })
+  assert.equal(specSift(xc, { folder: 'p', dispatch, result, findings: ['P1'] }).status, 'held')
+  assert.deepEqual(discards(xc), [])
 })
 
 test('spec-reviewed: the other rung in either round, a round before that settled nothing, or a settled finding back closes nothing short', (t) => {

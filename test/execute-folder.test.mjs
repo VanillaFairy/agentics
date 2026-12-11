@@ -143,8 +143,10 @@ function changedRange(before, text) {
  * nothing; a re-review `after` the text the round before reviewed reads that round's kept ground, looks
  * up the paths its edit names with no scout, and attacks the changed part alone.
  */
+const sifting = (n, ...rulings) => ({ ['ruler|p|ruler:sift:p:' + n]: [{ output: { rulings } }] })
 const probing = (n, text, findings = [], { units, after } = {}) => ({
   ...(after ? {} : closedSearch({ name: 'probe:p:' + n + '/locate' })),
+  ...(findings.length ? sifting(n) : {}),
   ['analyst||probe:p:' + n + '/prober:1']: [{
     output: proberOut(units || (after ? unitsOf(STANDING, changedParts(sectionsOf(text), changedRange(after, text))) : unitsFor(text)), findings),
   }],
@@ -513,6 +515,17 @@ test('a folder retried after its loop stopped pins the head it is planned on now
 })
 
 // ================================================================== settling the review
+
+test("a finding the judge rules the builder's is discarded, and the planner is never asked to settle it", async (t) => {
+  const w = world(t, {
+    steps: { ...planner(written), ...probing(1, S1, [GAP]), ...sifting(1, { finding: 'P1', ruling: 'builders', why: 'one task decides it' }) },
+    writes: { 1: S1 },
+  })
+  assert.equal((await w.run()).outcome, 'prepared')
+  assert.equal(plannerCalls(w.rig).length, 1, 'the write alone')
+  assert.equal(messages(w.rig, 'findings').length, 0)
+  assert.deepEqual(ledger(w.rig, 'disposition').map((d) => [d.outcome, d.by]), [['discarded', 'judge']])
+})
 
 test("fresh findings go to the planner's own session as a findings message, and its dispositions are recorded", async (t) => {
   const w = world(t, {

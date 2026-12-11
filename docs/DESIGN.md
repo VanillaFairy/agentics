@@ -659,7 +659,7 @@ over:
 
 | program | scope | threads (roles) |
 |---|---|---|
-| `execute` | the effort and the folder | `producer:<leaf>` (implementer or test-author; a cycle's test rounds on `producer:<red>`), `auditor:<leaf>` (auditor), `reviewer:<leaf>:<n>` and `integration:<folder>:<n>` (reviewer), `planner:<folder>` (planner), `ruler:read:<leaf key>:<digest of when, the revision and the marks>` (ruler, the read of a marked leaf, `readUnit`), `ruler:converge:<leaf>:<n>` (ruler, the convergence ruling after a leaf's review round `n`), `investigator` (investigator), and its nested runs' own under `survey:<folder>:write:<rev>:0/` and `probe:<folder>:<n>/` |
+| `execute` | the effort and the folder | `producer:<leaf>` (implementer or test-author; a cycle's test rounds on `producer:<red>`), `auditor:<leaf>` (auditor), `reviewer:<leaf>:<n>` and `integration:<folder>:<n>` (reviewer), `planner:<folder>` (planner), `ruler:read:<leaf key>:<digest of when, the revision and the marks>` (ruler, the read of a marked leaf, `readUnit`), `ruler:sift:<folder>:<n>` (ruler, the sift of the findings of a folder's review round `n`), `ruler:converge:<leaf>:<n>` (ruler, the convergence ruling after a leaf's review round `n`), `investigator` (investigator), and its nested runs' own under `survey:<folder>:write:<rev>:0/` and `probe:<folder>:<n>/` |
 | `survey` | the question's digest, the roots, the ground | `plan` (analyst), `scout:<topic>` (scout), `history` (historian), `docs` (doc-researcher), `ruler:search:<name>:<turn>` (ruler, a search's convergence ruling), `judge:<n>` and `rejudge:<n>` (analyst), a split one `<n>.<half>…` ([Survey](#survey)) |
 | `probe` | the artefact, by its absolute path | `locate` (scout), `ruler:search:locate:<turn>` (ruler), `axes` (analyst), `prober:<n>`, or `prober:<n>.<halves>` for a split one (analyst) |
 | `solutions` | the capability's digest | `frame` (analyst), `research:<angle>` (doc-researcher), `repo` (scout), `ruler:search:<name>:<turn>` (ruler), `assess` (analyst) |
@@ -999,7 +999,7 @@ committed; `lib/roles.mjs` refuses a bad one when a dispatch loads it.
 | historian | searcher | find what one search of the repository's history is charged with, one session a round, through code's tools | `mcp__search__log`, `mcp__search__show`, `mcp__search__grep`, `mcp__search__read`, `mcp__search__hit` | — |
 | doc-researcher | searcher | find what one search of what vendors and specifications say is charged with; its fetches go through code | WebSearch, `mcp__search__fetch`, `mcp__search__hit` | — |
 | analyst | judge | judge what it is handed: plan a survey, judge evidence into items, re-judge suspect items, derive a review's axes, name the ground a narrowed review has not located, rule as a prober, frame and assess a solutions sweep, draft an approach from a stance, answer an investigation or turn it into tasks | Read | — |
-| ruler | judge | read whether what landed moved a marked leaf's premise; rule a changed spec's reach; rule whether a loop converges | Read | — |
+| ruler | judge | read whether what landed moved a marked leaf's premise; rule a changed spec's reach; rule whether a loop converges; sift a review round's findings | Read | — |
 | reviewer | judge | rule every unit of a span: findings with severity, a ruling per criterion, per file, per claim | Read, Grep, Glob, Bash | read-only git |
 | auditor | judge | declare mutations an implementation's tests must catch, and name tests to retire | Read, Grep, Glob | — |
 | planner | producer | write the spec of a folder develop owns, and settle its review | Read, Grep, Glob, Edit, Write | — |
@@ -3144,7 +3144,18 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
    finding is never counted as found again: an incorporated one is reopened for a prober rather than
    carried ([Probe](#probe)), and `reviewedOutcome` in `lib/boundaries/spec.mjs` leaves any carried
    finding out of `back` and of the converge check.
-3. **Settle.** The planner's session, resumed with the findings, gives every finding still to
+3. **Sift, then settle.** Before a round is recorded, a judge sifts the findings it returned new —
+   found by a prober, with no disposition yet (`siftable` in `lib/boundaries/spec.mjs`): a ruler on
+   `ruler:sift:<folder>:<n>`, handed the ladder, those findings and the spec, rules each `stands`,
+   `builders` (it lies inside one task, or asks only for finer wording of what the spec settles) or
+   `duplicate` of another that stands (`siftBrief`, `ruler_sift`). `spec-sift` records each dropped
+   one as `discarded`, `by: judge`; one the judge left out, or a duplicate of a finding that does not
+   stand, stands. A discard settles at once, blocks no section from reading clean
+   (`reviewedFromResult`), and the finding never reaches the planner. **Why:** the planner can only
+   incorporate, each incorporation is text the next round attacks, and a prober's judgment that a
+   point is design-level is the one judgment in the loop nothing else checked (L3): a finding inside
+   one task costs a planner round and a review round to answer what that task's builder decides
+   anyway. The planner's session, resumed with the findings that stand, gives every finding still to
    settle a disposition in its return, and that disposition is incorporated (the spec changed).
    `spec-settle` reads it: a discard, or a finding left out, is refused and goes back to the
    planner's session; the same discard refused again escalates `review_not_converging`. An ambiguity counts as incorporated only when a
@@ -5577,7 +5588,7 @@ reading, open, opens, by: planner}` (the planner's account of the user's answer 
 reading marked as the asker's; [Items](#items)) · `prepared {folder, hash,
 review, by: planner, rules[], renamed_from?}` · `kept_whole {folder, hash, by: user | terminal,
 renamed_from?}` (the user's word that the folder is planned whole, past `split_by_size`, `task_size` and `task_tier`) · `compiled {folder, hash}` · `disposition {folder, finding,
-outcome: incorporated | discarded, by: user | planner | session, hash}` (`session` never for an ambiguity; `hash` the spec as it
+outcome: incorporated | discarded, by: user | planner | session | judge, hash}` (`session` never for an ambiguity; `judge` the autonomous review's sift, a discard only; `hash` the spec as it
 stood when the disposition was written) · `review_skipped {folder, hash, reason}` ·
 `reviewed {folder, hash, complete, remaining[], ambiguities[], clean[], sections{}, closed_short?{round}}` (one per
 review round; `clean` the sections every unit of which the round ruled with no finding, each once,
@@ -6332,14 +6343,17 @@ edit goes through the autonomous review before the asker runs again.
 ### Ruler and investigator returns
 
 - **Owner:** `readUnit` in `lib/programs/execute/read.mjs` (a read's rulings); `convergenceRuling`
-  in `lib/boundaries/leaf-review.mjs` (the convergence ruling); `recordCommands` in
+  in `lib/boundaries/leaf-review.mjs` (the convergence ruling); `specSift` in
+  `lib/boundaries/spec.mjs` (a sift's rulings); `recordCommands` in
   `lib/boundaries/leaf-close.mjs` (the commands).
 - **Restated in:** `roles/ruler.md`; `roles/investigator.md`.
 
 The ruler returns, reading marked work, `{rulings[{node, state: stands | gone | cannot_tell, why,
 what}]}` (`ruler_read`, one per leaf, [Landing and drift](#landing-and-drift)); on a changed spec
 `ruler_respec`, under [Changed-spec results](#changed-spec-results); or, asked whether a loop
-converges, `{ruling: converging | not_converging, why}` (`ruler_convergence`).
+converges, `{ruling: converging | not_converging, why}` (`ruler_convergence`); or, sifting a review
+round's findings, `{rulings[{finding, ruling: stands | builders | duplicate, of?, why}]}` (`ruler_sift`,
+[Autonomous review](#autonomous-review)).
 The investigator returns
 `{commands[], unresolved[], text}`, `commands` its `command` gotchas ([Gotcha file](#gotcha-file)),
 which `recordCommands` writes as the investigator's.

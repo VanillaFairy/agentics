@@ -9,6 +9,7 @@
     "lib/programs/execute/folder.mjs:planOnce:dynamic#6",
     "lib/programs/execute/folder.mjs:planOnce:dynamic#7",
     "lib/programs/execute/folder.mjs:planOnce:dynamic#8",
+    "lib/programs/execute/folder.mjs:planOnce:ruler",
     "lib/programs/execute/integrate.mjs:reviewUnit:reviewer",
     "lib/programs/execute/integrate.mjs:reviewUnit:reviewer#2",
     "lib/programs/execute/leaf.mjs:investigate:investigator",

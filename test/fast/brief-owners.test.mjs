@@ -22,7 +22,7 @@ const CODE_OWNED = new Set([
   'Existing tests rewritten', 'Leaves with no discriminating test', 'Majors its leaves were approved with', 'What merged since the last review', 'Caveat',
   'Work agentics did not produce', "The last review's claims", 'Blockers the last review left open', 'Claims',
   'Entries that run after this folder', 'Measured', 'Change', 'Round ', 'Decisions to realise', 'Your charge',
-  'Findings to settle', 'The request', 'Evidence on its ground', 'Established already', 'To establish',
+  'Findings to settle', 'Findings to sift', 'The request', 'Evidence on its ground', 'Established already', 'To establish',
   'Nodes to rule', 'Not ruled', 'Rulings', 'Criteria that are not yours', 'Find', 'Material', 'Hits recorded',
   'Calls run', 'Where the last round did not look', 'Evidence', 'Gotchas', "The folder's nodes", 'The tasks you rule',
   'Changed since it was planned', 'The change shown', 'Paths shared, merged without a ruling', 'The tasks of its plan', 'Tasks the run rewrote',

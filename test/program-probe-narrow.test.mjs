@@ -14,6 +14,7 @@ import { join } from 'node:path'
 
 import { recordDisposition, reviewedFromResult } from '../lib/approval.mjs'
 import { carriedFindings, changedParts, liveItems, recordProbe, reviewScope, sectionUnits, sectionsOf, unitsOf } from '../lib/evidence.mjs'
+import { GUIDANCE_KEY } from '../lib/briefs/probe.mjs'
 import { append, readLog } from '../lib/ledger.mjs'
 import { keepRulings, locateMaterial, probe } from '../lib/programs/probe.mjs'
 import { evidenceReturnsDir, evidenceSnapshotsDir } from '../lib/store.mjs'
@@ -355,7 +356,7 @@ test('the narrowed round records only its new findings, anchored to the new snap
 // --- a narrowed round over the ground its last round kept ---------------------------------------
 
 const REPO_AXIS = { key: 'layering', charge: 'attack the layering', source: 'docs/REVIEW.md' }
-const KEYS = [...STANDING, REPO_AXIS.key]
+const KEYS = [...STANDING, GUIDANCE_KEY]
 const KEPT_FILES = { [ART]: DOC, 'docs/REVIEW.md': 'Check the layering.\n', 'src/limiter.js': 'export const limit = 1\n' }
 const KEPT_HITS = [
   { path: 'docs/REVIEW.md', line: 1, note: 'KEPT_GUIDANCE_NOTE', label: 'guidance' },
@@ -467,7 +468,7 @@ test('a first round whose scout located other lines of the same guidance file bu
 
 test('a first round whose scout located a guidance file no kept axes rest on extends them from that file alone', async (t) => {
   const OWNER_AXIS = { key: 'single-owner', charge: 'attack who owns each decision', source: 'docs/OWNERS.md' }
-  const keys = [...KEYS, OWNER_AXIS.key]
+  const keys = KEYS
   const { rig, run, result } = await secondFolder(t, [
     { path: 'docs/REVIEW.md', line: 71, note: 'OTHER_LINE_NOTE', label: 'guidance' },
     { path: 'docs/OWNERS.md', line: 1, note: 'NEW_FILE_NOTE', label: 'guidance' },
@@ -482,6 +483,7 @@ test('a first round whose scout located a guidance file no kept axes rest on ext
   const third = await otherRound(rig, [{ path: 'docs/OWNERS.md', line: 1, note: 'AGAIN', label: 'guidance' }], keys)
   assert.deepEqual(third.run.calls.map((c) => c.thread.key).filter((k) => k !== 'locate'), ['prober:1'], 'the extended axes are kept')
   assert.deepEqual(third.result.axes.map((a) => a.key), keys)
+  for (const r of [run, third.run]) assert.ok(r.calls.find((c) => c.thread.key === 'prober:1').brief.includes('[' + OWNER_AXIS.key + ']'), 'the new check is in the checklist')
 })
 
 test('kept axes whose guidance file changed since are derived again', async (t) => {

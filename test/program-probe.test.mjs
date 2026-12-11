@@ -16,7 +16,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { reviewedFromResult } from '../lib/approval.mjs'
-import { LOCATE_FIND, LOCATE_LABELS } from '../lib/briefs/probe.mjs'
+import { GUIDANCE_KEY, LOCATE_FIND, LOCATE_LABELS } from '../lib/briefs/probe.mjs'
 import { scoutCharge } from '../lib/briefs/search.mjs'
 import { resolveCitations } from '../lib/citations.mjs'
 import { liveItems, reviewScope, sectionsOf, unitsOf } from '../lib/evidence.mjs'
@@ -459,21 +459,21 @@ test('configured guidance buys the axes analyst with no guidance hit', async (t)
   assert.equal(callsOf(rig, 'axes').length, 1)
 })
 
-test("the repository's axes join the standing four, slugged and each key once", async (t) => {
+test("the repository's checks are one axis beside the standing four, each slugged, keyed once and named with its source", async (t) => {
   const returned = [axis('Error Handling', 'c1', 'docs/REVIEW.md'), axis('yagni', 'c2', 'docs/STYLE.md'), axis('error handling!', 'c3', 'docs/REVIEW.md')]
-  const keys = [...STANDING, 'error-handling', 'yagni-2', 'error-handling-2']
-  const { result } = await probeIn(t, { files: { [ART]: DOC, ...GROUND_FILES }, script: withGuidance([{ output: axesOut(returned) }], keys).script })
-  assert.deepEqual(result.axes.map(({ key, source }) => ({ key, source })), [
-    ...STANDING.map((key) => ({ key, source: '' })),
-    { key: 'error-handling', source: 'docs/REVIEW.md' },
-    { key: 'yagni-2', source: 'docs/STYLE.md' },
-    { key: 'error-handling-2', source: 'docs/REVIEW.md' },
-  ])
+  const keys = [...STANDING, GUIDANCE_KEY]
+  const { rig, result } = await probeIn(t, { files: { [ART]: DOC, ...GROUND_FILES }, script: withGuidance([{ output: axesOut(returned) }], keys).script })
+  assert.deepEqual(keysOf(result), keys, 'three checks add one axis, so one unit a section')
+  assert.equal(result.units.total, keys.length * sectionsOf(DOC).length)
+  const brief = proberBrief(rig, 1)
+  for (const check of ['[error-handling] (from docs/REVIEW.md): c1', '[yagni-2] (from docs/STYLE.md): c2', '[error-handling-2] (from docs/REVIEW.md): c3']) {
+    assert.ok(brief.includes(check), check)
+  }
 })
 
 test('an axis with no key or no charge is not probed', async (t) => {
   const returned = [axis('', 'a charge with no key'), axis('no-charge', ''), axis('kept', 'probe what is kept')]
-  const keys = [...STANDING, 'kept']
+  const keys = [...STANDING, GUIDANCE_KEY]
   const { rig, result } = await probeIn(t, { files: { [ART]: DOC, ...GROUND_FILES }, script: withGuidance([{ output: axesOut(returned) }], keys).script })
   assert.deepEqual(keysOf(result), keys)
   assert.ok(proberCalls(rig).every((c) => !c.brief.includes('a charge with no key')))
@@ -559,30 +559,6 @@ test('a long document buys a prober per 400 lines', async (t) => {
   assert.deepEqual(result.analysts, deal(STANDING, n))
 })
 
-test('a short document is one prober however long its checklist', async (t) => {
-  const extra = Array.from({ length: 21 }, (_, i) => 'axis-' + String(i + 1).padStart(2, '0'))
-  const keys = [...STANDING, ...extra]
-  const { rig, result } = await probeIn(t, {
-    files: { [ART]: DOC, ...GROUND_FILES }, script: withGuidance([{ output: axesOut(extra.map((k) => axis(k))) }], keys).script,
-  })
-  assert.ok(linesOf(DOC).length <= 400, 'the fixture: the document fits one prober')
-  assert.ok(keys.length > STANDING.length * 3, 'the fixture: a checklist many times the standing one')
-  assert.deepEqual(proberCalls(rig).map((c) => c.thread.key), ['prober:1'])
-  assert.deepEqual(result.analysts, [keys])
-})
-
-test('a long document with a long checklist buys probers by its lines alone', async (t) => {
-  const doc = longDoc(801)
-  const extra = Array.from({ length: 21 }, (_, i) => 'axis-' + String(i + 1).padStart(2, '0'))
-  const keys = [...STANDING, ...extra]
-  const { rig, result } = await probeIn(t, {
-    files: { [ART]: doc, ...GROUND_FILES }, script: scriptFor(doc, keys, { ...located([GUIDE_HIT]), axes: [{ output: axesOut(extra.map((k) => axis(k))) }] }).script,
-  })
-  const n = Math.ceil(801 / 400)
-  assert.equal(proberCalls(rig).length, n)
-  assert.deepEqual(result.analysts, deal(keys, n))
-})
-
 test('no more probers than axes', async (t) => {
   const doc = longDoc(2000)
   const { rig, result } = await probeIn(t, { files: { [ART]: doc }, script: scriptFor(doc, STANDING).script })
@@ -644,7 +620,7 @@ test("each prober's brief holds the artefact, every line after its number", asyn
 test("each prober's brief holds its own axes with their charges and no other prober's", async (t) => {
   const doc = longDoc(801)
   const returned = [axis('alpha', 'CHARGE_ALPHA_TOKEN check every retry'), axis('beta', 'CHARGE_BETA_TOKEN check every bound')]
-  const keys = [...STANDING, 'alpha', 'beta']
+  const keys = [...STANDING, GUIDANCE_KEY]
   const { script, groups } = scriptFor(doc, keys, { ...located([GUIDE_HIT]), axes: [{ output: axesOut(returned) }] })
   const { rig, result } = await probeIn(t, { files: { [ART]: doc, ...GROUND_FILES }, script })
   assert.deepEqual(result.analysts, groups)
@@ -652,7 +628,7 @@ test("each prober's brief holds its own axes with their charges and no other pro
   groups.forEach((g, i) => {
     const brief = proberBrief(rig, i + 1)
     for (const [k, text] of Object.entries(charge)) {
-      if (g.includes(k)) assert.ok(brief.includes(text), 'prober:' + (i + 1) + ' holds the charge of ' + k)
+      if (g.includes(GUIDANCE_KEY)) assert.ok(brief.includes(text), 'prober:' + (i + 1) + ' holds the charge of ' + k)
       else assert.ok(!brief.includes(text), 'prober:' + (i + 1) + ' holds no charge of ' + k)
     }
   })

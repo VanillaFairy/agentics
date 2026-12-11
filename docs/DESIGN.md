@@ -2849,7 +2849,12 @@ are derived at the same altitude: the axes analyst's rules (`AXES_RULES` in `lib
 carry the ladder and give no axis to guidance on how one task's code is written — its style, names,
 comments, the shape of its functions and tests, how its fakes are built. **Why:** a repository's
 guidance is mostly written for code, and every axis multiplies a round's units by its sections; an
-axis no design can fail is a prober paid to rule it clean.
+axis no design can fail is a prober paid to rule it clean. What the analyst returns are checks, and
+every round attacks them under one axis, `repo-guidance` (`guidanceAxis` in `lib/briefs/probe.mjs`):
+its charge lists each check with its source, a section is ruled once on all of them, and a finding's
+claim opens with the check it rests on. **Why:** the units are axes times sections, and a prober
+holds every axis as one checklist already; a unit per check per section bought a line of `clean`
+for almost every one, so a check costs a line of a brief and no unit.
 
 When a person drives it there is no fix loop: the probe reports and a human rules. The
 one loop is the [autonomous review](#autonomous-review) of a planner-written spec. The ladder's and

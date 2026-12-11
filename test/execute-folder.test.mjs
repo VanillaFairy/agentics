@@ -1083,6 +1083,22 @@ test("a session's edit of a planner-written folder over its park is scheduled, r
   assert.deepEqual(plans(), [], 'and nothing plans it again')
 })
 
+test("a session's edit of a merged planner-written folder that no prober can be briefed with goes to its planner to split, not to the session", async (t) => {
+  const huge = EDITED_SPEC.replace(DESIGN_A, DESIGN_A + '\n\n' + 'A design line no reader can hold whole.\n'.repeat(60000))
+  const w = world(t, { steps: { ...planner(written, written), ...probing(1, S1), ...probing(3, EDITED_SPEC, [], { after: S1 }) }, writes: { 1: S1, 3: EDITED_SPEC } })
+  assert.equal((await w.run()).outcome, 'prepared', 'the fixture: p is planned and compiled')
+  append(w.rig.repo, E, 'events', [{ kind: 'merged', node: 'p/x', execution: w.rig.stamp }])
+  recordAll(w.rig.xc, [parked('p', 'integration_critical', 'the landed work lacks y')])
+  putSpec(w.rig, huge)
+
+  assert.equal((await w.run({ why: 'spec_edited' })).outcome, 'prepared')
+  assert.deepEqual(escalations(w.rig), [])
+  const sent = messages(w.rig, 'problems')
+  assert.deepEqual(sent.map((m) => m.round), [3])
+  assert.match(sent[0].payload.problems[0].problem, /bytes and may hold/)
+  assert.ok(liveNode(w.rig, 'p/y'), "the planner's split is compiled")
+})
+
 test('a folder is planned once at a time whichever unit plans it: while its plan runs the tick plans it no more', async (t) => {
   const asked = []
   let ctx = null

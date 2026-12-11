@@ -533,18 +533,16 @@ test("spec-reviewed: a planner's spec no prober could be briefed with goes back 
   assert.deepEqual(escalations(xc).map((e) => e.reason), ['spec_refused'])
 })
 
-test("spec-reviewed: a spec the user wrote, or a guidance file, no prober could be briefed with escalates brief_too_large naming it", (t) => {
-  for (const [users, part] of [[true, 'artefact'], [false, 'CLAUDE.md']]) {
-    const xc = rig(t)
-    const message = 'the brief\'s part "' + part + '" is 9 bytes and may hold 8'
-    const result = { ...probeResult(xc, { failed: ['probe'] }), refused: [{ prober: 'prober:1', part, owner: 'user', file: part, bytes: 9, budget: 8, message }] }
-    const out = specReviewed(xc, { folder: 'p', result, users })
-    assert.equal(out.status, 'stopped')
-    const stops = escalations(xc)
-    assert.deepEqual(stops.map((e) => e.reason), ['brief_too_large'])
-    assert.ok(stops[0].detail.includes(message), stops[0].detail)
-    assert.deepEqual(messages(xc, 'problems'), [])
-  }
+test("spec-reviewed: a guidance file no prober could be briefed with escalates brief_too_large naming it", (t) => {
+  const xc = rig(t)
+  const message = 'the brief\'s part "CLAUDE.md" is 9 bytes and may hold 8'
+  const result = { ...probeResult(xc, { failed: ['probe'] }), refused: [{ prober: 'prober:1', part: 'CLAUDE.md', owner: 'user', file: 'CLAUDE.md', bytes: 9, budget: 8, message }] }
+  const out = specReviewed(xc, { folder: 'p', result })
+  assert.equal(out.status, 'stopped')
+  const stops = escalations(xc)
+  assert.deepEqual(stops.map((e) => e.reason), ['brief_too_large'])
+  assert.ok(stops[0].detail.includes(message), stops[0].detail)
+  assert.deepEqual(messages(xc, 'problems'), [])
 })
 
 test('spec-reviewed: a finding a discard settled is not fresh', (t) => {

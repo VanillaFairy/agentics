@@ -3036,8 +3036,9 @@ largest part, its size and its budget, the round records nothing, and the result
 it. In an execution a planner-written folder's
 own spec goes back to its planner as a `problems` message naming its bytes and bound, and the
 folder's next round is that planner's split, checked and then probed (`specReviewed`); the same
-refusal again escalates `spec_refused`, as a spec check's does, and a spec the session edited or a
-guidance file escalates `brief_too_large` naming it, with the remedy the refusal names.
+refusal again escalates `spec_refused`, as a spec check's does. That holds for a spec the session
+edited too: the folder is still the planner's, so it splits the edit. A guidance file escalates
+`brief_too_large` naming it, with the remedy the refusal names.
 
 **The axes analyst's brief is bounded the same way.** It is built in parts too (`axesBrief`): its
 charge, the located guidance as its `ground` part, its rules, each guidance file one part. The

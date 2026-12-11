@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
 import { ACCEPT, NEXT_MEANS, heldTasks, itemsOf, modeOf, retriesDue, vetoRows } from '../../lib/items.mjs'
-import { againOf, againText, releasedAt } from '../../lib/keys.mjs'
+import { againOf, againText, releasedAt, retryOf } from '../../lib/keys.mjs'
 import { deriveStatus, normalizeNode } from '../../lib/tree.mjs'
 
 const leaf = (id) => normalizeNode({ id, kind: 'leaf', title: id, rigor: 'trivial', expects: ['src/' + id + '.mjs'], decisions: ['D1'], seq: 1 })
@@ -32,6 +32,22 @@ test('a stop is an item by its kind, open while it stands; an item_closed closes
   assert.deepEqual(itemsOf(t).map((i) => i.id), [3])
   assert.notEqual(t.status.get('a').status, 'parked', 'the node no longer stands on the stop')
   assert.equal(releasedAt(t.nodes, t.events, 'a'), releasedAt(t.nodes, events, 'a'), 'closing the item is no release')
+})
+
+test('a stop newer than a merge is an item, and the retry names it; the retry leaves the merge standing', () => {
+  const folder = normalizeNode({ id: 'f', kind: 'composite', title: 'f', author: 'planner', seq: 1 })
+  const nodes = new Map([root(), folder, leaf('f/x')].map((n) => [n.id, n]))
+  const events = [
+    { kind: 'merged', node: 'f/x', seq: 2 }, { kind: 'merged', node: 'f', seq: 3 },
+    { kind: 'escalated', node: 'f', reason: 'brief_too_large', detail: 'big', seq: 4 },
+    { kind: 'escalated', node: 'f/x', reason: retriable, detail: 'boom', seq: 5 },
+  ]
+  const t = { nodes, events, status: deriveStatus(nodes, events) }
+  assert.deepEqual(itemsOf(t).map((i) => [i.id, i.node]), [[4, 'f'], [5, 'f/x']])
+  assert.equal(retryOf(t, 'f', 'session').stop, 4)
+  const retried = [...events, { kind: 'replanned', node: 'f', reason: 'retry_escalated', seq: 6 }, { kind: 'replanned', node: 'f/x', reason: 'retry_escalated', seq: 7 }]
+  const after = deriveStatus(nodes, retried)
+  assert.deepEqual(['f', 'f/x'].map((id) => after.get(id).status), ['merged', 'merged'])
 })
 
 test("a failure's retry choice says what it runs again and what that cost last time, as the retry itself says it", () => {

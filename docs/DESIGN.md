@@ -3158,11 +3158,12 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
    the previous round's file holds and the ledger shows incorporated, or when a round still finds a
    finding the planner incorporated twice: a computed exit, never a round counter (L2). Only a
    finding a prober returned in the round counts; a carried one is code's, and found nothing again. The review
-   also ends **short** (the user's rule R8): when the round before returned one rung alone,
-   ambiguities or gaps, each one incorporated, the narrowed round after it closes the review unless
-   it returns a finding of the other rung still to settle, or an incorporated finding back
-   (`closesShort`). Each round digs into the text the last one wrote, so a round of the same rung
-   on it finds finer detail, not structure, and one more round is all it earns; a gap the planner
+   also ends **short** (the user's rule R8): once every finding of the round before is settled, the
+   narrowed round after it closes the review unless it returns an ambiguity still to settle or an
+   incorporated finding back; after a round of ambiguities alone it closes on ambiguities too,
+   unless it returns a gap (`closesShort`). Only an ambiguity on the text an answer wrote buys
+   another round. Each round digs into the text the last one wrote, so it finds finer detail, not
+   structure, and one more round is all it earns; a gap the planner
    can only incorporate would otherwise add text for the next round to find a gap in, and the spec
    would only grow. That round's `reviewed` line carries `closed_short {round}`, the folder's
    review round it is; its findings still go to the planner, and its settlement is not reviewed

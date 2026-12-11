@@ -21,7 +21,8 @@ import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { PLAN_AXIS, QUIET_AXIS, STANDING_AXES } from '../lib/briefs/probe.mjs'
+import { AMBIGUITY_AXIS, PLAN_AXIS, QUIET_AXIS } from '../lib/briefs/probe.mjs'
+import { chargedBy } from '../lib/programs/probe.mjs'
 import { sectionsOf, unitsOf } from '../lib/evidence.mjs'
 import { heldBy } from '../lib/locks.mjs'
 import { specPath } from '../lib/store.mjs'
@@ -54,14 +55,16 @@ const putSpec = (rig, folder, text) => {
   mkdirSync(dirname(specPath(rig.repo, E, folder)), { recursive: true })
   writeFileSync(specPath(rig.repo, E, folder), text)
 }
-const STANDING = [...STANDING_AXES, PLAN_AXIS, QUIET_AXIS].map((a) => a.key)
+const AXES = [AMBIGUITY_AXIS, PLAN_AXIS, QUIET_AXIS]
+const STANDING = AXES.map((a) => a.key)
 const cleanProber = (units) => ({
   findings: [], units: units.map((unit) => ({ unit, ruling: 'clean', ids: [], why: 'why ' + unit })), stop_reason: 'exhausted', not_reached: '',
 })
 /** Probe round `n` over `text` for folder `p`: a locate turn that ends every ask, and one prober that rules every unit clean. */
 const probing = (n, text) => ({
   ...closedSearch({ name: 'probe:p:' + n + '/locate', asks: ['guidance', ...sectionsOf(text).map((s) => 'ground:' + s.slug)] }),
-  ['analyst||probe:p:' + n + '/prober:1']: [{ output: cleanProber(unitsOf(STANDING, sectionsOf(text))) }],
+  ['analyst||probe:p:' + n + '/design-axes']: [{ output: { axes: [], guidance_read: [], notes: '', stop_reason: 'completed' } }],
+  ['analyst||probe:p:' + n + '/prober:1']: [{ output: cleanProber(unitsOf(STANDING, sectionsOf(text)).filter(chargedBy(AXES, ['evidence']))) }],
 })
 const PLANNER = 'planner|p|planner:p'
 

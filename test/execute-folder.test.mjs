@@ -20,7 +20,8 @@ import { escalated, parked, recordAll } from '../lib/boundaries/records.mjs'
 import { guidanceOf, leafBrief } from '../lib/brief.mjs'
 import { specBounds } from '../lib/atomicity.mjs'
 import { folderNodes, plannerBrief } from '../lib/briefs/execute.mjs'
-import { PLAN_AXIS, QUIET_AXIS, STANDING_AXES } from '../lib/briefs/probe.mjs'
+import { AMBIGUITY_AXIS, PLAN_AXIS, QUIET_AXIS } from '../lib/briefs/probe.mjs'
+import { chargedBy } from '../lib/programs/probe.mjs'
 import { renderMessage } from '../lib/conversation.mjs'
 import { changedParts, recordCites, recordItems, sectionsOf, unitsOf } from '../lib/evidence.mjs'
 import { commandsOf } from '../lib/gotchas.mjs'
@@ -121,8 +122,13 @@ const settled = (...pairs) => ({ output: { status: 'settled', dispositions: pair
 const hostError = { status: 'failed', cause: 'host_error' }
 const schemaFailed = { status: 'failed', cause: 'schema_failed' }
 
-const STANDING = [...STANDING_AXES, PLAN_AXIS, QUIET_AXIS].map((a) => a.key)
-const unitsFor = (text) => unitsOf(STANDING, sectionsOf(text))
+const AXES = [AMBIGUITY_AXIS, PLAN_AXIS, QUIET_AXIS]
+/** The analyst that derives a spec's own checks, deriving none: the round is attacked on the standing axes alone. */
+const deriving = (n) => ({ ['analyst||probe:p:' + n + '/design-axes']: [{ output: { axes: [], guidance_read: [], notes: '', stop_reason: 'completed' } }] })
+const STANDING = AXES.map((a) => a.key)
+/** The units a spec's review rules: each axis on the sections it attacks, the Evidence read and not attacked. */
+const unitsOn = (sections) => unitsOf(STANDING, sections).filter(chargedBy(AXES, ['evidence']))
+const unitsFor = (text) => unitsOn(sectionsOf(text))
 const proberOut = (units, findings = []) => ({
   findings,
   units: units.map((unit) => ({ unit, ruling: findings.some((f) => f.axis + '@' + f.section === unit) ? 'findings' : 'clean', ids: [], why: 'why ' + unit })),
@@ -145,15 +151,15 @@ function changedRange(before, text) {
  */
 const sifting = (n, ...rulings) => ({ ['ruler|p|ruler:sift:p:' + n]: [{ output: { rulings } }] })
 const probing = (n, text, findings = [], { units, after } = {}) => ({
-  ...(after ? {} : closedSearch({ name: 'probe:p:' + n + '/locate' })),
+  ...(after ? {} : { ...closedSearch({ name: 'probe:p:' + n + '/locate' }), ...deriving(n) }),
   ...(findings.length ? sifting(n) : {}),
   ['analyst||probe:p:' + n + '/prober:1']: [{
-    output: proberOut(units || (after ? unitsOf(STANDING, changedParts(sectionsOf(text), changedRange(after, text))) : unitsFor(text)), findings),
+    output: proberOut(units || (after ? unitsOn(changedParts(sectionsOf(text), changedRange(after, text))) : unitsFor(text)), findings),
   }],
 })
 const lineOf = (text, needle) => text.split('\n').findIndex((l) => l.includes(needle)) + 1
 /** A prober's finding on the line of `text` holding `needle`. */
-function found(text, { axis = 'yagni', severity = 'gap', section, needle, claim }) {
+function found(text, { axis = 'ambiguity', severity = 'gap', section, needle, claim }) {
   const n = lineOf(text, needle)
   assert.ok(n > 0, 'the fixture: ' + needle + ' is a line of the spec')
   return { axis, severity, section, claim, evidence: 'line ' + n, start: n, end: n }
@@ -349,7 +355,7 @@ test('a folder the user retried after its planner said blocked asks the planner 
 
 test('a retry of a review a prober left incomplete asks a fresh prober, not the stored one', async (t) => {
   const units = unitsFor(S1)
-  const steps = { ...planner(written), ...closedSearch({ name: 'probe:p:1/locate' }),
+  const steps = { ...planner(written), ...closedSearch({ name: 'probe:p:1/locate' }), ...deriving(1),
     'analyst||probe:p:1/prober:1': [{ output: proberOut(units.slice(1)) }, { output: proberOut(units) }] }
   const w = world(t, { steps, writes: { 1: S1 } })
   assert.equal((await w.run()).outcome, 'stopped')
@@ -363,7 +369,7 @@ test('a retry of a review a prober left incomplete asks a fresh prober, not the 
 })
 
 test('a retry of an incomplete review asks fresh probers for that round alone; a round recorded complete replays', async (t) => {
-  const units = unitsOf(STANDING, changedParts(sectionsOf(S2), changedRange(S1, S2)))
+  const units = unitsOn(changedParts(sectionsOf(S2), changedRange(S1, S2)))
   const steps = { ...planner(written, settled(['P1', 'incorporated'])), ...probing(1, S1, [GAP]),
     'analyst||probe:p:2/prober:1': [{ output: proberOut(units.slice(1)) }, { output: proberOut(units) }] }
   const w = world(t, { steps, writes: { 1: S1, 2: S2 } })
@@ -658,7 +664,7 @@ test('a finding back unchanged after it was incorporated escalates review_not_co
 /** The units a narrowed round of `text` after `before` rules, with `axis` asked again on the whole of `section`. */
 const reasked = (before, text, axis, section) => {
   const s = sectionsOf(text).find((x) => x.slug === section)
-  return [...unitsOf(STANDING, changedParts(sectionsOf(text), changedRange(before, text))), axis + '@' + section + '~' + s.start + '-' + s.end]
+  return [...unitsOn(changedParts(sectionsOf(text), changedRange(before, text))), axis + '@' + section + '~' + s.start + '-' + s.end]
 }
 
 test('an ambiguity incorporated by an edit elsewhere is ruled again on its section, not carried, and prepares when the prober finds it answered', async (t) => {
@@ -701,7 +707,7 @@ test('a gap answered off its lines that the prober still finds goes back to the 
   const w = world(t, {
     steps: {
       ...planner(written, settled(['P1', 'incorporated']), settled(['P1', 'incorporated'])),
-      ...probing(1, S1, [GAP_INTENT]), ...probing(2, S2, [still], { after: S1, units: reasked(S1, S2, 'yagni', 'intent') }),
+      ...probing(1, S1, [GAP_INTENT]), ...probing(2, S2, [still], { after: S1, units: reasked(S1, S2, 'ambiguity', 'intent') }),
     },
     writes: { 1: S1, 2: S2, 3: S3 },
   })

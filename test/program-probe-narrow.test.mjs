@@ -14,7 +14,7 @@ import { join } from 'node:path'
 
 import { recordDisposition, reviewedFromResult } from '../lib/approval.mjs'
 import { carriedFindings, changedParts, liveItems, recordProbe, reviewScope, sectionUnits, sectionsOf, unitsOf } from '../lib/evidence.mjs'
-import { GUIDANCE_KEY } from '../lib/briefs/probe.mjs'
+import { COMMON_AXES, GUIDANCE_KEY } from '../lib/briefs/probe.mjs'
 import { append, readLog } from '../lib/ledger.mjs'
 import { keepRulings, locateMaterial, probe } from '../lib/programs/probe.mjs'
 import { evidenceReturnsDir, evidenceSnapshotsDir } from '../lib/store.mjs'
@@ -51,14 +51,19 @@ const native = (root, path) => join(root, ...path.split('/'))
 const textOf = (file) => readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trim()
 /** The arguments as lib/run.mjs resolves them for `--artifact <path>`. */
 const argsFor = (root, path, over = {}) => ({
-  artifact: native(root, path), artifact_text: textOf(native(root, path)), roots: ['.'], context: '', per_axis: false, since: '', ...over,
+  artifact: native(root, path), artifact_text: textOf(native(root, path)), roots: ['.'], context: '', per_axis: false, since: '',
+  // A spec is attacked here on the common axes its caller adds, its analyst deriving none (`LOCATE`), so the keys are the standing four.
+  ...(path.startsWith('.agentics/') ? { axes: COMMON_AXES } : {}), ...over,
 })
 const linesOf = (text) => text.trim().split('\n')
 
 // --- returns as the agents give them -----------------------------------------------------------
 
 /** The locate script: one scout session that finds nothing. */
-const LOCATE = () => closedSearch({ name: 'locate' })
+const LOCATE = () => ({
+  ...closedSearch({ name: 'locate' }),
+  'analyst||design-axes': [{ output: { axes: [], guidance_read: [], notes: '', stop_reason: 'completed' } }],
+})
 const finding = (axisKey, severity, section, start, claim) => ({
   axis: axisKey, severity, section, claim, evidence: 'line ' + start, start, end: start,
 })
@@ -287,6 +292,22 @@ test("a finding the spec's folder settled is not carried; one incorporated off i
   assert.deepEqual(result.units.open, [])
   const told = proberCalls(run).map((c) => c.brief).join('\n')
   assert.ok(!told.includes('CARRIED_AMBIGUITY_TOKEN') && !told.includes('CARRIED_INTENT_GAP_TOKEN'), 'no prober is told a settled finding')
+})
+
+test("a finding in a spec's Evidence answered since has its axis ruled there once more", async (t) => {
+  const path = '.agentics/e1/DESIGN.md'
+  const text = DOC + ['', '## Evidence', 'what the planner was handed', ''].join('\n')
+  const edited = editLine(text, 9, 'the refill clock may drift under load')
+  const noted = finding('ambiguity', 'ambiguity', 'evidence', 15, 'EVIDENCE_TOKEN which survey is meant')
+  const w = reviewedThenEdited(t, { text, edited, path, findings: [noted] })
+  assert.equal(recordDisposition(w.rig.repo, 'e1', '.', { finding: w.itemOf[noted.claim], outcome: 'incorporated', by: 'user' }).ok, true)
+  const evidence = sectionsOf(edited).find((s) => s.slug === 'evidence')
+  const again = 'ambiguity@evidence~' + evidence.start + '-' + evidence.end
+  const asked = [...unitsOf(STANDING, changedParts(sectionsOf(edited), w.scope.changed)), again]
+  const run = w.rig.relaunch({ ...LOCATE(), 'analyst||prober:1': [{ output: proberOut(asked) }] })
+  const result = await probe(run.ctx, argsFor(w.rig.repo, path, { since: w.since }))
+  assert.ok(proberCalls(run)[0].brief.includes('- ' + again + ' '), 'the answered finding is ruled where it stood')
+  assert.deepEqual(result.units, { total: asked.length, ruled: asked.length, open: [] })
 })
 
 test("a narrowed round's anchor checks leave the event loop free, so the run's heartbeat keeps beating", async (t) => {
@@ -642,6 +663,17 @@ test('an edit outside every section, the title alone, moves no anchor and is sti
   const result = await probe(run.ctx, argsFor(w.rig.repo, ART, { since: w.since }))
   assert.deepEqual(result.scope.changed, [{ start: 1, end: 1 }])
   assert.ok(run.calls.length > 0, 'a changed line buys the round its agents')
+})
+
+test("an edit to a spec's Evidence alone buys no agent", async (t) => {
+  const path = '.agentics/e1/DESIGN.md'
+  const text = DOC + ['', '## Evidence', 'what the planner was handed', ''].join('\n')
+  const w = reviewedThenEdited(t, { text, edited: text.replace('what the planner was handed', 'what a run met since'), path, findings: [] })
+  assert.ok(w.scope.changed.length > 0, 'the fixture: a line changed')
+  const run = w.rig.relaunch({})
+  const result = await probe(run.ctx, argsFor(w.rig.repo, path, { since: w.since }))
+  assert.equal(run.calls.length, 0)
+  assert.equal(result.snapshot, w.scope.snapshot)
 })
 
 test('an unchanged artefact with nothing open is ratifiable', async (t) => {

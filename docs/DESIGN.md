@@ -661,7 +661,7 @@ over:
 |---|---|---|
 | `execute` | the effort and the folder | `producer:<leaf>` (implementer or test-author; a cycle's test rounds on `producer:<red>`), `auditor:<leaf>` (auditor), `reviewer:<leaf>:<n>` and `integration:<folder>:<n>` (reviewer), `planner:<folder>` (planner), `ruler:read:<leaf key>:<digest of when, the revision and the marks>` (ruler, the read of a marked leaf, `readUnit`), `ruler:sift:<folder>:<n>` (ruler, the sift of the findings of a folder's review round `n`), `ruler:converge:<leaf>:<n>` (ruler, the convergence ruling after a leaf's review round `n`), `investigator` (investigator), and its nested runs' own under `survey:<folder>:write:<rev>:0/` and `probe:<folder>:<n>/` |
 | `survey` | the question's digest, the roots, the ground | `plan` (analyst), `scout:<topic>` (scout), `history` (historian), `docs` (doc-researcher), `ruler:search:<name>:<turn>` (ruler, a search's convergence ruling), `judge:<n>` and `rejudge:<n>` (analyst), a split one `<n>.<half>…` ([Survey](#survey)) |
-| `probe` | the artefact, by its absolute path | `locate` (scout), `ruler:search:locate:<turn>` (ruler), `axes` (analyst), `prober:<n>`, or `prober:<n>.<halves>` for a split one (analyst) |
+| `probe` | the artefact, by its absolute path | `locate` (scout), `ruler:search:locate:<turn>` (ruler), `axes` and `design-axes` (analyst), `prober:<n>`, or `prober:<n>.<halves>` for a split one (analyst) |
 | `solutions` | the capability's digest | `frame` (analyst), `research:<angle>` (doc-researcher), `repo` (scout), `ruler:search:<name>:<turn>` (ruler), `assess` (analyst) |
 | `investigate` | the question's digest | the survey's, and `synthesis` (analyst) |
 | `drafts` | the question's digest | `draft:<stance>` (analyst) |
@@ -2838,7 +2838,7 @@ where one part or task hands it to another, an invariant other parts rely on and
 missing part, a wrong approach, machinery nobody asked for, a reinvention, an entry that does not
 realise its decisions. What lies inside one part or task that no other relies on — its control flow,
 names, types, call order, edges, how its tests are built — is outside the charge: the ladder says it
-is no finding, and the `ambiguity` and `invariants` axes (`STANDING_AXES`) hunt only across a
+is no finding, and the `ambiguity` and `invariants` axes hunt only across a
 boundary between parts. Such a point is not raised, so it costs no planner round, and it is
 dropped, not carried as a note to that task's implementer and reviewer. **Why:** a review that
 blocked on it would keep finding precision in the text written to answer the last round, never
@@ -2857,6 +2857,24 @@ its charge lists each check with its source, a section is ruled once on all of t
 claim opens with the check it rests on. **Why:** the units are axes times sections, and a prober
 holds every axis as one checklist already; a unit per check per section bought a line of `clean`
 for almost every one, so a check costs a line of a brief and no unit.
+
+**A spec is attacked on what it can fail.** A document that is no spec is attacked on four standing
+axes (`STANDING_AXES`: contract ambiguity, unnamed invariants, YAGNI, reinvention) beside the
+repository's. A folder's spec is attacked on the first of them, `ambiguity`, whatever it does, and on
+its own checks: an analyst (thread `design-axes`, schema `axes`, no tools) is handed the spec's
+Intent and Decisions and returns the checks this design can fail by what it adds, reshapes or
+removes, each naming the decision it rests on, the other three standing axes offered to it to take,
+reword or leave out (`designAxesBrief` in `lib/briefs/probe.mjs`). Every round attacks them under one
+axis, `this-design` (`designAxis`), as it does the repository's checks. They are derived on the
+round that has no kept ground and kept with it (`design` in `<hash>.ground.json`), so the rounds on a
+plan's revisions attack the same checks and buy no analyst. An analyst that fails or cannot read the
+spec leaves the three common axes in the checks' place, as a `declared` line (`designChecks` in
+`lib/programs/probe.mjs`). **Why:** what a design can get wrong follows from what it does — one that
+removes a table strands its readers, one that adds a port may rebuild one that exists — and a fixed
+list asks every design every question, so a prober rules most of them clean and words the rest
+about whatever text is in front of it. Which questions fit is a judgment, made by an agent that wrote
+none of the spec (L3), never by its planner; `ambiguity` is not its to drop, because it is the one
+rung that blocks ratification.
 
 When a person drives it there is no fix loop: the probe reports and a human rules. The
 one loop is the [autonomous review](#autonomous-review) of a planner-written spec. The ladder's and
@@ -2878,11 +2896,20 @@ carries that the artefact neither creates nor changes — is no finding, however
 which the artefact adds and reshapes nothing is ruled `clean` by the prober, its why saying so.
 Only a prober's ruling reads `clean`; code never rules a unit.
 
-**The units of a probe** are each axis it attacks against each section of the artefact in scope, the
-sections being its `##` headings outside fenced blocks (as CommonMark reads both: a backtick line
+**The units of a probe** are each axis it attacks against each section of the artefact in scope that
+the axis attacks, the sections being its `##` headings outside fenced blocks (as CommonMark reads both: a backtick line
 whose info string holds a backtick opens no fence, and a heading's closing `#` run is not part of
 its title): the lines before the first heading are a section of their own when they hold more than a
-title, and a document with no such heading is one section. A prober is handed the snapshot's text,
+title, and a document with no such heading is one section. An axis that names its `sections` attacks those alone, and one that names none attacks every section
+(`chargedBy` in `lib/programs/probe.mjs`): `entries` attacks the Plan, `quiet-choices` the Intent,
+the Design and the Plan. A spec's Evidence (`UNATTACKED` in `lib/spec.mjs`) is attacked on no axis:
+the probers read it as context, an edit to it alone changes nothing a review judged, and its lines
+buy no prober. A finding an earlier review left there and its author has since answered has its
+axis ruled there once more, so it settles as any other does. An axis with no unit to rule in a round
+is dealt to no prober. **Why:** an axis asks a question some sections cannot fail — only a Plan
+has entries — and Evidence says what a planner was handed and what a run met, which is no design
+and is rewritten on every round; a unit there bought a line of `clean`, or a finding about notes
+that cost a planner round. A prober is handed the snapshot's text,
 line-numbered, in its prompt, and rules every unit it holds: findings, each with its severity,
 claim, evidence and the artefact lines it rests on, or `clean` with a line of why. A ruling counts
 only for a unit its prober was handed, its key read as the unit's whatever its whitespace and with a
@@ -2999,7 +3026,7 @@ no-agent path. A round recorded before rulings were kept judged the text whole: 
 unit stands and the round takes the no-agent path.
 
 **A recorded round keeps its ground** beside its snapshot (`<hash>.ground.json`): the repository axes
-it probed, the guidance they rest on and the excerpts of the places it located. A narrowed round
+it probed, a spec's own checks, the guidance they rest on and the excerpts of the places it located. A narrowed round
 whose `since` kept ground reuses it and buys no axes analyst. What else it buys is code's, by the
 share of the spec's lines that changed since its last round against the numbers table's
 `new_text_share`. A round on an edit, under it, buys no scout: code looks up every path its changed
@@ -3121,7 +3148,7 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
    message, and the same problems again escalate `spec_refused`.
 2. **Attack.** Before each round the folder's design spend is held to its allowance (below). The
    `probe` program, nested as `probe:<folder>:<n>` (`n` the planner round it follows), reviews the
-   spec, with two standing axes beside the four, because nobody else reads a planner-written spec
+   spec, with two standing axes beside `ambiguity` and the spec's own checks ([Probe](#probe)), because nobody else reads a planner-written spec
    before it is built: `entries` (`PLAN_AXIS` in `lib/briefs/probe.mjs`), whether each entry's goal
    and criteria do what the decisions it realises say; and `quiet-choices` (`QUIET_AXIS`), each choice of
    purpose, product, taste or priority the spec makes with no decision behind it. The planner settles

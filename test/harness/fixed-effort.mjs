@@ -224,6 +224,9 @@ function answer(call, baseSha, first) {
     if (last === 'axes') {
       return { output: { axes: [{ key: 'purity', charge: 'every function in src is pure', source: 'CLAUDE.md' }], guidance_read: ['CLAUDE.md'], notes: '', stop_reason: 'completed' } }
     }
+    if (last === 'design-axes') {
+      return { output: { axes: [{ key: 'callers', charge: 'every caller of words still reads what it read', source: 'D1' }], guidance_read: [], notes: '', stop_reason: 'completed' } }
+    }
     if (/^prober:/.test(last)) {
       return { output: { findings: [], units: proberUnits(call.brief).map((unit) => ({ unit, ruling: 'clean', ids: [], why: 'read it' })), notes: '', stop_reason: 'exhausted', not_reached: '' } }
     }

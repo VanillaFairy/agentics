@@ -16,7 +16,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { reviewedFromResult } from '../lib/approval.mjs'
-import { GUIDANCE_KEY, LOCATE_FIND, LOCATE_LABELS } from '../lib/briefs/probe.mjs'
+import { COMMON_AXES, DESIGN_KEY, GUIDANCE_KEY, LOCATE_FIND, LOCATE_LABELS, PLAN_AXIS } from '../lib/briefs/probe.mjs'
 import { scoutCharge } from '../lib/briefs/search.mjs'
 import { resolveCitations } from '../lib/citations.mjs'
 import { liveItems, reviewScope, sectionsOf, unitsOf } from '../lib/evidence.mjs'
@@ -58,7 +58,9 @@ const native = (root, path) => join(root, ...path.split('/'))
 const textOf = (file) => readFileSync(file, 'utf8').replace(/\r\n/g, '\n').trim()
 /** The arguments as lib/run.mjs resolves them for `--artifact <path>`. */
 const argsFor = (root, path, over = {}) => ({
-  artifact: native(root, path), artifact_text: textOf(native(root, path)), roots: ['.'], context: '', per_axis: false, since: '', ...over,
+  artifact: native(root, path), artifact_text: textOf(native(root, path)), roots: ['.'], context: '', per_axis: false, since: '',
+  // A spec is attacked here on the common axes its caller adds, its analyst deriving none (`scriptFor`), so the keys are the standing four.
+  ...(path.startsWith('.agentics/') ? { axes: COMMON_AXES } : {}), ...over,
 })
 const linesOf = (text) => text.trim().split('\n')
 
@@ -103,7 +105,7 @@ const deal = (keys, n) => Array.from({ length: n }, (_, i) => keys.filter((_, j)
 function scriptFor(text, keys, { locate = NOTHING_LOCATED, axes = null, perAxis = false, probers = {} } = {}) {
   const sections = sectionsOf(text)
   const groups = deal(keys, headsFor(keys, linesOf(text).length, perAxis))
-  const script = { 'scout||locate': locate }
+  const script = { 'scout||locate': locate, 'analyst||design-axes': [{ output: axesOut([], { guidance_read: [] }) }] }
   if (axes) script['analyst||axes'] = axes
   groups.forEach((g, i) => {
     const units = unitsOf(g, sections)
@@ -268,6 +270,55 @@ test("a folder spec's probers are handed every ancestor spec's Intent, Decisions
   assert.ok(brief.indexOf('MID_INTENT') < brief.indexOf('ROOT_INTENT'), 'nearest first')
   assert.ok(result.coverage.declared.includes('settled context: .agentics/e1/mid/DESIGN.md, .agentics/e1/DESIGN.md'), JSON.stringify(result.coverage))
   assert.equal(result.coverage.complete, true)
+})
+
+const WHOLE_SPEC = specText('S') + ['## Evidence', 'what the planner was handed', ''].join('\n')
+const SPEC_UNITS = [
+  ...unitsOf(['ambiguity'], sectionsOf(WHOLE_SPEC).filter((s) => s.slug !== 'evidence')),
+  'entries@plan',
+]
+
+test("a spec's Evidence is attacked on no axis, and an axis that names its sections on those alone", async (t) => {
+  const path = '.agentics/e1/DESIGN.md'
+  const script = { ...scriptFor(WHOLE_SPEC, []).script, 'analyst||prober:1': [{ output: proberOut(SPEC_UNITS) }] }
+  const { rig, result } = await probeIn(t, { files: { [path]: WHOLE_SPEC }, path, script, over: { axes: [PLAN_AXIS] } })
+  assert.deepEqual(result.units, { total: SPEC_UNITS.length, ruled: SPEC_UNITS.length, open: [] })
+  const brief = proberBrief(rig, 1)
+  for (const unit of SPEC_UNITS) assert.ok(brief.includes('- ' + unit + ' '), unit)
+  for (const unit of ['entries@design', 'ambiguity@evidence']) assert.ok(!brief.includes(unit), unit)
+  assert.equal(result.coverage.complete, true, JSON.stringify(result.coverage))
+})
+
+const CHECK = axis('stranded-readers', 'find what still reads what the design removes', 'D1')
+const OWN_UNITS = unitsOf(['ambiguity', DESIGN_KEY], sectionsOf(WHOLE_SPEC).filter((s) => s.slug !== 'evidence'))
+const ownRound = (derived) => ({ ...scriptFor(WHOLE_SPEC, []).script, 'analyst||design-axes': [derived], 'analyst||prober:1': [{ output: proberOut(OWN_UNITS) }] })
+
+test('a spec is attacked on ambiguity and on the checks an analyst derives from its Intent and Decisions', async (t) => {
+  const path = '.agentics/e1/DESIGN.md'
+  const { rig, result } = await probeIn(t, { files: { [path]: WHOLE_SPEC }, path, script: ownRound({ output: axesOut([CHECK], { guidance_read: [] }) }), over: { axes: [] } })
+  const [derive] = callsOf(rig, 'design-axes')
+  for (const held of ['S_INTENT', 'S_DECISION']) assert.ok(derive.brief.includes(held), held)
+  for (const kept of ['S_DESIGN', 'S_PLAN']) assert.ok(!derive.brief.includes(kept), kept)
+  assert.deepEqual(keysOf(result), ['ambiguity', DESIGN_KEY])
+  assert.ok(proberBrief(rig, 1).includes('- [stranded-readers] (from D1): find what still reads what the design removes'))
+  assert.deepEqual(result.units, { total: OWN_UNITS.length, ruled: OWN_UNITS.length, open: [] })
+  assert.equal(result.coverage.complete, true, JSON.stringify(result.coverage))
+})
+
+test('a spec whose analyst fails is attacked on the common checks, declared', async (t) => {
+  const path = '.agentics/e1/DESIGN.md'
+  const { rig, result } = await probeIn(t, { files: { [path]: WHOLE_SPEC }, path, script: ownRound(FAIL), over: { axes: [] } })
+  for (const a of COMMON_AXES) assert.ok(proberBrief(rig, 1).includes('- [' + a.key + ']: '), a.key)
+  assert.ok(result.coverage.declared.some((l) => l.includes("this design's own checks failed")), JSON.stringify(result.coverage.declared))
+  assert.equal(result.units.open.length, 0)
+})
+
+test('a document that is no spec is attacked in its Evidence too', async (t) => {
+  const { script, unitsOfGroup } = scriptFor(WHOLE_SPEC, STANDING)
+  const { result } = await probeIn(t, { files: { [ART]: WHOLE_SPEC }, script })
+  assert.ok(unitsOfGroup[0].includes('ambiguity@evidence'), 'the fixture: the prober rules the Evidence')
+  assert.equal(result.units.open.length, 0)
+  assert.equal(result.units.total, unitsOfGroup[0].length)
 })
 
 test('an ancestor spec that cannot be read leaves the probe incomplete, naming it', async (t) => {

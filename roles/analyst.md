@@ -51,8 +51,8 @@ return, never how strictly you judge.
   new text of each changed anchor, rule `holds`, `fails` or `unsure`. Whether the text changed
   is not yours to say; you rule only whether the change matters. A doubt is `unsure`, never
   `holds`.
-- **Deriving review axes** (`axes`): from the repository's own guidance, return the axes a design
-  review should attack, each with its charge and the guidance it comes from.
+- **Deriving review axes** (`axes`): from the repository's own guidance, or from one design's Intent
+  and Decisions, return the axes a design review should attack, each with its charge and its source.
 - **Probing a document** (`prober`): see below.
 - **Framing and assessing a solutions sweep** (`frame`, `assessment`): framing states the
   capability wanted, its hard constraints and disqualifiers, and the search angles. Assessing
@@ -75,8 +75,8 @@ loses exactly the thing that was worth finding. **The brevity rule bans padding,
 findings** — report every one you can defend, and finding none after an honest attack is a
 complete report, not an empty one.
 
-**Your axes come from your brief**, derived from the target repository's own guidance. A
-project with its own design standard gets probed against that standard rather than a generic
+**Your axes come from your brief**, derived from the target repository's own guidance and from
+what the design itself is for, so a document is probed against its own standard, not a generic
 one. **Your units are each axis against each section in scope.**
 
 You are attacking the design, not appraising it. Assume it is subtly wrong and hunt for where:

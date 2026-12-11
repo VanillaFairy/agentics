@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { reviewedFromResult } from '../lib/approval.mjs'
-import { STANDING_AXES } from '../lib/briefs/probe.mjs'
+import { COMMON_AXES, STANDING_AXES } from '../lib/briefs/probe.mjs'
 import { sectionsOf, unitsOf } from '../lib/evidence.mjs'
 import { readLog } from '../lib/ledger.mjs'
 import { probe } from '../lib/programs/probe.mjs'
@@ -42,6 +42,9 @@ const proberOut = (units, findings) => ({
   stop_reason: 'exhausted', not_reached: '',
 })
 
+/** The spec's analyst derives no check of its own: the round is attacked on the axes its caller adds, the common three. */
+const NO_OWN_CHECKS = { 'analyst||design-axes': [{ output: { axes: [], guidance_read: [], notes: '', stop_reason: 'completed' } }] }
+
 /** The locate script: one scout session that finds nothing. */
 const locateScript = () => closedSearch({ name: 'locate' })
 
@@ -50,12 +53,12 @@ async function probeRound(t, findings) {
   const units = unitsOf(KEYS, sectionsOf(DOC))
   const rig = programRig({
     files: { [SPEC]: DOC },
-    script: { ...locateScript(), 'analyst||prober:1': [{ output: proberOut(units, findings) }] },
+    script: { ...locateScript(), ...NO_OWN_CHECKS, 'analyst||prober:1': [{ output: proberOut(units, findings) }] },
   })
   t.after(() => rig.cleanup())
   const artifact = join(rig.repo, ...SPEC.split('/'))
   const result = await probe(rig.ctx, {
-    artifact, artifact_text: readFileSync(artifact, 'utf8').replace(/\r\n/g, '\n').trim(), roots: ['.'], context: '', per_axis: false, since: '',
+    artifact, artifact_text: readFileSync(artifact, 'utf8').replace(/\r\n/g, '\n').trim(), roots: ['.'], context: '', per_axis: false, since: '', axes: COMMON_AXES,
   })
   assert.equal(rig.calls.filter((c) => c.thread.key.startsWith('prober:')).length, 1, 'one prober held every axis')
   return { rig, result }

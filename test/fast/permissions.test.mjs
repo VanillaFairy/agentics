@@ -7,7 +7,7 @@
 //                      implementer and an auditor no tests
 //   rolePermissions    the worktree by that rule, never `.agentics/`, Read denials, Bash rules and GIT_DENY
 //   roleAdmits         the series' role check agrees with the rules path for path
-//   writePermissions   exactly the listed files, their glob characters literal
+//   writePermissions   exactly the listed files, their glob characters literal, an absolute one at the filesystem root
 //   commandParts       where a line runs one command after another
 //   deniedClass        whose a denied line is: the spec's (unlisted), the producer's (adhoc), the plugin's (mismatch)
 //   runsProblem        a runs entry is one plain project command
@@ -94,6 +94,12 @@ test('a call that writes listed files may write those and nothing else', () => {
   assert.ok(!may(rules, 'app/s/page.tsx'), 'brackets are literal')
   assert.ok(!may(rules, '.agentics/e1/DESIGN.md'))
   assert.ok(!may(rules, 'src/a/X.ts'))
+})
+
+test('a listed absolute path is anchored at the filesystem root, a drive as the host spells it', () => {
+  const rules = (path) => writePermissions([path]).allowed.filter((r) => r.startsWith('Edit('))
+  assert.deepEqual(rules('C:\\work\\repo\\.agentics\\e1\\p\\DESIGN.md'), ['Edit(//c/work/repo/.agentics/e1/p/DESIGN.md)'])
+  assert.deepEqual(rules('/home/u/repo/.agentics/e1/p/DESIGN.md'), ['Edit(//home/u/repo/.agentics/e1/p/DESIGN.md)'])
 })
 
 test('paths a call must not read are denied', () => {

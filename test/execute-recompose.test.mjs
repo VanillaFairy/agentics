@@ -8,6 +8,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { closeItem } from '../lib/answers.mjs'
 import { leafBrief } from '../lib/brief.mjs'
@@ -19,7 +20,7 @@ import { planFolder } from '../lib/programs/execute/folder.mjs'
 import { requestOf } from '../lib/reactions.mjs'
 import { designCitedBy, designSection, goalOf, parseSpec } from '../lib/spec.mjs'
 import { snapshotOf } from '../lib/status.mjs'
-import { ROOT_ID, specPath } from '../lib/store.mjs'
+import { ROOT_ID, posix, specPath } from '../lib/store.mjs'
 import { readTree } from '../lib/tree.mjs'
 import { executionRig } from './harness/program-rig.mjs'
 
@@ -56,6 +57,12 @@ function world(t, { forms = true, entries = SPLIT, status = 'recomposed', kind =
   return { rig, run: () => planFolder(rig.ctx, rig.xc, { folder: ROOT_ID, request }) }
 }
 const tree = (rig) => readTree(rig.repo, E)
+/** The tree the recomposition pinned: the root's integration head, never the user's checkout. */
+const pinned = (rig) => {
+  const sha = rig.log.entries().find((e) => e.kind === 'step' && e.key.startsWith('tree:' + ROOT_ID + ':recompose:')).value
+  assert.equal(sha, rig.git('rev-parse', rig.branchOf(ROOT_ID)))
+  return posix(join(rig.repo, '.claude', 'worktrees', 'search-' + E + '-' + sha.slice(0, 8)))
+}
 const live = (rig) => [...tree(rig).nodes.keys()].filter((id) => id !== ROOT_ID).sort()
 const ofKind = (rig, kind) => tree(rig).events.filter((e) => e.kind === kind)
 const answered = (rig, answer) => append(rig.repo, E, 'ledger', { kind: 'answered', asked: 0, typed: true, nodes: [], answers: [{ question: '', answer }], by: 'user', at: 'now' }).seqs[0]
@@ -149,6 +156,7 @@ test('a request back at an equal key after its rewrite climbs: its section reope
   assert.deepEqual([park.node, park.return, park.section, park.end], ['a', 'needs_respec', 'Design', 'asked_equal'])
   assert.match(park.question, /^Reopen "Design" of \.: .*Price: a draft by the planner, about \$0\.\d\d, then a round on new text, and the 2 tasks it rests on run again \(a, a-wire\), \$0\.\d\d so far\. Should be green after: node --test test\/a\.test\.mjs$/)
   assert.deepEqual(w.rig.calls.map((c) => c.thread.key.split(':')[0]), ['recompose', 'draft'], 'one draft, bought after the park listed its price')
+  for (const c of w.rig.calls) assert.equal(posix(c.cwd), pinned(w.rig), c.thread.key + ' read the code the folder is cut from')
   assert.ok(draft.seq > park.seq)
   assert.deepEqual([draft.node, draft.park, draft.section, draft.before, draft.after], [ROOT_ID, park.seq, 'Design', 'One function in src/a.mjs.', DRAFT])
   const items = itemsOf(tree(w.rig), [], [])

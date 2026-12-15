@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
 import { readOnlyPermissions, rolePermissions, writePermissions } from '../lib/permissions.mjs'
@@ -101,7 +101,7 @@ async function writeUnder(t, rules, file, { folders = [] } = {}) {
     session: randomUUID(), tools: ['Write'], allowed, disallowed,
   })
   const denied = parsed.denials.map((d) => d.tool_name + ' ' + JSON.stringify(d.tool_input))
-  return { wrote: existsSync(join(dir, file)), denied, why: 'denials: ' + JSON.stringify(denied) + ', last tool: ' + JSON.stringify(parsed.lastTool) }
+  return { wrote: existsSync(resolve(dir, file)), denied, why: 'denials: ' + JSON.stringify(denied) + ', last tool: ' + JSON.stringify(parsed.lastTool) }
 }
 
 test('a path with a space is allowed by its rule', { skip, timeout: 180000 }, async (t) => {
@@ -427,4 +427,17 @@ test('the host stops a call at --max-budget-usd, and on --resume counts only tha
   const c = first.parsed.costTotal
   const again = await call(dir, { prompt: 'Return x = 5.', session, resume: true, maxBudgetUsd: c * 0.9 })
   assert.equal(again.cls.status, 'returned', 'a resume under the session total runs: the cap counts this process alone')
+})
+
+// A planner runs in its plan's pinned tree and writes its spec in the store, outside that tree, by its absolute path.
+test('a listed absolute path outside the call\'s folder is allowed, and only that path', { skip, timeout: 240000 }, async (t) => {
+  const store = scratch(t)
+  const listed = join(store, 'DESIGN.md')
+  const [mine, other] = await Promise.all([
+    writeUnder(t, writePermissions([listed]), listed),
+    writeUnder(t, writePermissions([listed]), join(store, 'OTHER.md')),
+  ])
+  assert.equal(mine.wrote, true, 'the listed path: ' + mine.why)
+  assert.equal(other.wrote, false, 'another file beside it: ' + other.why)
+  assert.ok(other.denied.length > 0, 'the other write was refused, not skipped: ' + other.why)
 })

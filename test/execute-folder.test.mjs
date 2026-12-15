@@ -11,7 +11,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { approvalState, recordApproval, recordReviewed } from '../lib/approval.mjs'
 import { compileEffort } from '../lib/compile.mjs'
@@ -33,7 +33,7 @@ import { planFolder } from '../lib/programs/execute/folder.mjs'
 import { TIERS } from '../lib/tiers.mjs'
 import { familySchema, schemaOf } from '../lib/schemas.mjs'
 import { checkFolder, hashSpec } from '../lib/spec.mjs'
-import { GitHung, dispatchKey, mainCheckout, posix, readConfig, readJson, sessionOf, specPath } from '../lib/store.mjs'
+import { GitHung, dispatchKey, posix, readConfig, readJson, sessionOf, specPath } from '../lib/store.mjs'
 import { mutationsOf, requestOf } from '../lib/reactions.mjs'
 import { readTree } from '../lib/tree.mjs'
 import { closedSearch, closingRound, hitTurn } from './fast/harness/scout.mjs'
@@ -212,11 +212,16 @@ const sessionKey = (rig) => sessionOf({ effort: E, execution: rig.stamp, node: '
 // ------------------------------------------------------------------ what a prompt should be
 
 const guidance = (rig) => guidanceOf(rig.repo, { config: readConfig(rig.repo) })
+/** The tree p's latest plan pinned, which its planner runs in. */
+const groundOf = (rig) => {
+  const sha = rig.log.entries().findLast((e) => e.kind === 'step' && e.key.startsWith('tree:p:')).value
+  return { root: posix(pinOf(rig, sha)), sha }
+}
 /** The prompt `plannerBrief` gives for p as the tree holds it now. */
 function briefFor(rig, { mode, why = '', spec = '', request = null, context = '', node = nodeOf(rig, 'p'), nodes = [] }) {
   assert.deepEqual(node.decisions, [], 'the fixture: p realises no decision, so its brief lists none')
   return plannerBrief({
-    folder: { id: 'p', title: node.title, intent: node.intent, spec_path: specFile(rig), why },
+    folder: { id: 'p', title: node.title, intent: node.intent, spec_path: specFile(rig), ground: true, why },
     mode, spec, decisions: [], request, guidance: guidance(rig), context, nodes, bounds: specBounds(new Set(['split_by_size', 'task_size'])),
   })
 }
@@ -269,10 +274,10 @@ test("the planner writes on planner:<folder> in the session the folder mints, at
   assert.deepEqual(call.tier, TIERS.planner)
   assert.deepEqual(call.asked, schemaOf('planner_write'))
   assert.deepEqual(call.schema, familySchema(['planner_write', 'planner_settle', 'planner_answer']), 'sent as the folder thread\'s one family')
-  assert.equal(call.cwd, w.rig.repo)
+  assert.equal(call.cwd, groundOf(w.rig).root, 'the planner reads the code its folder is cut from, not the user\'s checkout')
+  assert.notEqual(call.cwd, w.rig.repo)
   assert.equal(call.round, 1)
-  const rel = posix(relative(mainCheckout(w.rig.repo), specFile(w.rig)))
-  const fence = writePermissions([rel])
+  const fence = writePermissions([specFile(w.rig)])
   const writes = (list) => list.filter((rule) => /^(Edit|Write)\(/.test(rule)).sort()
   assert.deepEqual(writes(call.permissions.allowed), writes(fence.allowed), 'Edit and Write are the spec\'s alone')
   assert.ok(writes(call.permissions.allowed).length > 0)
@@ -486,6 +491,7 @@ test('the survey and the probe search a tree pinned at the nearest integration h
   for (const prefix of ['survey:p:' + basis + '/', 'probe:p:1/']) {
     assert.deepEqual([...searchedUnder(w.rig, prefix)], [posix(pinOf(w.rig, head))], prefix + ' searched the pinned tree')
   }
+  for (const c of w.rig.calls) assert.equal(posix(c.cwd), posix(pinOf(w.rig, head)), c.thread.key + ' ran in the pinned tree, not the user\'s checkout')
 })
 
 test('a relaunch after the branch moved still searches the journaled sha', async (t) => {

@@ -114,6 +114,17 @@ test('scarce plan slots go to folders in dependency order, ties in tree order', 
   assert.deepEqual(plans(effort(consumers, [], { maxParallel: 2, running: ['plan:p'] })), ['a'], 'a provider being designed lets its consumer start')
 })
 
+test('a folder whose planner waits on after entries is planned again once they merged where it is cut, and not before', () => {
+  const nodes = [folder('.'), folder('art'), folder('art/grain'), leaf('art/grain/report'),
+    folder('art/redraw', { kind: 'design', author: 'planner', deps: ['art/grain/report'] })]
+  const plans = (events) => launched(effort(nodes, events), 'plan').map((l) => l.id)
+  assert.deepEqual(plans([]), ['art/redraw'], 'designing ahead stays the default')
+  const waits = { kind: 'waits', node: 'art/redraw', on: ['art/grain/report'], said: 'd1' }
+  assert.deepEqual(plans([waits]), [], 'its planner waits on the report')
+  assert.deepEqual(plans([waits, { kind: 'merged', node: 'art/grain/report' }]), [], 'merged into art/grain alone is not where art/redraw is cut')
+  assert.deepEqual(plans([waits, { kind: 'merged', node: 'art/grain/report' }, { kind: 'merged', node: 'art/grain' }]), ['art/redraw'])
+})
+
 test('a planner folder parked spec_changed is re-derived once per park', () => {
   const nodes = [folder('.'), folder('x', { author: 'planner' }), leaf('x/a')]
   const park = { kind: 'parked', node: 'x', return: 'spec_changed' }

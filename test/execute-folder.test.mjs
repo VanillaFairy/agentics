@@ -45,12 +45,12 @@ const E = 'e1'
 // ------------------------------------------------------------------ the specs
 
 /** The root spec: `p` a sub-effort the planner writes (`known`: its ground is `src`), `q` a task realising D1. */
-const rootSpec = ({ known = true } = {}) => [
+const rootSpec = ({ known = true, after = '' } = {}) => [
   '# The change', '', '## Intent', '', 'Make the change.', '',
   '## Decisions', '', '| id | decision | why |', '|---|---|---|', '| D1 | do it | rule R1: asked for |', '',
   '## Design', '', 'A sub-effort the planner writes and a task.', '',
   '## Plan', '',
-  '- **p** — sub-effort · author: planner' + (known ? ' · ground: src' : ''), '  Build p.', '  The planner writes its spec.',
+  '- **p** — sub-effort · author: planner' + (known ? ' · ground: src' : '') + (after ? ' · after: ' + after : ''), '  Build p.', '  The planner writes its spec.',
   '- **q** — task · lines: 200 · dispatch: producer=sonnet/high · realises: D1 · rigor: tdd · expects: src/q.mjs', '  Add q.', '  Write q and its test.',
   '  - [ ] q works — check: `node --test test/add.test.mjs`', '',
   '## Open questions', '', '## Evidence', '', 'None gathered.', '',
@@ -105,8 +105,8 @@ const playing = (rig, writes, trap) => programContext({
  * An execution whose root plans `p` for the planner (`known`: with its ground); `planned` is p's spec
  * when it exists already (the rig approves and compiles it).
  */
-function world(t, { known = true, planned = null, steps = {}, writes = {}, trap = null } = {}) {
-  const specs = { '.': rootSpec({ known }) }
+function world(t, { known = true, after = '', planned = null, steps = {}, writes = {}, trap = null } = {}) {
+  const specs = { '.': rootSpec({ known, after }) }
   if (planned) specs.p = planned
   const rig = executionRig(t, { spec: specs })
   rig.script(typeof steps === 'function' ? steps(rig) : steps)
@@ -356,6 +356,34 @@ test('a folder the user retried after its planner said blocked asks the planner 
   append(w.rig.repo, E, 'events', [{ kind: 'replanned', execution: w.rig.stamp, ...retryOf(readTree(w.rig.repo, E), 'p', 'session') }])
   assert.equal((await w.run()).outcome, 'prepared')
   assert.deepEqual(plannerCalls(w.rig).map((c) => c.round), [1, 2])
+})
+
+test('a planner whose plan rests on an after entry not merged yet waits for it, and is planned again in a tree that holds it', async (t) => {
+  const waits = { output: { status: 'waits', after: ['q'], text: 'The plan is the list q prints.' } }
+  const w = world(t, { after: 'q', steps: { ...planner(waits, written), ...probing(2, S1) }, writes: { 2: S1 } })
+  assert.equal((await w.run()).outcome, 'waiting')
+  assert.deepEqual(escalations(w.rig), [], 'a wait is no failure')
+  assert.deepEqual(events(w.rig, 'waits').map((e) => [e.node, e.on]), [['p', ['q']]])
+  assert.match(plannerCalls(w.rig)[0].brief, /## After entries not merged yet\n\n[^#]*- `q` — Add q\.: planned/, 'its brief names the entry its tree lacks')
+  assert.equal(schedule(w.rig.xc, {}).launch.filter((l) => l.unit === 'plan').length, 0, 'nothing plans p while q is unmerged')
+  const root = w.rig.worktreeOf('.')
+  writeFileSync(join(root, 'q.txt'), 'what q makes\n')
+  w.rig.git('-C', root, 'add', '-A')
+  w.rig.git('-C', root, 'commit', '-qm', 'q merged')
+  append(w.rig.repo, E, 'events', [{ kind: 'merged', node: 'q', execution: w.rig.stamp, into: '.', merged_sha: w.rig.git('rev-parse', w.rig.branchOf('.')), head_sha: '' }])
+  assert.deepEqual(schedule(w.rig.xc, {}).launch.filter((l) => l.unit === 'plan').map((l) => l.id), ['p'])
+  assert.equal((await w.run()).outcome, 'prepared')
+  const [, again] = plannerCalls(w.rig)
+  assert.equal(again.round, 2, 'a plan of its own, never the stored wait replayed')
+  assert.ok(existsSync(join(again.cwd, 'q.txt')), 'the new plan reads a tree that holds what q made')
+})
+
+test('a planner that waits on no entry of its after escalates as a plan it could not write', async (t) => {
+  const waits = { output: { status: 'waits', after: ['nope'], text: 'Waits on something else.' } }
+  const w = world(t, { after: 'q', steps: planner(waits) })
+  assert.equal((await w.run()).outcome, 'stopped')
+  assert.deepEqual(escalations(w.rig).map((e) => e.reason), ['plan_waits'])
+  assert.deepEqual(events(w.rig, 'waits'), [])
 })
 
 test('a retry of a review a prober left incomplete asks a fresh prober, not the stored one', async (t) => {

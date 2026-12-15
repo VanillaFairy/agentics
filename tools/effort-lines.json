@@ -27,8 +27,8 @@
     },
     "planner": {
       "calls": 6,
-      "bytes_at_open": 71804,
-      "bytes_shared": 18413
+      "bytes_at_open": 72657,
+      "bytes_shared": 18526
     },
     "reviewer": {
       "calls": 7,

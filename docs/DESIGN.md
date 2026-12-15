@@ -3133,16 +3133,19 @@ journaled as the step `inherited:<folder>:write:<rev>:0`; that citation already 
 ancestors' did, so the list does not grow with depth), and
 the planner's brief (`plannerBrief` in `lib/briefs/execute.mjs`) carries the text of its context
 file. Every planner's brief also lists the nodes compiled beneath its folder with their derived
-status, an approved or merged one's head included (`folderNodes`), as the tree stood when the plan
-began: whether a task was dispatched or is done is code's to say, never a planner's reading of the
+status, an approved or merged one's head included (`folderNodes`), and a write's brief the `after`
+entries, its own and its ancestors', not merged where it is cut (`unbuiltOf` in `lib/schedule.mjs`),
+as the tree stood when the plan began: whether a task was dispatched or is done is code's to say, never a planner's reading of the
 spec. Landing removes the effort's clean pinned trees, and preflight removes those no plan of an open
 execution journaled (`sweepTrees`); a dirty one is never forced, and preflight reports it. The review's steps:
 
 1. **Check.** The `spec-check` boundary closes the planner's dispatch — its write, or a settle that
    edited the spec, checked again before the next probe round (`settled` reads as `written`); a
-   dispatch that returned nothing holds the folder on a `role` fault, and any other status parks
+   dispatch that returned nothing holds the folder on a `role` fault, a `waits` naming entries of
+   the folder's or its ancestors' `after` while nothing is compiled beneath it records a `waits`
+   event and ends the plan `waiting` ([Scheduling](#scheduling)), and any other status parks
    the folder (`needs_decision`, `contract_changed`, `premise_mismatch`) or
-   escalates it (`plan_<status>`) on the planner's return. It then parses the spec with its
+   escalates it (`plan_<status>`, a `waits` that names none of them `plan_waits`) on the planner's return. It then parses the spec with its
    ancestors' decisions in view and, when that finds nothing, compiles it dry as its preparation
    would sign it (`compileEffort` with `previewAs: 'prepared'`, on the offload worker), so a refusal
    of the tree's guards — a consumed contract dropped or re-pathed, a provided one changed — reaches
@@ -4191,6 +4194,13 @@ both changed is merged in order inside a folder and ruled by the judge across fo
 
 A folder with nothing planned beneath it is planned, up to the pool less the plans running, when
 the planner writes it; one the user writes is parked `needs_design` by the tick that finds it. A
+plan may run ahead of the work its `after` entries do, as long as it does not rest on what that work
+makes; one whose planner returned `waits` is not planned again while its latest `waits` event,
+newer than its revision, names an entry not yet merged where the folder is cut (the leaf's rule,
+`depReady`); once all have, it is planned anew (basis `write:<rev>:<park>:after:<seq>`), on a tree
+that holds them. **Why:** the plan reads the ground it is grounded on, and an entry's own output (a
+file it creates, a list its script prints) is ground nothing but its merge supplies; a wait costs
+the one planner call that found it, where an escalation would cost a retry and the user's turn. A
 folder the planner wrote that its compile parked `spec_changed` (the park's `return`) is re-derived
 once per park: again only when this execution has no planner dispatch on that folder newer than
 that park. One the planner wrote whose spec is edited past its last `prepared` line while it is
@@ -5329,7 +5339,7 @@ Two conventions hold throughout:
   `outside` and `noted` events); `markRecord` in `lib/reach.mjs` (`marked`); `readUnit` in
   `lib/programs/execute/read.mjs` (`read`), and `acceptedRead` in `lib/reach.mjs`, which `closeItem`
   in `lib/answers.mjs` writes (a `read` on the user's word); `overlapRecords` in `lib/contention.mjs` (`overlap`);
-  `skip` in `lib/skips.mjs` (`skip`).
+  `skip` in `lib/skips.mjs` (`skip`); `planOutcome` in `lib/boundaries/spec.mjs` (`waits`).
 - **Restated in:** `roles/planner.md`; `skills/develop` and `skills/design` (the root and design
   node JSON); `lib/schedule.mjs` (it reads `author`); `todoFor` in `lib/status.mjs`; the
   entry-to-node mapping in `lib/compile.mjs`; `lib/next.mjs` and `lib/render.mjs` (readers).
@@ -5395,7 +5405,9 @@ reopening a Design part of its own spec, listed priced before its round, [Reacti
 `held_to {tasks[{id, seq}], mutations[]}` (node a folder its planner wrote; the tasks its answer to a
 folder finding added or asked differently, each at the revision compile wrote, held to the finding's
 mutation checks, `mutationsOf`) · `skip {check, ground[]}` (a check the run no longer buys on the node,
-`check` a key of `CUTS` in `lib/skips.mjs`, [Skips](#skips)). A boundary appends an event only while it is not
+`check` a key of `CUTS` in `lib/skips.mjs`, [Skips](#skips)) · `waits {on[], said}` (node a folder its
+planner writes; the `after` entries its planner said its plan rests on, which hold its next plan
+until they merge where it is cut, [Scheduling](#scheduling)). A boundary appends an event only while it is not
 already the node's word (`freshRecords` in `lib/boundaries/records.mjs`, [Boundaries](#boundaries)). A
 `judged` event an earlier version wrote, a contention or conflict ruler's, is read by nothing.
 
@@ -6360,7 +6372,8 @@ record without `rulings` leaves the next review whole.
 - **Restated in:** `roles/planner.md`.
 
 Writing a spec: `{status: written | needs_decision | contract_changed | premise_mismatch |
-unsplittable | blocked, text, questions?}`. Settling a review, in the same session: `{status: settled |
+unsplittable | blocked | waits, text, after?, questions?}`, `after` the ids of the `after` entries a
+`waits` rests on. Settling a review, in the same session: `{status: settled |
 needs_decision | blocked, dispositions[{finding, outcome: incorporated | discarded}], text, questions?}`.
 `questions[{question, options[{option, scenario}], recommendation, kind: A | B, rests_on[],
 nearest{quote, why_not}, from_answer}]` is a `needs_decision` return's questions, sorted by

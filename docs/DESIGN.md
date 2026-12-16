@@ -2562,7 +2562,7 @@ Every leaf carries a `rigor`, set by its author. Walk the table top-down; the fi
 | `trivial` | writes a change a test would only restate: literal values and user-visible text (a window title, a label, a message), config values, docs, assets, renames behind an unchanged interface, dependency versions, wiring of existing parts | one implementer leaf | the named check, when the leaf needs one to show it works (build, typecheck, the tests the change can reach, running it, a `HUMAN:` look); a test asserting the changed value is updated in the same leaf |
 | `tests-only` | only adds tests to code that is already correct | one test-author leaf | each new test passes now, and its file fails under a mutation the test-author declared |
 | `tdd` | adds behaviour whose expected results the criteria state exactly | one implementer leaf, test first | at least one test file adds a test case, and each that does fails at base and passes now; one that adds none (upkeep: existing tests kept working) passes now |
-| `tdd-pair` | adds behaviour where a wrong reading of the criteria would pass its author's own tests: edge-case rules, parsers, state machines, concurrency, contracts other nodes consume | a `red` test-author leaf, then a `green` implementer leaf | red: its tests fail for want of the implementation; green: they pass, the tests untouched by its implementer; a test gap is a test-author round of the green |
+| `tdd-pair` | adds behaviour where a wrong reading of the criteria would pass its author's own tests: edge-case rules, parsers, state machines, concurrency, contracts other nodes consume | a `red` test-author leaf (or several, each after the one before), then a `green` implementer leaf | red: its tests fail for want of the implementation; green: they pass, the tests untouched by its implementer; a test gap is a test-author round of the green |
 | `tdd-triad` | as `tdd-pair`, and a miss ships silently into durable state or is costly to find: persistence formats, migrations, data loss, security, money | red, green, then an `audit` leaf | as `tdd-pair`, plus every mutation the auditor declared and the measurement applied is killed — by the cycle's tests, or by the tests a test-author adds in the audit's later rounds |
 
 **Would a test only restate the diff?** A test of a `trivial` change asserts that the value
@@ -2615,14 +2615,17 @@ session makes the same pass over its own diff before it verifies.
 
 - **`tdd-pair` and `tdd-triad` are separate leaves** with `deps` (green on red, audit on green),
   each with its own branch, todo, review and resume action. Green is cut from red's branch and
-  receives red's committed tests as artifacts, never red's return. No agent authors both a
+  receives red's committed tests as artifacts, never red's return. A red too large for one leaf is
+  split into reds that each depend on the one before and are cut from its branch; the green depends
+  on the last (`predecessorOf`, `cycleOf` in `lib/tree.mjs`). A red lands only through its cycle's
+  tip, so a cycle whose last member is still a red waits for its green and never merges (`schedule`). No agent authors both a
   behaviour's tests and its code. Red writes the test files and, where the repository's typecheck
   covers tests, the files green builds: red writes those as signatures whose bodies throw, so its
   tests compile and fail for want of the behaviour, and green fills the bodies in. What keeps red
   from implementing is the measurement — its tests must fail now — and what keeps green off the
   tests is its role's rule ([Role rules](#role-rules)), enforced by its permissions and checked by
   the series' `role-breach`. The cycle's tests, which a green is measured on, are the test files
-  the red's branch changed (`cycleTests` in `lib/integration.mjs`), read from git.
+  the reds' branches changed, read on the last red's (`cycleTests` in `lib/integration.mjs`), from git.
 - **A cycle lands as a unit.** Red is held on approval; its cycle merges together, through its
   tip, once the last member is approved, so the effort branch is never red.
 - **Mutations are declarations.** A test-author or auditor declares `{file, find, replace,

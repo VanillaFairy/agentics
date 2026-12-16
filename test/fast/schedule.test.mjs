@@ -219,6 +219,17 @@ test('a cycle merges only whole', () => {
   assert.deepEqual(launched(effort(nodes, both), 'merge')[0].cycles, [['r', 'g']])
 })
 
+test('a red split in two is one cycle: the later red is cut from the earlier once approved, and the reds merge only with their green', () => {
+  const nodes = [folder('.'), leaf('r1', { rigor: 'tdd-pair', role: 'red' }), leaf('r2', { rigor: 'tdd-pair', role: 'red', deps: ['r1'] }),
+    leaf('g', { rigor: 'tdd-pair', role: 'green', deps: ['r2'] })]
+  const ok = (ids) => ids.flatMap((id) => [{ kind: 'dispatched', node: id }, { kind: 'approved', node: id }])
+  assert.deepEqual(leafIds(effort(nodes, ok(['r1']))), ['r2'])
+  assert.deepEqual(launched(effort(nodes, ok(['r1'])), 'merge'), [], 'the earlier red never merges alone')
+  assert.deepEqual(launched(effort(nodes, ok(['r1', 'r2'])), 'merge'), [])
+  assert.deepEqual(launched(effort(nodes.slice(0, 3), ok(['r1', 'r2'])), 'merge'), [], 'reds no green follows yet wait for it')
+  assert.deepEqual(launched(effort(nodes, ok(['r1', 'r2', 'g'])), 'merge')[0].cycles, [['r1', 'r2', 'g']])
+})
+
 test('a green approved before its red was approved again at another head runs again on it, and the cycle waits', () => {
   const nodes = [folder('.'), leaf('r', { rigor: 'tdd-pair', role: 'red' }), leaf('g', { rigor: 'tdd-pair', role: 'green', deps: ['r'] })]
   const cycle = [{ kind: 'dispatched', node: 'r' }, { kind: 'approved', node: 'r', head_sha: 'r1' }, { kind: 'dispatched', node: 'g' }, { kind: 'approved', node: 'g', head_sha: 'g1' }]

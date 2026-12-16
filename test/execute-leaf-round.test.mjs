@@ -156,6 +156,20 @@ describe('the leaf unit', { concurrency: 4 }, () => {
     assert.deepEqual(two.carries, [sent[0].seq])
   })
 
+  test('a leaf its review approved that then fails on the integration head opens a fix round, rather than resuming the review it passed', T, async (t) => {
+    const w = world(t, { leaves: [bLeaf(YARD)] })
+    w.job('implementer|b#1', (cwd) => work(cwd, { 'src/b.txt': 'ok\n', 'src/b2.txt': 'one\n' }, 'round one'))
+    w.job('implementer|b#2', (cwd) => work(cwd, { 'src/b2.txt': 'two\n' }, 'integration fix'))
+    w.rig.script({ [IMPL]: [done(), done('fixed what the merge broke')], [REV(1)]: [verdict()], [REV(2)]: [verdict()] })
+    assert.equal((await w.run('b')).outcome, 'approved')
+    const failures = [{ check: 'suite', claim: 'the fast suite fails on the merged head', evidence: 'b2 broke a' }]
+    const sent = w.rig.log.append('message', { node: 'b', thread: 'producer:b', from: 'code', msg: 'failures', payload: { source: 'integration', failures }, round: 2 })
+    const out = await w.run('b')
+    assert.equal(out.round, 2, JSON.stringify(out))
+    const two = startsOf(w.rig, 'implementer', 'b')[1]
+    assert.deepEqual(two.carries, [sent.seq], "the fix round carries the merge's failures")
+  })
+
   test('the same verification failure twice escalates verify_not_converging', T, async (t) => {
     const w = world(t)
     w.job('implementer|b#1', (cwd) => work(cwd, { 'src/b.txt': 'no\n' }, 'first try'))

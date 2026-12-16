@@ -4036,8 +4036,8 @@ each part of it no record took up after that line goes through the outcome again
 escalation — and its marks and overlaps are recorded again, once. When every part was taken up,
 the same children at the same heads were handed again for nothing, and each child — never the
 target, whose stop would hold its other children — escalates `merge_no_progress`, the one place
-that reason is raised. A leaf with a `rebase` message newer than its latest round opens that round, whatever its
-latest round's close left to resume. Every tick reads each such round still owed — an approved leaf's
+that reason is raised. A leaf with a `rebase` or integration `failures` message newer than its latest round opens
+that round, whatever its latest round's close left to resume, a review that approved it included. Every tick reads each such round still owed — an approved leaf's
 `rebase` or integration `failures` message newer than its latest dispatch, a cycle's tip only
 (`owedRounds` in `lib/programs/execute.mjs`) — from the records and runs it, rather than merging the
 head that round must change; a cycle with a member owed a round or held stays out of a merge whole

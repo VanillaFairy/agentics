@@ -31,7 +31,7 @@ import { dispatch, programContext } from '../lib/programs/common.mjs'
 import { runUnits } from '../lib/programs/execute.mjs'
 import { planFolder } from '../lib/programs/execute/folder.mjs'
 import { TIERS } from '../lib/tiers.mjs'
-import { familySchema, schemaOf } from '../lib/schemas.mjs'
+import { familySchema, schemaOf, shapeLine } from '../lib/schemas.mjs'
 import { checkFolder, hashSpec } from '../lib/spec.mjs'
 import { GitHung, dispatchKey, posix, readConfig, readJson, sessionOf, specPath } from '../lib/store.mjs'
 import { mutationsOf, requestOf } from '../lib/reactions.mjs'
@@ -315,7 +315,8 @@ test('a spec with problems goes back to the planner as a problems message, and t
   assert.equal(calls[1].resume, true)
   assert.equal(calls[1].round, 2)
   assert.deepEqual(calls[1].carries, [sent[0].seq])
-  assert.equal(calls[1].brief, renderMessage({ msg: 'problems', payload: sent[0].payload }))
+  assert.equal(calls[1].brief, [renderMessage({ msg: 'problems', payload: sent[0].payload }), shapeLine(schemaOf('planner_write'))].join('\n\n'),
+    'a resumed session is told which of its thread\'s shapes this call returns')
   assert.equal(calls[1].thread.session, calls[0].thread.session)
   assert.equal(under(w.rig, 'probe:p:1/').length, 0, 'the spec with problems was not probed')
   assert.ok(under(w.rig, 'probe:p:2/').length > 0, 'the corrected spec is probed after planner round 2')

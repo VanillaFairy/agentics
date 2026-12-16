@@ -6380,7 +6380,8 @@ record without `rulings` leaves the next review whole.
 Writing a spec: `{status: written | needs_decision | contract_changed | premise_mismatch |
 unsplittable | blocked | waits, text, after?, questions?}`, `after` the ids of the `after` entries a
 `waits` rests on. Settling a review, in the same session: `{status: settled |
-needs_decision | blocked, dispositions[{finding, outcome: incorporated | discarded}], text, questions?}`.
+needs_decision | blocked, dispositions[{finding, outcome: incorporated | discarded | open}], text, questions?}`,
+`open` a finding that waits on the user's answer, honest only beside `needs_decision`, which records no disposition.
 `questions[{question, options[{option, scenario}], recommendation, kind: A | B, rests_on[],
 nearest{quote, why_not}, from_answer}]` is a `needs_decision` return's questions, sorted by
 `sortQuestions` ([Items](#items)). Reading the user's answer to its question, in the same session:

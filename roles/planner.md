@@ -236,7 +236,7 @@ the program refuses comes back once; the same discard twice stops the folder.
 ## Return
 
 Return the structured output your schema requires: `planner_write` when you write or replan (`written`, or
-`needs_decision`, `contract_changed`, `premise_mismatch`, `unsplittable`, `blocked`, or `waits` with `after` when the brief lists after entries not merged yet and your plan rests on what they make), `planner_settle` when you settle (`settled`, `needs_decision` or `blocked`, one disposition per finding),
+`needs_decision`, `contract_changed`, `premise_mismatch`, `unsplittable`, `blocked`, or `waits` with `after` when the brief lists after entries not merged yet and your plan rests on what they make), `planner_settle` when you settle (`settled`, `needs_decision` or `blocked`, one disposition per finding, `open` for one that waits on your question),
 `planner_recompose` (`recomposed`, its entries and `proof`), `planner_draft` (`drafted`, `section_text`), `planner_answer` when a message hands you the user's answer to your
 question: its four parts are in that message. Past `written` or `settled`, `text` says what you established, tried
 and need, its first line the gist. With `needs_decision`, `questions` holds each question whole:

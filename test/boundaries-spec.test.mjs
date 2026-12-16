@@ -838,6 +838,18 @@ test("spec-settle: the planner's refusals message says the ledger refused its di
   assert.ok(!/evidence store/i.test(text), text)
 })
 
+test('spec-settle: a finding left open waits on the user — settled with it is refused toward needs_decision, which parks and records nothing', (t) => {
+  const findings = [finding('P1', 'gap', 'No retry', { item: 'Ip1badc0de' }), finding('P2', 'gap', 'No timeout')]
+  const { xc, asked } = settling(t, findings)
+  const open = [{ finding: 'P1', outcome: 'incorporated' }, { finding: 'P2', outcome: 'open' }]
+  const settled = specSettle(xc, { folder: 'p', dispatch: planner(xc, 1, { status: 'settled', dispositions: open }), findings: asked })
+  assert.deepEqual(settled.refused, ['P2'])
+  assert.match(messages(xc, 'refusals')[0].payload.refusals[0].problem, /needs_decision/)
+  const parked = specSettle(xc, { folder: 'p', dispatch: planner(xc, 2, { status: 'needs_decision', dispositions: open }), findings: asked })
+  assert.equal(parked.status, 'stopped')
+  assert.deepEqual(ledger(xc, 'disposition'), [], 'an open finding is unsettled, so it is found again once the user answered')
+})
+
 test('spec-settle: a discarded gap is refused', (t) => {
   const findings = [finding('P1', 'gap', 'No retry', { item: 'Ip1badc0de' })]
   const { xc, asked } = settling(t, findings)

@@ -987,6 +987,15 @@ test('a verify finding answered with neither the leaf nor the spec changed reope
   assert.deepEqual(events(w.rig, 'replanned', (e) => e.node === 'p/x').map((e) => e.reason), ['spec_answered'])
 })
 
+test("a folder parked on the user's question answers no request until they answer: no planner round, no probe round", async (t) => {
+  const w = planned(t, { steps: clean(folderSpec()), writes: {} })
+  recordAll(w.rig.xc, [parked('p', 'needs_decision', 'Which of two retry rules holds?')])
+  const out = await w.run({ request: request('finding', 'the suite fails on the empty input') })
+  assert.deepEqual(out, { outcome: 'parked', survey: null })
+  assert.deepEqual(plannerCalls(w.rig), [])
+  assert.equal(under(w.rig, 'probe:').length, 0)
+})
+
 test('a spec_changed park on a planner folder is re-derived from its spec as it stands, and prepared', async (t) => {
   const w = planned(t, { steps: clean(folderSpec()), writes: {} })
   recordAll(w.rig.xc, [parked('p', 'spec_changed', 'the spec changed after work under it was dispatched')])

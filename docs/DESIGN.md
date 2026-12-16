@@ -2322,7 +2322,10 @@ asking the planner again — its split left the part as large as it was:
 The planner answers a leaf's request in the folder's one planner session (`planner:<folder>`),
 writing the folder's spec and nothing else: a request about the asking leaf (`does_not_fit`,
 `premise`, `ground`) reaches it as a `request` message, code's own (`failure`, `goal`, `finding`) as a
-brief of its own. No planner writes a spec outside its own folder,
+brief of its own. A folder parked on the user's question (`needs_decision`) answers no request
+until they answer: each edit would buy a probe round that can only raise that question again, so
+the request waits, routed, and the plan settles `parked` (`planOnce` in
+`lib/programs/execute/folder.mjs`). No planner writes a spec outside its own folder,
 so a task is promoted only by a spec the user writes. The answer goes through the
 [autonomous review](#autonomous-review) and is compiled; a replan that leaves the asking leaf at
 the revision it asked from escalates `replan_not_converging`, unless it answers a verify finding

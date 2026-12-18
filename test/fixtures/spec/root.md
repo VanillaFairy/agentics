@@ -41,6 +41,10 @@ One folder per sub-effort, one `DESIGN.md` per folder.
   A second paragraph of context.
   - [ ] every refusal names a line — check: `node --test test/spec.test.mjs`
   - [ ] HUMAN: the messages read well
+- **spec-impl** — task · realises: D2, D3 · after: spec-parser · rigor: tdd-pair · role: green
+  · expects: lib/spec.mjs
+  Make the parser's tests pass
+  - [ ] every test spec-parser wrote passes — check: `node --test test/spec.test.mjs`
 - **planner-part** — sub-effort · realises: D3 · after: spec-parser, /store-layout · author: planner
   · shared: package.json
   Let the planner write this part

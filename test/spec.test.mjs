@@ -122,7 +122,7 @@ test('open questions carry one grade each; parked names what reopens it; indente
 test('plan entries parse name, kind, line, title and context', () => {
   const spec = parseSpec(ROOT, { file: 'DESIGN.md' })
   assert.deepEqual(spec.entries.map((e) => [e.name, e.kind]),
-    [['store-layout', 'sub-effort'], ['spec-parser', 'task'], ['planner-part', 'sub-effort'], ['later', 'deferred'], ['old-idea', 'dropped']])
+    [['store-layout', 'sub-effort'], ['spec-parser', 'task'], ['spec-impl', 'task'], ['planner-part', 'sub-effort'], ['later', 'deferred'], ['old-idea', 'dropped']])
   assert.ok(spec.entries.every((e) => ENTRY_KINDS.includes(e.kind)))
   const layout = entry(spec, 'store-layout')
   assert.equal(layout.line, lineOf(ROOT, '**store-layout**'))
@@ -753,7 +753,7 @@ test('a root held to the goal rules refuses a sentence with no form, an entry na
   assert.ok(out.problems.some((p) => /success sentence G2 states no form/.test(p.problem)), JSON.stringify(out.problems))
   assert.ok(out.problems.some((p) => /store-layout names no root success sentence/.test(p.problem)))
   assert.ok(out.problems.some((p) => /success sentence G1 has no task in this plan/.test(p.problem)))
-  const covered = WITH_GOAL.replace('realises: D1 · provides', 'realises: D1 · goal: G1, G2 · provides').replace('realises: D2, D3 ·', 'realises: D2, D3 · goal: G1 ·')
+  const covered = WITH_GOAL.replace('realises: D1 · provides', 'realises: D1 · goal: G1, G2 · provides').replaceAll('realises: D2, D3 ·', 'realises: D2, D3 · goal: G1 ·')
     .replace('realises: D3 · after', 'realises: D3 · goal: G2 · after')
   assert.deepEqual(checkFolder(effortOnDisk({ '.': covered }), 'e1', '.').problems.filter((p) => /success sentence|G[0-9]/.test(p.problem)), [])
 })

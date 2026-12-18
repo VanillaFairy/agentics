@@ -2195,6 +2195,10 @@ any fails:
 5. **Green when done.** After it merges, the tree builds and the suites pass — except the declared
    failing tests of a `red` leaf, which never reach the effort branch without their green.
 6. **Decided.** Its brief carries every decision and contract the executor builds to; how it builds
+   A check reads the work, never how it was committed: the run owns its branches, merges into them
+   and cuts them again ([Role rules](#role-rules)), so `addNodes` refuses a node it writes whose check
+   runs a git command that walks commit history (`historyChecks` in `lib/tree.mjs`: `log`,
+   `rev-list`, `merge-base`, `show` and their kin; `grep`, `diff` and `ls-files` read the tree).
    is the executor's ([Design](#design), the altitude).
 7. **Fits one executor.** Brief + expected files + reads fit the executor model's context budget
    with headroom for its turns, computed by script from file sizes, at the bytes a token a first

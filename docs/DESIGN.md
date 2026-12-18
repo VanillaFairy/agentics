@@ -3345,8 +3345,8 @@ it through these same steps; its preparation clears the park its own compile rai
 planner wrote whose spec the session edited on the user's word, answering a park on it (an
 integration review's `spec_defect` or `integration_critical`, standing or retried), is not ruled:
 the next tick hands the edit to the planner's path with no planner write first. So does a
-planner's own rewrite that it returned on a park the user then answered. The edit is checked without
-the compile preview, and its problems go to the planner as a `problems` message, whoever wrote them,
+planner's own rewrite that it returned on a park the user then answered. The edit is checked as a
+planner's write is, the compile preview included, and its problems go to the planner as a `problems` message, whoever wrote them,
 since the planner owns its folder's spec: a decision its parent entry hands it that no entry
 realises (`carried`, as an answer carried into the parent leaves it) is named with its text, and the
 text the planner's round leaves is the one reviewed. Only the same problems told again escalate

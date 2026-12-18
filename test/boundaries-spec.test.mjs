@@ -218,6 +218,10 @@ test('spec-check: a rewrite compile would refuse (a consumed contract dropped) g
 
   put(xc.repo, 'p', folderSpec({ title: 'Add x again.', after: ' · consumes: api' }))
   assert.equal((await specCheck(restarted(xc), { folder: 'p', dispatch: planner(xc, 2, { status: 'written' }) })).status, 'checked', 'kept, it checks clean')
+
+  put(xc.repo, 'p', folderSpec({ title: 'Add x again.' }))
+  assert.equal((await specCheck(restarted(xc), { folder: 'p', dispatch: '', round: 3 })).status, 'stopped', 'an edit is previewed too, and the refusal told before escalates')
+  assert.match(detailOf(xc), /drop or re-path a contract this node consumes \(api\)/)
 })
 
 test('spec-check: the compile check writes nothing, over a sub-effort approved again but not compiled', async (t) => {
@@ -389,12 +393,12 @@ test('spec-check: the same problems again escalate spec_refused', async (t) => {
 
 test("spec-check: a problem of a planner's folder's edited text goes to its planner, and a retry sends the same problems again", async (t) => {
   const xc = rig(t, { spec: folderSpec({ rigor: 'wild' }) })
-  const edited = await specCheck(xc, { folder: 'p', dispatch: '', users: true, round: 1 })
+  const edited = await specCheck(xc, { folder: 'p', dispatch: '', round: 1 })
   assert.deepEqual([edited.status, escalations(xc)], ['problems', []])
   assert.deepEqual(messages(xc, 'problems').map((m) => m.round), [2])
   assert.equal((await specCheck(xc, { folder: 'p', dispatch: planner(xc, 2, { status: 'written' }) })).status, 'stopped', 'told once, the same problems escalate')
   xc.log.append('replanned', { node: 'p', reason: 'retry_escalated', by: 'session', voids: ['loop', 'step'] })
-  const retried = await specCheck(xc, { folder: 'p', dispatch: '', users: true, round: 2 })
+  const retried = await specCheck(xc, { folder: 'p', dispatch: '', round: 2 })
   assert.equal(retried.status, 'problems', 'a retry voids the loop that told them')
   assert.deepEqual(messages(xc, 'problems').map((m) => m.round), [2, 3])
 })

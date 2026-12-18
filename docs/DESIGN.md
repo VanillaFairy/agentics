@@ -4476,6 +4476,26 @@ the same way, and a fallback is no longer a separate path but the empty prior.
     approves ([Rigor](#rigor)). No convergence ruling is asked over that exit.
   - It escalates when a fix round returns no commits or a blocked status, or when the same finding
     is ruled `not_fixed`/`regressed` in two consecutive rounds (`review_not_converging`).
+  - **A loop that flips is parked before it is ruled.** Before a round that answers a send-back
+    opens, code reads every round of the leaf since its last `spec_defect` park — never only since
+    its loop was voided, so a replan that keeps its criteria, a retry and a split that keeps its id
+    leave the history whole — for the cases each round names the same way: a check's failure by
+    what its evidence names failed, a criterion by its text, a changed file or an approved case by
+    its unit (`reopenedOf` in `lib/boundaries/loop-guard.mjs`). A failure's claim is a case only in
+    a round none of whose failures names what failed: "the named check did not pass" reads the
+    same whichever test inside it failed. A guarded `failures` send-back fails its cases and passes
+    those of each check it names that it no longer names; a review passes every check and each unit
+    it ruled that no blocker names and fails each one a blocker names, passing nothing while a
+    blocker names no unit; an approval passes everything. A case that passed and then failed again
+    has flipped — but in a test-author's round, whose added cases fail by design until the code
+    meets them. Flips in two different rounds
+    (`flipping`) park the leaf `spec_defect` on the spec holding its entry (`flipsPark` in
+    `lib/boundaries/leaf-review.mjs`), the question naming each case, the round it passed after,
+    the round it failed again after and the claim that failed it: no fix round meets every case, so
+    the user rules which gives way, and no ruler or planner is asked to buy more rounds on it. A
+    judge's findings flip as a test's do, so a leaf with no test suite flips on its criteria and
+    files. A loop that only closes failures and opens new ones never flips, and goes to the ruling
+    below.
   - Whether a loop that keeps minting new findings converges is a ruling, on the leaf's whole loop
     rather than its review alone. Before a round that answers a send-back opens, when `rulingDue`
     (`lib/programs/converge.mjs`) picks the leaf's loop — every round sent back since the leaf's

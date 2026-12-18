@@ -80,7 +80,8 @@
     "parked:lib/boundaries/spec.mjs:planOutcome:dynamic",
     "parked:needs_decision",
     "parked:needs_design",
-    "parked:needs_respec"
+    "parked:needs_respec",
+    "parked:spec_defect"
   ],
   "left": [
     {

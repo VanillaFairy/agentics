@@ -7,13 +7,14 @@
 //   failuresKey  a line that only moved is no progress; one diagnostic of three gone is
 //   ask        lossy failures seen before, not last, stop nothing: the send-back asks the ruler
 //   producerLoop / rulingDue  every round sent back since the loop was voided, by any kind; the ruler every third
+//   reopenedOf / flipping  a case that passed and failed again, in two rounds, whatever voided the loop between
 //
 // Design: docs/DESIGN.md#l2--states-write-verdicts-numbers-dont.
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { failuresKey, producerLoop, sendBack, sendBacks, sentBackFiles } from '../../lib/boundaries/loop-guard.mjs'
+import { failuresKey, flipping, producerLoop, reopenedOf, sendBack, sendBacks, sentBackFiles } from '../../lib/boundaries/loop-guard.mjs'
 import { voidedAt } from '../../lib/keys.mjs'
 import { rulingDue } from '../../lib/programs/converge.mjs'
 
@@ -114,4 +115,68 @@ test('the ruler is due after every third round sent back, and at once on a send-
   assert.equal(rulingDue([step(2), step(3), step(4)]), 3, 'it rules the round the last send-back answers')
   assert.equal(rulingDue([step(2), step(3), step(4), step(5)]), 0)
   assert.equal(rulingDue([step(2), step(3, { kind: 'verification', key: 'k', at: 'h', ask: true })]), 2)
+})
+
+const failing = (round, ...tests) => ({
+  kind: 'message', seq: ++seq, node: 'c', thread: 'producer:c', msg: 'failures', round, guard: { kind: 'verification', key: tests.join(), at: 'h' + seq },
+  payload: { failures: [{ check: 'suite', claim: 'the test suite exited non-zero', evidence: tests.map((t) => '✖ ' + t).join('\n') }] },
+})
+const replanned = (reason, voids) => ({ kind: 'replanned', seq: ++seq, node: 'c', reason, voids })
+const blocker = (id, units) => ({ id, severity: 'critical', claim: 'CLAIM-' + id, units })
+const reviewed = (round, open = [], units = ['criterion:1', 'criterion:2', 'file:doc.md']) =>
+  ({ seq: ++seq, record: { round, units, rulings: units.map((unit) => ({ unit, ruling: 'clean' })), open } })
+const flips = (out) => out.map((r) => [r.label, r.passed, r.failed])
+
+test('a check that passed and failed again flips, and a second round doing it holds, across a replan, a retry and a split', () => {
+  const events = [failing(2, 'A'), replanned('compiled', ['loop', 'ruling']), failing(3, 'B'), replanned('retry_escalated', ['loop', 'ruling']), failing(4, 'A')]
+  const once = reopenedOf({ events, node: 'c' })
+  assert.deepEqual(flips(once), [['suite: A', 2, 3]], 'A failed after round 1, passed after round 2 while B failed, failed again after round 3')
+  assert.equal(flipping(once), false, 'one round reopening a case is not yet a recurrence')
+  const twice = reopenedOf({ events: [...events, replanned('compiled', ['loop']), failing(5, 'B')], node: 'c' })
+  assert.deepEqual(flips(twice), [['suite: A', 2, 3], ['suite: B', 3, 4]])
+  assert.equal(flipping(twice), true)
+  assert.deepEqual(reopenedOf({ events: [...events, failing(5, 'B')], node: 'c', since: events[3].seq }), [], 'only what came after `since`')
+})
+
+test("a judge's findings flip the same way with no test suite: a criterion by its text, wherever a replan moved it", () => {
+  const revisions = [{ seq: 0, acceptance: [{ text: 'X' }, { text: 'Y' }] }]
+  const r1 = reviewed(1, [blocker('F1', ['criterion:1'])])
+  const r2 = reviewed(2, [blocker('F2', ['criterion:2'])])
+  revisions.push({ seq: ++seq, acceptance: [{ text: 'Y' }, { text: 'X' }] })
+  const r3 = reviewed(3, [blocker('F3', ['criterion:2'])])
+  const out = reopenedOf({ events: [], reviews: [r1, r2, r3], revisions, node: 'c' })
+  assert.deepEqual(flips(out), [['criterion "Y"', 1, 2], ['criterion "X"', 2, 3]])
+  assert.deepEqual(out.map((r) => r.claim), ['CLAIM-F2', 'CLAIM-F3'])
+  assert.equal(flipping(out), true)
+  revisions.push({ seq: ++seq, acceptance: [{ text: 'Y' }, { text: 'X, restated' }] })
+  assert.deepEqual(flips(reopenedOf({ events: [], reviews: [r1, r2, reviewed(3, [blocker('F3', ['criterion:2'])])], revisions, node: 'c' })), [['criterion "Y"', 1, 2]],
+    'a rewritten criterion is a new case')
+})
+
+test('a loop converging slowly, each round closing failures and opening none that passed before, flips nothing', () => {
+  const revisions = [{ seq: 0, acceptance: [{ text: 'X' }, { text: 'Y' }] }]
+  const reviews = [
+    reviewed(4, [blocker('F1', ['criterion:1']), blocker('F2', ['criterion:2'])]),
+    reviewed(5, [blocker('F3', ['criterion:2'])]),
+    reviewed(6, [blocker('F4', [])]),
+    reviewed(7, [blocker('F5', ['criterion:2'])]),
+  ]
+  const events = [failing(2, 'A', 'B'), failing(3, 'B', 'C'), failing(4, 'C')]
+  assert.deepEqual(reopenedOf({ events, reviews, revisions, node: 'c' }), [], 'a review whose blocker names no unit passes nothing')
+  const red = (round, test) => {
+    const m = failing(round, test)
+    m.payload.failures.push({ check: 'discriminator', claim: 'c.test does not pass now', evidence: '' })
+    return m
+  }
+  const by = (role, round) => ({ kind: 'dispatched', seq: ++seq, node: 'c', role, round })
+  const tightened = [by('implementer', 1), failing(2, 'A'), by('implementer', 2), failing(3, 'B'), by('test-author', 3), failing(4, 'A'),
+    by('implementer', 4), failing(5, 'C'), by('test-author', 5), failing(6, 'A')]
+  assert.deepEqual(reopenedOf({ events: tightened, node: 'c' }), [], "a test-author's round reopens nothing: what it adds fails by design")
+  const summed = [by('implementer', 1), red(2, 'A'), by('implementer', 2)]
+  const passes = [reviewed(2)]
+  summed.push(by('implementer', 3), red(4, 'B'), by('implementer', 4))
+  passes.push(reviewed(4))
+  summed.push(by('implementer', 5), red(6, 'C'))
+  assert.deepEqual(reopenedOf({ events: summed, reviews: passes, revisions, node: 'c' }), [],
+    'a claim summing up failures the evidence names elsewhere is no case of its own')
 })

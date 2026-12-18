@@ -417,9 +417,11 @@ node "${CLAUDE_PLUGIN_ROOT}/lib/approval.mjs" whole --repo . --effort <e> --fold
 
 ### Review. Gate: `approval.mjs gate` ratifiable or the review not earned, and the user's answer chose `Approve`
 
-**A review is earned** by the spec's length, or by a contract other entries consume (an entry
-`provides` one). Name what earned it. When nothing did, record that and why, and go straight to
-the user's read (a reason past one line of 300 characters goes in a file, as `--reason-file`):
+**A review is earned** by the spec's length, by a contract other entries consume (an entry
+`provides` one), and always by an entry with `author: planner`: the probe then reads each such entry
+for the choices of the user's it leaves its planner and for the premises the plan rests on, and
+`state` gives no token until a review of the text as it stands is ratifiable. Name what earned it.
+When nothing did, record why and go to the user's read (past 300 characters, `--reason-file`):
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/lib/approval.mjs" skip-review --repo . --effort <e> --folder <id> --reason "<why it was not earned>"
@@ -441,8 +443,7 @@ node "${CLAUDE_PLUGIN_ROOT}/lib/approval.mjs" reviewed --repo . --effort <e> --f
 ```
 
 A `spec_changed` refusal means the spec was edited while the probe ran: probe it again. Read every
-finding in full from the result's `findings_file`. The gate is computed, never read off the result
-and never judged by you:
+finding in full from the result's `findings_file`. The gate is computed, never judged by you:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/lib/approval.mjs" gate --repo . --effort <e> --folder <id>
@@ -508,8 +509,10 @@ resolution that is a decision is a Decisions row with an id) or discarded. An `a
 user's to rule. **Settle with the smallest edit, in one place**: drop the reading you do not keep;
 state a rule once and point to it elsewhere, never restate it, since a restatement is the next
 round's ambiguity. A `gap` is designed away, or accepted out loud as a Decisions row in the user's
-words with the cost stated. Record each as it is ruled, `--by session` for a gap you designed
-away, else `--by user`:
+words with the cost stated. A `delegated-choices` ambiguity is settled by the user's answer, a
+Decisions row the entry realises, or by the entry becoming `author: you`; a `premises` gap is
+designed away by a `verify` task the entries resting on it wait on, the spec saying what happens if
+it fails. Record each as it is ruled, `--by session` for a gap you designed away, else `--by user`:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/lib/approval.mjs" dispose --repo . --effort <e> --folder <id> --finding <finding id> --outcome incorporated|discarded --by user|session
@@ -517,20 +520,17 @@ node "${CLAUDE_PLUGIN_ROOT}/lib/approval.mjs" dispose --repo . --effort <e> --fo
 
 The finding id is the finding's `item` (its evidence-item id), or `<hash>#<P<n>>` when it has
 none, `<hash>` being the spec's hash the review read (`approval.mjs state` prints it): the id
-`reviewed --from-run` recorded each ambiguity under. A narrowed second round (`--since` set to the
-first round's `snapshot`) carries a settled finding whose lines no edit touched: it stays settled
-and is not asked about again.
+`reviewed --from-run` recorded each ambiguity under. A narrowed round (`--since` the first round's
+`snapshot`) carries a settled finding no edit touched: it stays settled and is not asked again.
 
-Review leaves no document of its own: what the findings changed is in the spec, and the rest is
-gone. **A second round is earned** by an incorporated ambiguity, or a resolution that reshaped the
+**A second round is earned** by an incorporated ambiguity, or a resolution that reshaped the
 design (a new interface, a data shape, which part owns a decision); name the one that earned it,
 and pass `--since <the first round's snapshot>` so only the changed lines are attacked (an empty
 `snapshot` means that round recorded nothing: probe the whole spec again). A narrowed round's
 ambiguities sit in text a settlement wrote; one that asks only for precision below this layer's
-level, or that a planned red criterion pins, is no finding: recommend `discarded`, so the
-loop ends on the user's ruling rather than on another round. If the probe cannot
-run, start it once more; failing again, it is a failure you report, never a question: say so in
-one line, with what was tried; the gate stays shut. Never substitute a self-review.
+level, or that a planned red criterion pins, is no finding: recommend `discarded`, so the loop ends
+on the user's ruling. If the probe cannot run, start it once more; failing again, it is a failure
+you report, never a question: say so in one line, with what was tried. Never self-review.
 
 **The HARD GATE.** Then the user reads the folder's `DESIGN.md`, the file itself, not your summary
 of it. Nothing is approved until they have read it and chosen `Approve` in the question below: not

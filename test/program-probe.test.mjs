@@ -16,11 +16,11 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { reviewedFromResult } from '../lib/approval.mjs'
-import { COMMON_AXES, DESIGN_KEY, GUIDANCE_KEY, LOCATE_FIND, LOCATE_LABELS, PLAN_AXIS } from '../lib/briefs/probe.mjs'
+import { COMMON_AXES, DELEGATION_AXES, DESIGN_KEY, GUIDANCE_KEY, LOCATE_FIND, LOCATE_LABELS, PLAN_AXIS } from '../lib/briefs/probe.mjs'
 import { scoutCharge } from '../lib/briefs/search.mjs'
 import { resolveCitations } from '../lib/citations.mjs'
 import { liveItems, reviewScope, sectionsOf, unitsOf } from '../lib/evidence.mjs'
-import { readLog } from '../lib/ledger.mjs'
+import { append, readLog } from '../lib/ledger.mjs'
 import { programContext } from '../lib/programs/common.mjs'
 import { locateMaterial, probe, scopeOf } from '../lib/programs/probe.mjs'
 import { PART_BYTES } from '../lib/roles.mjs'
@@ -303,6 +303,22 @@ test('a spec is attacked on ambiguity and on the checks an analyst derives from 
   assert.ok(proberBrief(rig, 1).includes('- [stranded-readers] (from D1): find what still reads what the design removes'))
   assert.deepEqual(result.units, { total: OWN_UNITS.length, ruled: OWN_UNITS.length, open: [] })
   assert.equal(result.coverage.complete, true, JSON.stringify(result.coverage))
+})
+
+const DELEGATING = WHOLE_SPEC.replace('S_PLAN', '- **part** — sub-effort · author: planner\n  Plan the part.')
+const delegatingRound = (keys) => ({ ...scriptFor(DELEGATING, []).script, 'analyst||prober:1': [{ output: proberOut(unitsOf(keys, sectionsOf(DELEGATING))) }] })
+
+test('a spec that hands a sub-effort to the planner is read for its delegated choices and premises, unless approved before the rule', async (t) => {
+  const path = '.agentics/e1/DESIGN.md'
+  const held = await probeIn(t, { files: { [path]: DELEGATING }, path, script: delegatingRound(['ambiguity', ...DELEGATION_AXES.map((a) => a.key)]), over: { axes: [] } })
+  assert.deepEqual(keysOf(held.result), ['ambiguity', 'delegated-choices', 'premises'])
+  for (const unit of ['delegated-choices@plan', 'premises@decisions', 'premises@design', 'premises@plan']) assert.ok(proberBrief(held.rig, 1).includes('- ' + unit + ' '), unit)
+  assert.ok(!proberBrief(held.rig, 1).includes('delegated-choices@design'))
+
+  const rig = rigFor(t, { files: { [path]: DELEGATING }, script: delegatingRound(['ambiguity']) })
+  append(rig.repo, 'e1', 'ledger', { kind: 'approved', folder: '.', hash: 'h', decisions: [], by: 'user', rules: ['goal_forms', 'decision_sources'] })
+  const before = await probe(rig.ctx, argsFor(rig.repo, path, { axes: [] }))
+  assert.deepEqual(keysOf(before), ['ambiguity'])
 })
 
 test('a spec whose analyst fails is attacked on the common checks, declared', async (t) => {

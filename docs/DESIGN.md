@@ -1776,6 +1776,21 @@ A spec rule added later binds only folders first approved under it: `approved` a
 to its first approval's list, or to every rule while it has none. Nothing rewrites a spec approved
 before to meet a rule it was never held to.
 
+**A plan that hands a sub-effort to the planner owes a delegation read.** Under the
+`delegation_read` spec rule, a spec with an entry `author: planner` (`owesDelegationRead` in
+`lib/spec.mjs`) is put to the user only once its review gate is ratifiable at its current hash:
+until then `state` gives no token and names the entries, and `approve` refuses `review_owed`
+without asking anyone (`reviewOwed` in `lib/approval.mjs`). The review is the one that read those
+entries: every probe of such a spec attacks it on the two delegation axes beside its others
+([Probe](#probe)), so whether that judgment is on record for the text as it stands is code's to
+check, and what it found is the user's to settle. This binds the user's approval of a spec, by the
+design session or by develop's request path, which hands such a spec to the design session's Review
+([Triage](#triage)); a change to a spec compiled before is approved by its ruling
+([A changed spec](#a-changed-spec)), and what a planner meets after approval it asks at once
+([Planner returns](#planner-returns)). **Why:** a planner writes its spec with nobody to ask, so a
+choice of the user's its entry left open surfaces only as a park, after work was built on the gap,
+one at a time; a premise nobody tested surfaces only once the entries resting on it fail.
+
 ### The goal
 
 The root's success sentences are the effort's goal. `goalOf` in `lib/spec.mjs` numbers them from the
@@ -2167,6 +2182,10 @@ its plan holds; one more fixes the **mode**.
 | Is the intent settled — no approach left to discover? | it goes to `design` |
 | Does the item satisfy the atomicity rule? | its entry is a `sub-effort` with `author: planner`: the planner writes that spec |
 | Is the ground known — finding where the change goes is not part of the work? | the same, and a survey runs before the planner writes (`ground_known: false`) |
+
+A root spec whose plan holds such a `sub-effort` owes a delegation read before the user approves it
+([Specs, approval and compile](#specs-approval-and-compile)): develop hands it to the `design`
+skill, which resumes it at Review, and its Move on brings the build back to develop.
 
 Mode (for an effort root, or any folder about to execute): **inline** or **dispatched** — see
 [Execution modes](#execution-modes). At the effort root, triage is a recommendation to the user,
@@ -2740,7 +2759,7 @@ at any depth, and each stage writes what it settles into the spec at once.
 | Analyze | write back the understanding; survey this layer's question, and search for existing solutions when it would build a capability, the two programs side by side; cite every item their runs returned in one `lib/evidence.mjs cite --from-run` | the user confirms or corrects the understanding |
 | Grill | one question at a time, recommendation first; each answer is a Decisions row at once; a cheap choice nothing consumes is defaulted and ruled with the rest at Review; approach drafts when the decision space is open, from the `drafts` program, each recorded as it returns | no `blocking` question is open |
 | Draft | Design and Plan at this layer's altitude (below), shown section by section | `lib/spec.mjs check` passes; no decision is unrealised |
-| Review | the `probe` program when earned (by length, or a contract other entries consume); a second round, earned by a resolution that reshaped the design, narrowed by `--since`, the previous round's snapshot; a partial round that left only units open finished by the next narrowed round, and one that lost a channel, ground or a finding probed whole; every round recorded from its run (`lib/approval.mjs reviewed --from-run`); its findings settled with the user, incorporated or discarded, each a recorded disposition, the session's own for a gap it designed away and the user's for an ambiguity or an accepted gap, each settled by one edit in one place; then the user reads the spec | `lib/approval.mjs gate` ratifiable, or the review not earned; and the user's answer chose `Approve` |
+| Review | the `probe` program when earned (by length, a contract other entries consume, or always by an entry `author: planner`); a second round, earned by a resolution that reshaped the design, narrowed by `--since`, the previous round's snapshot; a partial round that left only units open finished by the next narrowed round, and one that lost a channel, ground or a finding probed whole; every round recorded from its run (`lib/approval.mjs reviewed --from-run`); its findings settled with the user, incorporated or discarded, each a recorded disposition, the session's own for a gap it designed away and the user's for an ambiguity or an accepted gap, each settled by one edit in one place; then the user reads the spec | `lib/approval.mjs gate` ratifiable, or the review not earned; and the user's answer chose `Approve` |
 | Approve | a spec never compiled: `lib/approval.mjs approve`, which confirms the user's answer, then `lib/compile.mjs`; a spec compiled before: the `rule` program, which approves the change by ruling or hands back the questions the user must answer ([A changed spec](#a-changed-spec)) | — |
 | Move on | `lib/next.mjs` offers: design a sub-effort, develop, or stop | the user picks |
 
@@ -2900,6 +2919,21 @@ list asks every design every question, so a prober rules most of them clean and 
 about whatever text is in front of it. Which questions fit is a judgment, made by an agent that wrote
 none of the spec (L3), never by its planner; `ambiguity` is not its to drop, because it is the one
 rung that blocks ratification.
+
+**A spec that hands a sub-effort to the planner is read for what that planner would have to ask.**
+When the spec owes a delegation read ([Specs, approval and compile](#specs-approval-and-compile)),
+code adds two standing axes to every round (`DELEGATION_AXES` in `lib/briefs/probe.mjs`), whoever
+wrote the spec: `delegated-choices`, on the Plan, each choice of purpose, product, taste or priority
+an `author: planner` entry leaves its planner that no settled decision states, an ambiguity, so the
+gate stays shut until the user answers it or takes the entry back (`author: you`), while a choice of
+means or a detail one task realises and a code change undoes is no finding (L4.1); and `premises`,
+on the Decisions, Design and Plan, each claim the plan rests on that could prove false and nothing
+cited or located shows, a gap designed away by a `verify` entry the resting entries wait on, the
+spec saying what happens if it fails, or accepted by the user. A folder held to no such rule, or a
+plan that hands the planner nothing, pays nothing for them. **Why:** the axes ride the probers the
+review already buys, so they cost a unit per section they attack and no dispatch; and the choices a
+delegated entry leaves are found together, before approval, by a reader that wrote none of it, rather
+than one park at a time by its planner.
 
 When a person drives it there is no fix loop: the probe reports and a human rules. The
 one loop is the [autonomous review](#autonomous-review) of a planner-written spec. The ladder's and
@@ -3185,7 +3219,8 @@ execution journaled (`sweepTrees`); a dirty one is never forced, and preflight r
    spec, with two standing axes beside `ambiguity` and the spec's own checks ([Probe](#probe)), because nobody else reads a planner-written spec
    before it is built: `entries` (`PLAN_AXIS` in `lib/briefs/probe.mjs`), whether each entry's goal
    and criteria do what the decisions it realises say; and `quiet-choices` (`QUIET_AXIS`), each choice of
-   purpose, product, taste or priority the spec makes with no decision behind it. The planner settles
+   purpose, product, taste or priority the spec makes with no decision behind it; a plan that hands a
+   sub-effort on is read on the delegation axes too ([Probe](#probe)). The planner settles
    a quiet choice with a question, which is sorted like any other ([Items](#items)): a detail is
    listed for veto, never held. `since` narrows the review to the spans changed since: the
    previous round's snapshot, and for a plan's first round the snapshot of the folder's latest
@@ -5686,7 +5721,9 @@ are derived, never stored, and a spec with an open `blocking` question is refuse
 --folder <id>` prints each function's result; `state` prints the folder's act tokens (`token` to
 approve, `whole_token` to keep it whole), the approval token empty with
 the `problems` that stop a spec never approved or edited from being approved and compiled
-(`askState`), and `approve` verifies the user's answer to it ([The user's word](#the-users-word)).
+(`askState`), and `approve` verifies the user's answer to it ([The user's word](#the-users-word)),
+refusing first, without asking, a spec that owes a delegation read (`review_owed`,
+[Specs, approval and compile](#specs-approval-and-compile)).
 `node lib/answers.mjs ask --repo <r> --effort <e> [--node <id>…]` prints `{ok, asked, token}`, or a
 refusal: `no_tree`, `unknown_node`, `nothing_open`; and
 `record --repo <r> --effort <e> --asked <seq>` prints `{ok, answered, answers[], nodes[]}` or a
@@ -6412,7 +6449,10 @@ needs_decision | blocked, dispositions[{finding, outcome: incorporated | discard
 `open` a finding that waits on the user's answer, honest only beside `needs_decision`, which records no disposition.
 `questions[{question, options[{option, scenario}], recommendation, kind: A | B, rests_on[],
 nearest{quote, why_not}, from_answer}]` is a `needs_decision` return's questions, sorted by
-`sortQuestions` ([Items](#items)). Reading the user's answer to its question, in the same session:
+`sortQuestions` ([Items](#items)). On a new spec the planner asks before it drafts: every choice of
+purpose, product, taste or priority the folder needs that no decision above states, all in one
+`needs_decision`, writing nothing (`roles/planner.md`); a later round asks only what its work newly
+found. Reading the user's answer to its question, in the same session:
 `planner_answer {state: settled | not_settled | different_point, reading, open, questions?}`.
 Rewriting the tasks of a folder the user wrote, in a session of its own: `planner_recompose {status:
 recomposed | needs_decision | blocked, entries[{op: add | replace | drop, name, title?, intent?,

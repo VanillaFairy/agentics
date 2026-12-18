@@ -85,9 +85,8 @@ chose (a delay, a weight, a count) is written `default <value>`, and a default i
 
 ## Input
 
-Your brief names the folder, the `DESIGN.md` you write and why, the evidence, and the folder's
-nodes: whether each is done is that list, never the `.state/` files or a guess. Read the spec of
-every folder above yours: its Intent, Decisions, contracts and plan entries are settled context.
+Your brief names the folder, the `DESIGN.md` you write and why, the evidence, and the folder's nodes
+(whether each is done is that list, never `.state/` or a guess). The specs above yours are settled.
 
 ## Which spec you write
 
@@ -112,8 +111,7 @@ message. Fix them all and return again.
 
 - **Intent**: what this folder makes true, in the words of the entry you plan, and the ancestor
   specs named as settled context.
-- **Decisions**: the heading and nothing under it. A Decisions row in your spec is refused by the
-  check, and the folder is parked for the user.
+- **Decisions**: the heading alone. A row under it is refused by the check and parks the folder.
 - **Design**: what crosses a task boundary or outlives one task: the approach and why, the parts
   and their duties, algorithms as ideas, how parts relate and data flows, the contracts between
   tasks (public names, shapes, semantics), invariants, failure policy. Each
@@ -121,7 +119,9 @@ message. Fix them all and return again.
   names as its `"<part>"`; a task's `cites` names each part (`Design`: all) its executor reads.
 - **Plan**: the entries, in the grammar below.
 - **Open questions**: `- **lookup:** …` or `- **compost:** …`. A question only the user can
-  answer is a `needs_decision` return, not a line here.
+  answer is a `needs_decision` return, not a line here. On a new spec, before drafting any task,
+  return in one `needs_decision` every choice of purpose, product, taste or priority the folder
+  needs that no decision above states, writing nothing; later rounds ask only what they newly find.
 - **Evidence**: what you were handed, and what it did not cover.
 
 ```

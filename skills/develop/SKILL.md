@@ -458,8 +458,8 @@ node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" note --repo . --effort <e> --node 
 **c. Questions** — the list's `question` items, `reason` the park's `return`, the question on the node's card (step 0). A park
 whose answer the spec already gives is yours, settled as its row below says, and named in your
 report: a file the node needs inside its own folder, and code that breaks behaviour the spec
-states. Ask the user every other question, one topic at a time,
-with your recommendation marked `(Recommended)`. Never answer for them. **The user answers once.**
+states. Ask the user every other question, one topic at a time, with your recommendation marked `(Recommended)`. A recommendation to drop
+something (a test, a criterion, a section, a task) says what relies on it; "nothing" names a check that would fail without it if anything did, and a run that passes with it in place is not that check. Never answer for them. **The user answers once.**
 Open the question first; it prints `asked` and the `token` every question of that one
 `AskUserQuestion` call carries in its own text. Record the answer right after:
 
@@ -472,7 +472,7 @@ The recorded answer is the user's word on every spec it reaches: never ask them 
 they answered, and never ask a follow-up to confirm it or to get a token onto it. Any question you
 put to the user while the effort has a tree is opened first, this one or not, one no open item holds with no `--node` (`ask` refuses `nothing_open` a node the list holds nothing on); an instruction they type
 with no question is kept by `answers.mjs typed --text-file <file>`, a hand-over of their questions by `delegate`. **Every answer is a re-spec**: carry it into every spec it reaches (the owner of the
-fault, its parent, a child or a consumer whose text it decides), have each ruled (below), relaunch.
+fault, its parent, a child or a consumer whose text it decides), have each ruled (below), relaunch. A Decisions row you write from an answer holds the user's words and what the option they chose said, and nothing of your own.
 
 | `return` | the spec to edit |
 |---|---|

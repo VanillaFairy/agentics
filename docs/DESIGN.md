@@ -5304,6 +5304,14 @@ sub-effort). None of these chooses anything the spec leaves open; `review_not_co
 and every stop that does go to the user. **Why:** a question whose answer the spec or the mechanism already
 gives costs the user a decision they have made, and the run a stop it did not need.
 
+**What a session writes on the user's word.** A Decisions row develop's session writes from an
+answer holds the user's words and what the option they chose said, and nothing of the session's: a
+clause it adds is a decision nobody made. A recommendation it makes to drop something (a test, a
+criterion, a section, a task) says what relies on it; "nothing" names a check that would fail
+without it if anything did. **Why:** a run that passes with the thing in place shows it does no
+harm, not that nothing needs it, and a recommendation the user takes on that ground drops a guard
+they were never told they had.
+
 A skill file holds the router and the steps; step detail lives in reference files loaded when the
 step is reached. A contract several files must state identically is a verbatim block, placed only
 in the files whose reader acts on it.

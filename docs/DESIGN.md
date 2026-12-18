@@ -2415,7 +2415,8 @@ enforces it for every writer: a batch may state or change a `defines` entry only
 the approved copy on the ledger states it; a changed contract is admitted only from compile, on a
 node whose entry sits in a spec the user approved — but a contract added to what a node consumes,
 which declares a dependency and moves no provider, is admitted from any replan, while one it
-consumed must stay, at its paths; and a decision a leaf or a design node realised
+consumed must stay, at its paths, as long as a node still provides it after the batch (a compile
+that retires a contract's provider frees its consumers of it, since nothing is left to consume); and a decision a leaf or a design node realised
 before must be realised by one after, unless a `dropped` entry of a spec the user approved gave it
 up; and outside compile a root criterion a node named under `goal:` before must be named by one
 after. The planner returns `needs_decision` or `contract_changed` instead. Replans append

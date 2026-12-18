@@ -424,6 +424,11 @@ test('a replan may not drop or re-path a contract a node consumes', () => {
   }
   const out = addNodes(r, 'e1', [leaf('b')], { by: 'compile', approved: new Map(), owned: new Set(['b']) })
   assert.equal(out.ok, true, JSON.stringify(out.problems))
+  const fresh = repo()
+  assert.equal(seedTree(fresh, 'e1', [root(), leaf('a', { provides: [{ name: 'api', paths: ['src/a.js'] }] }),
+    leaf('b', { consumes: [{ name: 'api', paths: ['src/a.js'] }] })]).ok, true)
+  const gone = addNodes(fresh, 'e1', [{ ...leaf('a'), retired: true }, leaf('b')], { by: 'compile', approved: new Map() })
+  assert.equal(gone.ok, true, 'a contract its compile retires the provider of is dropped by its consumers too: ' + JSON.stringify(gone.problems))
 })
 
 test('a replan may add a contract a node consumes, an existing one kept as it was; dropping one beside the addition is still refused', () => {

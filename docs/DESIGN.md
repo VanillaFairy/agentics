@@ -1706,8 +1706,13 @@ dropped entry gives it up — and, in a planner-written spec, every decision its
 realises listed by one of its sub-efforts or tasks, traced by preflight's `trace` over the nodes
 compile would build), and refuses with the file and the line. Approval refuses a spec with any
 such problem, and so do preparation (`prepare_refused`) and compile (`compile_refused`), which
-route a planner's spec back to its planner: compile never meets an unrealised decision, and a
-planner's gap never reaches preflight's `blocking_gaps`.
+route a planner's spec back to its planner: compile never builds an unrealised decision, and a
+planner's gap never reaches preflight's `blocking_gaps`. One problem is the run's to carry, not a
+refusal: a decision a re-approved parent entry hands a planner-written folder that its plan does not
+realise yet. Compile keeps that folder's plan as it stands, gives its node what the entry now says,
+and parks it `spec_changed` with the decisions named, a park no ruling spares; the folder is then
+stale, so preflight traces it as frontier, and its planner re-derives the plan with the decision
+placed. The session never edits a planner's plan to carry a decision down.
 
 Approval is a ledger line holding the spec's hash: `fnv1a` over its text, with `\r\n` read as
 `\n` and a byte-order mark dropped, so a checkout's line endings never read as an edit.
@@ -1873,7 +1878,10 @@ ruler that returned and one over a moved basis rules the spec as it now stands.
 What cannot be ruled is refused with what to do next (`next`): a spec never compiled, or whose
 compiled text was not kept or cannot be diffed, is the user's to approve; one with problems is
 edited; one whose parent spec is edited waits for the parent; a planner's spec is re-derived, or,
-edited by the session, reviewed and prepared by the next execution tick.
+edited by the session, reviewed and prepared by the next execution tick. A decision the change
+hands a planner-written folder through its entry is no problem of the change: the preview compiles
+it as compile does, that folder parked for its planner ([Specs, approval and
+compile](#specs-approval-and-compile)).
 
 **Why:** most edits to an approved spec move nothing built on it, and the ones that move a decision
 or a contract are the user's answer written into a spec. Asking the user to approve that edit asks

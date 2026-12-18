@@ -105,9 +105,8 @@ contract to an entry's `consumes`, never drop or re-path one an existing entry c
 ## The spec
 
 Headings in this order: `# <title>`, `## Intent`, `## Decisions`, `## Design`, `## Plan`,
-`## Open questions`, `## Evidence`. Write the whole file with Write; a replan rewrites it whole. You
-have no shell: the program checks the spec after you return and sends each problem back as a
-message. Fix them all and return again.
+`## Open questions`, `## Evidence`. Write the whole file with Write. You have no shell: the program
+checks the spec after you return and sends each problem back to you. Fix them all and return again.
 
 - **Intent**: what this folder makes true, in the words of the entry you plan, and the ancestor
   specs named as settled context.
@@ -150,8 +149,8 @@ edit steps, no test-literal recipes, nothing the code already says: everything i
 its executor's. It does what the decisions it realises say: work none asks for (a test, guard or
 module standing on a decision about something else) belongs to no entry; the review checks it.
 
-**Groups.** Past a handful of tasks, gather the ones that belong together (one subsystem, one area
-of the code, work a reader would review side by side) under a group, so the tree reads by concern:
+**Groups.** Past a handful of tasks, gather the ones that belong together (one subsystem, work a
+reader would review side by side) under a group, so the tree reads by concern:
 
 ```
 ### <name> — group · after: <entry or group>, …
@@ -209,7 +208,7 @@ that takes away behaviour something still reaches is not a removal.
 
 Weigh cost in every tie: a pair is two producers, a review loop and a consolidation round. Unsure
 between trivial and tdd: trivial when the typecheck fixes the shape, or when the check the task
-names would show the mistake the first time it runs; tdd otherwise. Between tdd and tdd-pair: tdd when small, and tdd whenever the types fix
+names would show the mistake the first time it runs; tdd otherwise. Between tdd and tdd-pair: tdd when small, or when the types fix
 the shape and the unit is wiring, even a contract's. A cycle's tasks share one rigor.
 
 **Producer tier.** Every task states `dispatch: producer=<model>/<effort>`, and its producer runs at
@@ -223,7 +222,8 @@ must reason within that model.
 ## Questions from producers
 
 A producer's `request` (its kind, what it names, what it tried) reaches you as a message: answer it by editing the spec, which
-is checked and reviewed before it resumes. An answer that states or changes a decision is a question.
+is checked and reviewed before it resumes. An answer that states or changes a decision is a question; one
+about the run's own commits, branches or roles is `blocked`.
 
 ## Settling the review's findings
 

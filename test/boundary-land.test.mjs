@@ -11,6 +11,7 @@ import { readTree } from '../lib/tree.mjs'
 import { append } from '../lib/ledger.mjs'
 import { renderLanding } from '../lib/render.mjs'
 import { pinTree } from '../lib/search/pin.mjs'
+import { keptRef } from '../lib/store.mjs'
 import { seedTree } from './harness/seed-tree.mjs'
 import { git, repo, STAMP } from './harness/boundary-fixture.mjs'
 
@@ -58,7 +59,7 @@ test('landing never counts .agentics/ as dirt, and still refuses any other untra
   assert.match(dirty.error, /dirty/)
 })
 
-test('landing sweeps what it merged and keeps, with why, an unmerged branch and a dirty worktree', () => {
+test('landing sweeps what it merged, with its kept heads, and keeps, with why, an unmerged branch and a dirty worktree', () => {
   const r = repo()
   git(r, 'checkout', '-q', '-b', 'agentics/e1')
   writeFileSync(join(r, 'work.txt'), 'the effort\n')
@@ -79,6 +80,8 @@ test('landing sweeps what it merged and keeps, with why, an unmerged branch and 
   writeFileSync(join(open, 'later.txt'), 'x\n')
   git(open, 'add', '-A')
   git(open, 'commit', '-q', '-m', 'not landed')
+  const sha = git(r, 'rev-parse', 'HEAD')
+  for (const id of ['merged', 'open']) git(r, 'update-ref', keptRef('e1', id, sha), sha)
 
   const landed = land(r, 'e1', 'merge')
   assert.equal(landed.ok, true, landed.error)
@@ -87,6 +90,7 @@ test('landing sweeps what it merged and keeps, with why, an unmerged branch and 
   assert.ok(landed.kept.every((k) => k.why), 'every kept branch says why')
   assert.ok(!existsSync(clean), 'the clean worktree went with its branch')
   assert.equal(git(r, 'rev-parse', '--verify', '--quiet', 'refs/heads/agentics/e1--open') !== '', true, 'the unmerged branch is never forced')
+  assert.deepEqual(git(r, 'for-each-ref', '--format=%(refname)', 'refs/agentics/kept/').split('\n').filter(Boolean), [keptRef('e1', 'open', sha)], 'a kept head goes with its branch')
 
   git(join(r, '.claude', 'worktrees', 'e1--dirty'), 'checkout', '--', 'README.md')
   const again = land(r, 'e1', 'merge')

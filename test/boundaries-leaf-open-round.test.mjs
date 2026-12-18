@@ -29,6 +29,7 @@ test('round 1 goes to the leaf\'s executor on its own thread, at its producer ti
   const { r, xc } = setup(t, [
     leaf('a', { expects: ['src/a.mjs'] }),
     leaf('r', { rigor: 'tdd-pair', role: 'red', expects: ['test/r.test.mjs'] }),
+    leaf('g', { rigor: 'tdd-pair', role: 'green', deps: ['r'], expects: ['src/r.mjs'] }),
   ])
   const a = await leafOpen(xc, { node: 'a' })
   assert.equal(a.status, 'opened')

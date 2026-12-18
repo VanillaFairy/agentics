@@ -12,9 +12,10 @@ import assert from 'node:assert/strict'
 import { rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { leafOpen } from '../lib/boundaries/leaf-open.mjs'
-import { closePath, worktreeOf } from '../lib/store.mjs'
+import { closePath, keptRef, worktreeOf } from '../lib/store.mjs'
 import { STAMP, commitIn, git, leaf } from './harness/boundary-fixture.mjs'
-import { E, RED, mayWrite, ran, closed, reviewed, cycle, askedForTests } from './harness/leaf-open-world.mjs'
+import { E, RED, mayWrite, ran, closed, reviewed, cycle, askedForTests, setup } from './harness/leaf-open-world.mjs'
+import { seedTree } from './harness/seed-tree.mjs'
 
 test('a green\'s round after its implementer returned needs_tests goes to the red\'s session', async (t) => {
   const { xc } = await cycle(t)
@@ -144,4 +145,45 @@ test('a green whose red was reopened and approved again at another head takes th
   const moved = xc.log.entries().filter((e) => e.kind === 'message' && e.msg === 'predecessor_moved')
   assert.deepEqual(moved.map((m) => [m.thread, m.round, m.payload]), [['producer:g', 2, { node: 'r', head: again, files: ['test/r2.test.mjs'] }]])
   assert.notEqual(redHead, again)
+})
+
+/** The `recut` messages leaf-open recorded, as `[thread, round, payload]`. */
+const recuts = (xc) => xc.log.entries().filter((e) => e.kind === 'message' && e.msg === 'recut').map((m) => [m.thread, m.round, m.payload])
+
+test('a built task a replan makes the green of a new red is cut again at the red\'s head, its earlier work kept', async (t) => {
+  const { r, xc } = setup(t, [leaf('m', { expects: ['src/m.mjs', 'test/m.test.mjs'] })])
+  const built = await leafOpen(xc, { node: 'm' })
+  const old = commitIn(built.cwd, { 'test/m.test.mjs': RED, 'src/m.mjs': 'export const m = 1\n' }, 'Add m')
+  ran(xc, { node: 'm', round: 1, role: 'implementer', thread: 'producer:m', ret: { status: 'done' } })
+  const replan = seedTree(r, E, [
+    leaf('c', { rigor: 'tdd-pair', role: 'red', expects: ['test/m.test.mjs'] }),
+    leaf('m', { rigor: 'tdd-pair', role: 'green', deps: ['c'], expects: ['src/m.mjs'] }),
+  ])
+  assert.equal(replan.ok, true, JSON.stringify(replan.problems))
+  const red = await leafOpen(xc, { node: 'c' })
+  const redHead = commitIn(red.cwd, { 'test/m.test.mjs': RED + "test('m again', () => {})\n", 'src/m.mjs': "export const m = () => { throw new Error('todo') }\n" }, 'Pin m')
+  ran(xc, { node: 'c', round: 1, role: 'test-author', thread: 'producer:c', ret: { status: 'done' } })
+  xc.log.append('approved', { node: 'c', head_sha: redHead, review_rounds: 1, at_integration: false })
+
+  const out = await leafOpen(xc, { node: 'm' })
+  assert.equal(out.status, 'opened', JSON.stringify(out))
+  assert.deepEqual([out.head_sha, out.base_sha], [redHead, redHead], 'the green\'s series holds nothing written under the old role')
+  const ref = keptRef(E, 'm', old)
+  assert.equal(git(r, 'rev-parse', ref), old)
+  assert.deepEqual(recuts(xc), [['producer:m', 2, { why: 'role', from: old, to: redHead, ref, files: ['src/m.mjs', 'test/m.test.mjs'] }]])
+  assert.equal((await leafOpen(xc, { node: 'm' })).head_sha, redHead, 'a second open cuts nothing again')
+  assert.equal(recuts(xc).length, 1)
+})
+
+test('a green whose red was approved again at a head that conflicts with its work is cut again at that head', async (t) => {
+  const { r, xc } = await cycle(t)
+  const greenHead = commitIn(resolve(worktreeOf(r, E, 'g')), { 'src/r.mjs': 'export const r = (x) => x * 2\n' }, 'Implement r')
+  ran(xc, { node: 'g', round: 1, role: 'implementer', thread: 'producer:g', ret: { status: 'done' } })
+  const again = commitIn(resolve(worktreeOf(r, E, 'r')), { 'src/r.mjs': "export const r = () => { throw new Error('todo') }\n" }, 'Stub r')
+  xc.log.append('approved', { node: 'r', head_sha: again, review_rounds: 2, at_integration: false })
+
+  const out = await leafOpen(xc, { node: 'g' })
+  assert.equal(out.status, 'opened', JSON.stringify(out))
+  assert.deepEqual([out.head_sha, out.base_sha], [again, again])
+  assert.deepEqual(recuts(xc), [['producer:g', 2, { why: 'conflict', from: greenHead, to: again, ref: keptRef(E, 'g', greenHead), files: ['src/r.mjs'] }]])
 })

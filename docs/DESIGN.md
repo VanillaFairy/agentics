@@ -4286,7 +4286,9 @@ both changed is merged in order inside a folder and ruled by the judge across fo
 ([The judge](#the-judge)).
 
 A folder with nothing planned beneath it is planned, up to the pool less the plans running, when
-the planner writes it; one the user writes is parked `needs_design` by the tick that finds it. A
+the planner writes it; one the user writes is parked `needs_design` by the tick that finds it. No
+folder is planned while an ancestor the planner wrote is stale: that ancestor's rewrite may drop or
+rename it, and its compile, which retires what no entry builds any more, decides first. A
 plan may run ahead of the work its `after` entries do, as long as it does not rest on what that work
 makes; one whose planner returned `waits` is not planned again while its latest `waits` event,
 newer than its revision, names an entry not yet merged where the folder is cut (the leaf's rule,

@@ -176,6 +176,15 @@ test("a leaf under a stale planner folder waits for the plan that replaces its n
   assert.deepEqual(leafIds(effort(nodes, retried, { ...edited, maxParallel: 1, running: ['plan:q'] })), ['b'], 'no plan slot is free')
 })
 
+test("a folder under a stale planner's folder is not planned: that folder's compile decides whether it stays", () => {
+  const nodes = [folder('.'), folder('x', { author: 'planner' }), folder('x/y', { author: 'planner' }), leaf('x/y/a')]
+  const escalated = { kind: 'escalated', node: 'x/y', reason: 'review_incomplete' }
+  const retried = [escalated, { kind: 'replanned', node: 'x/y', reason: 'retry_escalated' }]
+  const plans = (stale) => launched(effort(nodes, retried, { stale }), 'plan').map((l) => l.id)
+  assert.deepEqual(plans((id) => id === 'x/y'), ['x/y'], 'the fixture: x/y plans its edit')
+  assert.deepEqual(plans((id) => id === 'x' || id === 'x/y'), ['x'])
+})
+
 test("a stale planner folder is not integration-reviewed over the old graph", () => {
   const nodes = [folder('.'), folder('x', { author: 'planner' }), leaf('x/a')]
   const merged = [{ kind: 'dispatched', node: 'x/a' }, { kind: 'approved', node: 'x/a' }, { kind: 'merged', node: 'x/a' }]

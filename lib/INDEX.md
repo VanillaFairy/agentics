@@ -57,6 +57,12 @@ programs. `lib/programs/` and `lib/boundaries/` orchestrate over these; skills c
   on an approved node needs a `THREADS` row, or it ends the approval and the leaf is built again.
 - A failure item's retry choice carries what it cost last time (`againOf` over `effortCalls`), and
   `closeItem` matches a choice verbatim: an `itemsOf` caller that passes no calls sees other text.
+- A `planner` item has no `choices`: the run takes its park up at the next start, so nothing closes
+  it and no answer releases it. `plannerTakesUp` (`tree.mjs`) is the one predicate the schedule, the
+  list and Next share; a reader that tests `author` and `spec_changed` itself drifts from them.
+- A session's pause is enforced at the claim, by execute's `admit` (`run.mjs` asks it under the claim
+  lock), and only a start given `--resume` lifts it. A start path that skips `claimHome`, or a
+  relaunch that passes `resume` on (`NOT_RELAUNCHED` in `boundary.mjs`), starts a paused execution.
 - A folder is held to the `SPEC_RULES` its first `approved` or `prepared` line records in `rules`
   (`rulesOf` in `spec.mjs`), and to every rule while it has none. An approval line written without
   `rules` exempts its folder from every spec rule for good.

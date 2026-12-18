@@ -2481,9 +2481,12 @@ planner asked once. A failure enters there too: a fix loop the convergence ruler
 converging, past the raise, is a request of kind `failure` to the leaf's folder author, handed the
 entry and what the loop's last two rounds were sent back on (`failureRequest`; its check reads "the
 checks of <task>"), never the run's retry of a stop; its **line** is the cause's kind and the things it names, along which the
-asker's asked key moves. Code ends a line on a state of its records (`lineEnd` over the `recomposed`
-records on it): the check a rewrite named as its proof still fails once a task it wrote passed; the
-same cause comes back after its answer passed; the asker's asked key returns to a value an earlier
+asker's asked key moves. Code ends a line on a state of its records (`lineEnd` over the answers on
+it: the `recomposed` records of a folder the user wrote, the `answered` records of one its planner
+wrote): the check a rewrite named as its proof still fails once a task it wrote passed; the same
+cause comes back after its answer passed; a failure comes back after any answer on its line
+(`failed_again`), its loop or one the answer moved it to — a task that answer added or replaced —
+since the planner is a loop's next means once; the asker's asked key returns to a value an earlier
 rewrite on the line answered; a rewrite left it equal. A request at an equal key is never asked
 again: its step's journal answers it, and the line step is keyed by the line's latest reaction, so a
 request back after one is a new state. A rewrite that changes or retires a task its request names
@@ -2508,7 +2511,9 @@ the section's heading in their spec (`withDesignSection` in `lib/spec.mjs`) as t
 one write the run makes into a spec the user wrote, refused `spec_moved` when the spec changed
 since the draft read it — and that edit is ruled and relaunched as any re-spec. Rejecting writes
 nothing, and the park stands as the question it was. A draft that does not come back leaves the
-park as it is. For a folder its planner wrote, a line ends where its preparation finds the asker as
+park as it is. For a folder its planner wrote, each answer that prepares writes `answered` on its
+request's line, and a failure whose line has ended is reported at once, the run's means spent
+(`climbOf` with `reported`), carrying the answer it had and the ruling of each loop. A line also ends where its preparation finds the asker as
 it was asked (`specPrepare` with `ladder`, the result `line_end`, the end `asked_equal`), or where the planner's edit still
 reaches past its request once handed back: a `reopened` record lists the section priced the same
 way (`sectionOf` in `lib/programs/execute/recompose.mjs`; the status prints it under the items), and
@@ -4555,6 +4560,26 @@ the same way, and a fallback is no longer a separate path but the empty prior.
     approves ([Rigor](#rigor)). No convergence ruling is asked over that exit.
   - It escalates when a fix round returns no commits or a blocked status, or when the same finding
     is ruled `not_fixed`/`regressed` in two consecutive rounds (`review_not_converging`).
+  - **A loop that flips is parked before it is ruled.** Before a round that answers a send-back
+    opens, code reads every round of the leaf since its last `spec_defect` park — never only since
+    its loop was voided, so a replan that keeps its criteria, a retry and a split that keeps its id
+    leave the history whole — for the cases each round names the same way: a check's failure by
+    what its evidence names failed, a criterion by its text, a changed file or an approved case by
+    its unit (`reopenedOf` in `lib/boundaries/loop-guard.mjs`). A failure's claim is a case only in
+    a round none of whose failures names what failed: "the named check did not pass" reads the
+    same whichever test inside it failed. A guarded `failures` send-back fails its cases and passes
+    those of each check it names that it no longer names; a review passes every check and each unit
+    it ruled that no blocker names and fails each one a blocker names, passing nothing while a
+    blocker names no unit; an approval passes everything. A case that passed and then failed again
+    has flipped — but in a test-author's round, whose added cases fail by design until the code
+    meets them. Flips in two different rounds
+    (`flipping`) park the leaf `spec_defect` on the spec holding its entry (`flipsPark` in
+    `lib/boundaries/leaf-review.mjs`), the question naming each case, the round it passed after,
+    the round it failed again after and the claim that failed it: no fix round meets every case, so
+    the user rules which gives way, and no ruler or planner is asked to buy more rounds on it. A
+    judge's findings flip as a test's do, so a leaf with no test suite flips on its criteria and
+    files. A loop that only closes failures and opens new ones never flips, and goes to the ruling
+    below.
   - Whether a loop that keeps minting new findings converges is a ruling, on the leaf's whole loop
     rather than its review alone. Before a round that answers a send-back opens, when `rulingDue`
     (`lib/programs/converge.mjs`) picks the leaf's loop — every round sent back since the leaf's
@@ -5493,6 +5518,9 @@ lines[{id, form, state, text}]}` (the goal test at a folder's suite gate, [The g
 proof, said}` (node the folder; the run's rewrite of its tasks, `before` and `after` whole node
 revisions, [Reactions](#reactions)) · `drafted {park, asker, section, before, after, spec_hash, said}`
 (node the folder; its planner's draft of a section a rung-4 park reopened, an item until closed) ·
+`answered {asker, cause{kind, key, names[]}, check, text, change{added[], replaced[], dropped[]}}`
+(node a folder its planner wrote; its edit of its spec that answered a request and prepared, on the
+request's line, [Reactions](#reactions)) ·
 `reopened {asker, line, section, end, checks[], text}` (node a folder its planner wrote; rung 4
 reopening a Design part of its own spec, listed priced before its round, [Reactions](#reactions)) ·
 `held_to {tasks[{id, seq}], mutations[]}` (node a folder its planner wrote; the tasks its answer to a

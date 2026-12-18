@@ -244,3 +244,25 @@ describe('the convergence ruling on a leaf\'s loop', { concurrency: 4 }, () => {
     assert.equal(ofKind(again.rig, 'dispatched', 'b').filter((e) => e.role === 'ruler').length, 1, 'one ruling dispatch for review round 3')
   })
 })
+
+test('a leaf whose rounds reopen what an earlier round passed, in two rounds, parks spec_defect before its next round, naming each flip, and asks no ruler', T, async (t) => {
+  const w = loopWorld(t, 3)
+  w.rig.script({
+    [IMPL]: producerSteps(3),
+    ...reviewSteps([
+      verdict({ findings: [finding('F1', { units: ['criterion:1'] })] }),
+      verdict({ fix: [fixed('F1')], findings: [finding('F2', { units: ['file:src/b2.txt'] })] }),
+      verdict({ fix: [fixed('F2')], findings: [finding('F3', { units: ['criterion:1'] })] }),
+    ]),
+  })
+  const out = await w.run('b')
+  assert.equal(out.outcome, 'stopped')
+  assert.equal(out.round, 3)
+  const [park] = stopsOn(w.rig)
+  assert.equal(park.kind, 'parked')
+  assert.equal(park.return, 'spec_defect')
+  assert.ok(park.question.includes('file:src/b2.txt: passed after round 1, failed again after round 2 (CLAIM-F2 is wrong)'), park.question)
+  assert.ok(park.question.includes('passed after round 2, failed again after round 3 (CLAIM-F3 is wrong)'), park.question)
+  assert.deepEqual(startsOf(w.rig, 'ruler', 'b'), [], 'no ruler rules what the records show')
+  assert.equal(startsOf(w.rig, 'implementer', 'b').length, 3, 'no round opens past the park')
+})

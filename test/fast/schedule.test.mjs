@@ -134,6 +134,8 @@ test('a planner folder parked spec_changed is re-derived once per park', () => {
   const planner = { kind: 'dispatched', node: 'x', role: 'planner' }
   assert.deepEqual(launched(effort(nodes, [park, planner]), 'plan'), [], 'a planner dispatch on the folder newer than the park answers it')
   assert.equal(launched(effort(nodes, [planner, park]), 'plan').length, 1, 'a planner dispatch older than the park does not')
+  const faulted = { faults: [{ kind: 'fault', node: 'x', channel: 'program', seq: 99 }] }
+  assert.equal(launched(effort(nodes, [park, planner], faulted), 'plan').length, 1, "a planner dispatch older than the folder's fault does not: the plan ended on it")
   const withY = [...nodes, folder('y', { author: 'planner' }), leaf('y/a')]
   assert.deepEqual(launched(effort(withY, [park, { ...planner, node: 'y' }]), 'plan').map((l) => l.id), ['x'], 'a planner dispatch on another folder does not')
   assert.equal(launched(effort(nodes, [park, { ...planner, role: 'reviewer' }]), 'plan').length, 1, 'a dispatch of another role does not')

@@ -3497,6 +3497,10 @@ spec](#search-tool-server-spec)) carrying its own `session`.
   numbering them across every server process of the search, and every record carries the spec's
   `session`. Every answer starts with its call's number (`call 7: …`). A request the server does not
   know gets JSON-RPC error `-32601`. What the scout saw and recorded is therefore code's own record.
+- **Arguments are checked where they enter.** `handle` reads a call's arguments against its tool's
+  schema before anything runs (`argsOf`): a lone string given for a list is that one entry, and a
+  missing required argument, a wrong type or a value outside an enum is refused `bad_args`, its
+  detail naming the shape expected, so no expander sees an argument of the wrong shape.
 - **Repeats are per session.** An exact repeat — the same tool and arguments, defaults filled, in
   the same session — is answered from the call it repeats without running it (`repeat_of`). A
   renewed session lost the earlier answer, so its call runs again.
@@ -6326,12 +6330,15 @@ with `renamed_from`.
 numbering the records across every server process of the search and `session` the server spec's:
 
 - a tool call: `{seq, session, tool, args, ok: true, total?, page?, pages?, observed[{key, line}],
-  keys[], new}`; `args` the call's own arguments, defaults filled and `page` included; `observed`
+  keys[], new}`; `args` the call's own arguments, defaults filled and `page` included, a lone string
+  given for a list read as that one entry; `observed`
   the `(key, line)` pairs it showed, `keys` the files, commits or URLs it listed; `new` whether any
   of those is in no earlier record of the journal.
 - a refused call: `{seq, session, tool, args, ok: false, refusal, detail, observed: [], keys: [],
   new: false}`; `refusal` `stalled` for a call after the session's guard fired, which never serves
-  as a repeat's source.
+  as a repeat's source, and `bad_args` for arguments that misfit the tool's schema, `args` then
+  holding them as given. A reader renders any `args` it finds without throwing: a journal may hold
+  a call from before the check.
 - an exact repeat in the same session: the call's own `seq`, `session`, `tool` and `args`, with
   `ok`, `refusal`, `detail`, `total`, `page`, `pages`, `observed` and `keys` copied from the call it
   repeats, `repeat_of` that call's seq, and `new: false`.

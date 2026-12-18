@@ -205,6 +205,17 @@ test("a call runs inside the search's scope", async () => {
   assert.deepEqual([outside.records[0].ok, outside.records[0].refusal], [false, 'outside_scope'])
 })
 
+test('a lone string where a list is meant is that one entry; any other misshapen argument is refused bad_args', async () => {
+  const { spec } = specOf({ tools: ['grep', 'read', 'log'] })
+  const lone = (await handle(spec, [], 'grep', { pattern: 'NEEDLE', paths: 'src/a.mjs' })).records[0]
+  assert.deepEqual([lone.ok, lone.args.paths, lone.keys], [true, ['src/a.mjs'], ['src/a.mjs']])
+  for (const [name, args] of [['grep', { pattern: 'NEEDLE', paths: [1] }], ['grep', { pattern: 'NEEDLE', page: '2' }], ['log', { mode: 'X', pattern: 'NEEDLE' }], ['read', {}]]) {
+    const { text, records } = await handle(spec, [], name, args)
+    assert.deepEqual([records[0].ok, records[0].refusal], [false, 'bad_args'], name + ' ' + JSON.stringify(args))
+    assert.ok(text.includes('Refused (bad_args)'), text)
+  }
+})
+
 test("a tool's refusal is recorded with its class and nothing observed", async () => {
   const { spec } = specOf()
   const { records } = await handle(spec, [], 'grep', { pattern: '\\bNEEDLE' })

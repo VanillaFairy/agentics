@@ -425,6 +425,12 @@ test('the resume brief lists the hits and calls the journal holds', () => {
   assert.ok(text.endsWith(opening))
 })
 
+test('a call journaled with a malformed argument still renders as a line', () => {
+  const lone = { ...grepRecord([]), args: { pattern: 'TOKEN', paths: 'src/a.mjs', page: 1 }, ok: false, refusal: 'expander_error' }
+  const odd = { ...grepRecord([]), tool: 'log', args: { mode: 'G', pattern: 'TOKEN', paths: { not: 'a list' } } }
+  assert.deepEqual(callLines([lone, odd]), ['grep TOKEN in src/a.mjs → refused expander_error', 'log G TOKEN in [object Object] → 0 found'])
+})
+
 // ------------------------------------------------------------------ coverage
 
 const result = (name, status, calls, hits, why = '') => ({ name, status, why, calls: Array(calls).fill('c'), hits: Array(hits).fill(A) })

@@ -1037,6 +1037,20 @@ test('planner rounds run on from the thread\'s latest round in the execution, an
   assert.ok(under(w.rig, 'probe:p:2/').length > 0)
 })
 
+test('a failure back after the planner answered its line is reported not met with what was tried, and the planner is not asked again', async (t) => {
+  const answer = folderSpec({ title: 'Add x, the answer to its loop.' })
+  const w = planned(t, { steps: { ...planner(written), ...probing(1, answer) }, writes: { 1: answer } })
+  assert.equal((await w.run({ request: request('failure', 'The fix rounds of p/x did not converge: FIRST') })).outcome, 'prepared', "the planner's first answer stands")
+  assert.equal(events(w.rig, 'answered').length, 1)
+  const out = await w.run({ request: request('failure', 'The fix rounds of p/x did not converge: SECOND') })
+  assert.equal(out.outcome, 'stopped')
+  assert.equal(plannerCalls(w.rig).length, 1, 'no planner round answers it again')
+  const [unmet] = escalations(w.rig, 'p/x')
+  assert.equal(unmet.reason, 'unmet')
+  assert.ok(unmet.detail.includes('Evidence: The fix rounds of p/x did not converge: SECOND'), unmet.detail)
+  assert.ok(unmet.detail.includes("the planner's edit of the spec of p, The fix rounds of p/x did not converge: FIRST"), unmet.detail)
+})
+
 test('a boundary that refuses the round is a program fault on the folder', async (t) => {
   const moved = folderSpec({ design: 'The planner moved the spec under the prober.' })
   const w = world(t, {

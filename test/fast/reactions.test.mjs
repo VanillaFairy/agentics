@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { END_WORDS, VETO, causeOf, causeOfTask, checkOf, failureRequest, findingRequest, growingOf, lineEnd, narrowedOf, nextRung, ownedOf, planEditProblems, raiseDue, reachesPast, recomposedText, recompositionOf, requestOf, restateOf, rungOf, sectionText, unmetChoices, unmetText, vetoOf } from '../../lib/reactions.mjs'
+import { END_WORDS, VETO, causeOf, causeOfTask, checkOf, failureRequest, findingRequest, growingOf, lineEnd, narrowedOf, nextRung, ownedOf, planEditProblems, raiseDue, reachesPast, recomposedText, recompositionOf, requestOf, restateOf, rungOf, sectionText, unmetChoices, unmetOf, unmetText, vetoOf } from '../../lib/reactions.mjs'
 import { normalizeNode } from '../../lib/tree.mjs'
 import { num } from '../../lib/numbers.mjs'
 
@@ -147,6 +147,23 @@ test('a line of reactions ends on the states its records show, in order: proof r
   const proving = leaf('api/a', { acceptance: [{ text: 'c holds', check: 'node --test t/c.js' }] })
   assert.equal(lineEnd([r(3, 'k1'), { kind: 'approved', node: 'api/c', seq: 4 }], cause('k2'), proving), 'proof_red')
   assert.equal(lineEnd([r(3, 'k1', { cause: { ...cause('k1'), names: ['task:api/b'] } })], cause('k1'), asker), null)
+})
+
+test('a failure back after any answer on its line ends it, whoever wrote the folder, and follows a loop the answer moved to a new task', () => {
+  const failure = (task, key) => ({ kind: 'failure', key, names: ['task:' + task] })
+  const answer = (kind, seq, task, written) => ({ kind, seq, cause: failure(task, 'k1'), change: { added: written, replaced: [], dropped: [] } })
+  const a = leaf('api/a')
+  assert.equal(lineEnd([], failure('api/a', 'k1'), a), null, "the planner's first answer stands")
+  assert.equal(lineEnd([answer('answered', 3, 'api/a', [])], failure('api/a', 'k2'), a), 'failed_again', 'a planner-written folder')
+  assert.equal(lineEnd([answer('recomposed', 3, 'api/a', [])], failure('api/a', 'k2'), a), 'failed_again', 'a folder the user wrote')
+  assert.equal(lineEnd([answer('answered', 3, 'api/a', ['api/n'])], failure('api/n', 'k3'), leaf('api/n')), 'failed_again', 'split onto a new task')
+  assert.equal(lineEnd([answer('answered', 3, 'api/a', ['api/n'])], failure('api/m', 'k3'), leaf('api/m')), null, 'a task the answer did not write')
+  assert.equal(rungOf([answer('answered', 3, 'api/a', [])], failure('api/a', 'k1')), 'planner')
+  const first = { ...answer('answered', 3, 'api/a', ['api/n']), text: 'The fix rounds of api/a did not converge: FIRST\n\nRound 3 was sent back on: …' }
+  const unmet = unmetOf({ events: [first], cause: failure('api/n', 'k3'), folder: 'api', asker: leaf('api/n'), request: { text: 'The fix rounds of api/n did not converge: SECOND' },
+    status: new Map(), nodes: new Map(), costs: new Map() })
+  assert.deepEqual(unmet.tried, [{ reaction: "the planner's edit of the spec of api", cause: 'The fix rounds of api/a did not converge: FIRST', usd: 0 }])
+  assert.equal(unmet.evidence, 'The fix rounds of api/n did not converge: SECOND', 'the report carries both rulings and the answer between them')
 })
 
 test('a cause enters at the planner, climbs to its section once a section park is on its line, then fails', () => {

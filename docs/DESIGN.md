@@ -3343,11 +3343,14 @@ it. A `spec_changed` park on a folder the planner wrote goes back to the planner
 it through these same steps; its preparation clears the park its own compile raises. A folder the
 planner wrote whose spec the session edited on the user's word, answering a park on it (an
 integration review's `spec_defect` or `integration_critical`, standing or retried), is not ruled:
-the next tick hands the edit to the planner's path with no planner write first. The edit is checked
-as the user's (its problems escalate `spec_refused`), but for a decision its parent entry hands it
-that no entry realises (`carried`, as an answer carried into the parent leaves it): that goes to the
-planner as a `problems` message naming the decision's text, and the text its round leaves is the one
-reviewed. A gate already open on that very text is
+the next tick hands the edit to the planner's path with no planner write first. So does a
+planner's own rewrite that it returned on a park the user then answered. The edit is checked without
+the compile preview, and its problems go to the planner as a `problems` message, whoever wrote them,
+since the planner owns its folder's spec: a decision its parent entry hands it that no entry
+realises (`carried`, as an answer carried into the parent leaves it) is named with its text, and the
+text the planner's round leaves is the one reviewed. Only the same problems told again escalate
+`spec_refused`, and a retry that voids the folder's loop voids what that loop told, so the retried
+planner is sent them again. A gate already open on that very text is
 prepared at once, else it is reviewed and its findings settled by the planner; it is prepared and
 compiled, and its preparation releases the park it answers (`replanned {reason: spec_edited}`). A
 stop of that plan the session releases, by `retry` or an answer, goes on from the step that stopped, so an edited spec whose gate opens on

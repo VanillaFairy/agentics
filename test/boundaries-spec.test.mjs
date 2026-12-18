@@ -387,6 +387,18 @@ test('spec-check: the same problems again escalate spec_refused', async (t) => {
   assert.equal(statusOf(xc).last.reason, 'spec_refused')
 })
 
+test("spec-check: a problem of a planner's folder's edited text goes to its planner, and a retry sends the same problems again", async (t) => {
+  const xc = rig(t, { spec: folderSpec({ rigor: 'wild' }) })
+  const edited = await specCheck(xc, { folder: 'p', dispatch: '', users: true, round: 1 })
+  assert.deepEqual([edited.status, escalations(xc)], ['problems', []])
+  assert.deepEqual(messages(xc, 'problems').map((m) => m.round), [2])
+  assert.equal((await specCheck(xc, { folder: 'p', dispatch: planner(xc, 2, { status: 'written' }) })).status, 'stopped', 'told once, the same problems escalate')
+  xc.log.append('replanned', { node: 'p', reason: 'retry_escalated', by: 'session', voids: ['loop', 'step'] })
+  const retried = await specCheck(xc, { folder: 'p', dispatch: '', users: true, round: 2 })
+  assert.equal(retried.status, 'problems', 'a retry voids the loop that told them')
+  assert.deepEqual(messages(xc, 'problems').map((m) => m.round), [2, 3])
+})
+
 test('spec-check: a problem that moved to another line is the same problem', async (t) => {
   const xc = rig(t, { spec: folderSpec({ rigor: 'wild' }) })
   const first = problemsOf(xc)

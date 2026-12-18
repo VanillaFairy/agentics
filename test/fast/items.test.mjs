@@ -65,6 +65,20 @@ test("a failure's retry choice says what it runs again and what that cost last t
   assert.deepEqual([retry, accept], ['retry — ' + againText(againOf(d.nodes, d.events, 'a', drift[0], [])), ACCEPT], 'a contract_drift park offers retry and accept')
 })
 
+test("a spec_changed park of a folder its planner wrote is the run's to take up: no question, no choice; the user's folder's is a question", () => {
+  const folder = (author) => normalizeNode({ id: 'f', kind: 'composite', title: 'f', author, seq: 1 })
+  const events = [{ kind: 'parked', node: 'f', return: 'spec_changed', question: 'its entry hands it D2', seq: 2 }]
+  const listed = (author) => {
+    const nodes = new Map([root(), folder(author), leaf('f/x')].map((n) => [n.id, n]))
+    return itemsOf({ nodes, events, status: deriveStatus(nodes, events) }).find((i) => i.node === 'f')
+  }
+  const run = listed('planner')
+  assert.equal(run.of, 'planner')
+  assert.deepEqual(run.choices, [], 'no answer of the user\'s closes it')
+  assert.match(run.text, /next start hands f to its planner/)
+  assert.equal(listed('you').of, 'question')
+})
+
 test('an item record is open until an item_closed names it, and the list leads with what holds work', () => {
   const events = [
     { kind: 'escalated', node: 'b', reason: 'brief_too_large', seq: 2 },

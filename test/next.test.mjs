@@ -354,6 +354,17 @@ test('a stop quotes the lead of its dispatch\'s stored return (rule 2)', () => {
   assert.ok(nextAction(r, 'e1').why.includes('(needs_decision); the spec to edit is'), 'a return never stored says nothing more')
 })
 
+test("a park its planner takes up names no spec to edit, only the run's next start (rule 2)", () => {
+  const r = repo()
+  write(r, 'e1', '.', spec({ plan: subEffort('p', ['D1'], 'planner') }))
+  approve(r, 'e1', '.')
+  assert.equal(compileEffort(r, 'e1').ok, true)
+  event(r, 'e1', { kind: 'parked', node: 'p', return: 'spec_changed', question: 'its entry hands it D1' })
+  const n = nextAction(r, 'e1')
+  assert.deepEqual([n.rule, n.command], [2, '/agentics:develop e1'])
+  assert.ok(!n.why.includes('the spec to edit') && n.why.includes("the run's next start hands it over"), n.why)
+})
+
 test('an open execution names a live run to watch apart from a stopped one to relaunch and a paused one to build (rule 1)', () => {
   const r = repo()
   write(r, 'e1', '.', spec({ plan: task('x', ['D1']) }))

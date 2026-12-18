@@ -1309,8 +1309,12 @@ a failure. Anything else is an `item` record — a hold on spend, a batch of det
 a permission asked; later a look owed. A `recomposed` record, the run's rewrite of a task list the
 user wrote, is a `veto` item of its own, "let it stand" or "veto it", and a `drafted` record, a
 section its planner drafted for a rung-4 park, a question in that park's stead, "approve the draft"
-or "reject the draft" ([Reactions](#reactions)). An item's id is the seq of the record that opened it. The list reads holds first,
-then questions and permissions, then failures, veto rows and looks, oldest first; each line says
+or "reject the draft" ([Reactions](#reactions)). A park the run takes up itself — a `spec_changed`
+park of a folder its planner wrote, re-derived by that planner at the run's next start
+(`plannerTakesUp`) — is no question: it is a `planner` item, its text the park's and "not the
+user's: the run's next start hands <folder> to its planner", with no choice to answer, so no answer
+closes it. An item's id is the seq of the record that opened it. The list reads holds first,
+then questions and permissions, then failures, veto rows, looks and `planner` items, oldest first; each line says
 its kind, its node, its reason, when it was opened, what the run already tried, and its choices: a
 question is answered by a re-spec; a failure is retried, handed to the user, or its task dropped.
 A park whose answer can be more than a re-spec offers its return's own choices (`PARK_CHOICES`): a
@@ -1720,7 +1724,10 @@ refusal: a decision a re-approved parent entry hands a planner-written folder th
 realise yet. Compile keeps that folder's plan as it stands, gives its node what the entry now says,
 and parks it `spec_changed` with the decisions named, a park no ruling spares; the folder is then
 stale, so preflight traces it as frontier, and its planner re-derives the plan with the decision
-placed. The session never edits a planner's plan to carry a decision down.
+placed. The session never edits a planner's plan to carry a decision down, and no one is asked:
+every `spec_changed` park of a planner-written folder is the run's to take up (`plannerTakesUp` in
+`lib/tree.mjs`, which `schedule` and the list both read), so the list shows it as a `planner` item
+and the Next line names no spec to edit ([Items](#items), [The Next line](#the-next-line)).
 
 Approval is a ledger line holding the spec's hash: `fnv1a` over its text, with `\r\n` read as
 `\n` and a byte-order mark dropped, so a checkout's line endings never read as an edit.
@@ -5326,7 +5333,9 @@ node and event logs and its executions. First match wins:
    you ask to build it, and this starts it", the start the user's word lifts the pause by
    ([Session calls](#session-calls));
 2. a parked or escalated node → what it waits on and the spec to edit: `/agentics:design <node>`
-   for a `needs_design` park, `/agentics:develop <folder>` otherwise;
+   for a `needs_design` park, `/agentics:develop <folder>` otherwise; a park its planner takes up
+   (`plannerTakesUp`) names no spec, only that the run's next start hands it over, with
+   `/agentics:develop` of the open execution holding it, else of the effort;
 3. a spec the user writes that has a `blocking` question or is not approved →
    `/agentics:design <folder>`; one whose latest review of its current text was partial →
    `/agentics:design <folder>`, which resumes its Review stage on the units it left open;

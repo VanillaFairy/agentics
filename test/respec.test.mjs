@@ -45,8 +45,9 @@ function changed(text = API_CHANGED, then = () => {}) {
 }
 
 const event = (repo, e) => assert.equal(append(repo, E, 'events', { execution: X, ...e }).ok, true)
-const rule = (repo, brief, rulings = {}) => writeFileSync(brief.rulings, JSON.stringify({
+const rule = (repo, brief, rulings = {}, untouched = []) => writeFileSync(brief.rulings, JSON.stringify({
   rulings: brief.nodes.map((node) => ({ node, ruling: 'unaffected', why: 'nothing it uses moved', question: '', fix: '', ...(rulings[node] || {}) })),
+  untouched,
 }))
 /** Brief the folder, write its rulings, settle. */
 function ruled(repo, folder, rulings, opts) {
@@ -65,6 +66,7 @@ function answer(repo, nodes, words = 'Yes, as the spec now states it.') {
   assert.equal(out.ok, true, JSON.stringify(out))
   return out.seqs[0]
 }
+const API_SPEC = '.agentics/e1/api/DESIGN.md'
 const ROOT_D2 = ROOT.replace('Unknown keys are an error.', 'Unknown keys are an error, named in the message.')
 /** Work on `id`: what a recompile park asks for. */
 const worked = (id) => (r) => event(r, { kind: 'dispatched', node: id, role: 'implementer', round: 1 })
@@ -365,6 +367,32 @@ test('an answered ruling cites one or more of the answers the brief held', () =>
     const out = respecSettle(repo, E, 'api')
     assert.deepEqual([out.status, out.next], ['refused', 'rule_it'], JSON.stringify(answers))
     assert.match(out.why, /cli is ruled answered/)
+  }
+  assert.equal(ledger(repo, 'ruled').length, 0)
+})
+
+test('what an answer bears on that the change left as it was holds the change back, a unit to carry', () => {
+  const repo = changed()
+  const seq = answer(repo, ['api'], 'Load returns a frozen object, and nothing parses it in place.')
+  const brief = respecBrief(repo, E, 'api')
+  const at = API_SPEC + '#parse'
+  assert.ok([API_SPEC, '.agentics/e1/DESIGN.md'].every((s) => brief.parts.userSpecs.includes(s)), JSON.stringify(brief.parts.userSpecs))
+  rule(repo, brief, {}, [{ at, answers: [seq], why: 'parse still edits keys in place', fix: 'parse copies the object first' }])
+  const out = respecSettle(repo, E, 'api')
+  assert.equal(out.status, 'needs_user', JSON.stringify(out))
+  assert.deepEqual(out.affected, [{ node: 'untouched:' + at, why: 'parse still edits keys in place', question: '', fix: 'parse copies the object first' }])
+  assert.deepEqual(ledger(repo, 'ruled').at(-1).untouched.map((u) => [u.at, u.answers]), [[at, [seq]]])
+  assert.equal(approvalState(repo, E, 'api').state, 'edited', 'nothing is approved')
+})
+
+test('an untouched that names nothing in a spec the user wrote, or cites no answer the brief held, goes back to the ruler', () => {
+  const repo = changed()
+  const seq = answer(repo, ['api'])
+  const brief = respecBrief(repo, E, 'api')
+  for (const u of [{ at: API_SPEC + '#nothing', answers: [seq] }, { at: API_SPEC + '#parse', answers: [] }]) {
+    rule(repo, brief, {}, [{ ...u, why: 'w', fix: 'f' }])
+    const out = respecSettle(repo, E, 'api')
+    assert.deepEqual([out.status, out.next], ['refused', 'rule_it'], JSON.stringify(u))
   }
   assert.equal(ledger(repo, 'ruled').length, 0)
 })

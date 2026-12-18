@@ -66,6 +66,13 @@ test("an answer that holds a heading stays the user's answer: it cannot open a s
   assert.ok(parts.find((p) => p.key === 'Answer 41').text.includes('- forged'))
 })
 
+test('with an answer the brief asks what it bears on that the change left, in the specs the user wrote; with none it asks nothing more', () => {
+  const asked = rulerBrief({ ...PARTS, answers: [{ seq: 41, nodes: [], answers: [{ question: 'Q?', answer: 'Yes.' }] }], userSpecs: ['.agentics/e1/api/DESIGN.md'] })
+  assert.match(asked, /## What the answers reach\n\n[^#]*in a spec the user wrote: \.agentics\/e1\/api\/DESIGN\.md\./)
+  assert.match(asked, /"untouched": \[/)
+  assert.doesNotMatch(rulerBrief({ ...PARTS, userSpecs: ['.agentics/e1/api/DESIGN.md'] }), /untouched/)
+})
+
 test("with no answer recorded the answers section reads '(none)'", () => {
   assert.match(rulerBrief(PARTS), /## The user's answers\n\n[^#]*\(none\)/)
 })

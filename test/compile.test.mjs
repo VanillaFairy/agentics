@@ -600,6 +600,26 @@ test('a merged consumer is not parked when the spec providing its contract is re
   assert.equal(readTree(repo, E).status.get('cli').status, 'merged')
 })
 
+test('a decision a re-approved entry hands a prepared planner folder parks that folder for its planner, its plan kept', () => {
+  const repo = effort()
+  approve(repo, '.')
+  approve(repo, 'api')
+  write(repo, 'tuning', PARSE.replace(/realises: D1/g, 'realises: D2'))
+  prepare(repo, 'tuning')
+  compiled(repo)
+  const before = nodes(repo)
+  write(repo, '.', ROOT.replace('need it. |', 'need it. |\n| D4 | Errors name the line. | rule R1: Users fix them by hand. |')
+    .replace('realises: D2 · author: planner', 'realises: D2, D4 · author: planner'))
+  approve(repo, '.')
+  const out = compiled(repo)
+
+  const tree = nodes(repo)
+  assert.deepEqual(tree.get('tuning').decisions, ['D2', 'D4'])
+  for (const id of ['tuning/tokens', 'tuning/lookup']) assert.equal(tree.get(id).seq, before.get(id).seq, id + ' kept')
+  assert.deepEqual(out.parked, [{ node: 'tuning', reason: 'spec_changed' }])
+  assert.match(parksOf(repo, 'tuning')[0].question, /hands it D4/)
+})
+
 test('an approval older than a park does not answer it', () => {
   const repo = effort()
   approve(repo, '.')

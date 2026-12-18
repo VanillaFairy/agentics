@@ -458,8 +458,8 @@ node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" note --repo . --effort <e> --node 
 **c. Questions** — the list's `question` items, `reason` the park's `return`, the question on the node's card (step 0). A park
 whose answer the spec already gives is yours, settled as its row below says, and named in your
 report: a file the node needs inside its own folder, and code that breaks behaviour the spec
-states. Ask the user every other question, one topic at a time,
-with your recommendation marked `(Recommended)`. Never answer for them. **The user answers once.**
+states. Ask the user every other question, one topic at a time, with your recommendation marked `(Recommended)`. A recommendation to drop
+something (a test, a criterion, a section, a task) says what relies on it; "nothing" names a check that would fail without it if anything did, and a run that passes with it in place is not that check. Never answer for them. **The user answers once.**
 Open the question first; it prints `asked` and the `token` every question of that one
 `AskUserQuestion` call carries in its own text. Record the answer right after:
 
@@ -472,12 +472,12 @@ The recorded answer is the user's word on every spec it reaches: never ask them 
 they answered, and never ask a follow-up to confirm it or to get a token onto it. Any question you
 put to the user while the effort has a tree is opened first, this one or not, one no open item holds with no `--node` (`ask` refuses `nothing_open` a node the list holds nothing on); an instruction they type
 with no question is kept by `answers.mjs typed --text-file <file>`, a hand-over of their questions by `delegate`. **Every answer is a re-spec**: carry it into every spec it reaches (the owner of the
-fault, its parent, a child or a consumer whose text it decides), have each ruled (below), relaunch.
+fault, its parent, a child or a consumer whose text it decides), have each ruled (below), relaunch. A Decisions row you write from an answer holds the user's words and what the option they chose said, and nothing of your own.
 
 | `return` | the spec to edit |
 |---|---|
 | `needs_design` | none yet: run `agentics:design` on that folder; its Approve stage compiles it |
-| `needs_decision`, `contract_changed` | the nearest spec at or above the node that the user wrote: a Decisions row in the user's words, and its id in the `realises` of the entry that makes it true. A decision never goes into a spec develop's planner wrote |
+| `needs_decision`, `contract_changed` | the nearest spec at or above the node that the user wrote: a Decisions row, and its id in the `realises` of the entry that makes it true. Where that entry names a folder develop's planner wrote, its `realises` is all you edit: the run places the decision in that folder's plan. A decision never goes into a spec develop's planner wrote |
 | `premise_mismatch`, `needs_respec` | the spec holding the node's entry: correct what the user rules wrong. A file the node needs inside its own folder is yours: add it to the entry's `expects` or `reads` |
 | `integration_critical` | judge each drift claim the question lists (`[under]`, `[over]`, `[deviates]`). Behaviour-neutral, low regression risk (a name, a shape): write `{claims: [{claim, why}]}` with Write, each `claim` as listed, and run `node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" accept --repo . --effort <e> --node <id> --file <file>`: no spec edit, no re-review; tell the user what you accepted and why. A critical, or a drift breaking behaviour the spec states: fixing the code to the spec is no decision. Add to the folder's own spec one `task` entry per fix, its criteria the failure scenarios, realising the decisions it restores, and tell the user; never a new sub-effort, whose design costs more than the fix. Only a fix that must choose behaviour the spec does not state is the user's, then the folder's spec as they rule. The next review is narrowed to what the fix moves |
 | `cant_tell` | the folder's spec: make the claim decidable, a criterion with a check or a `HUMAN:` criterion the user judges at landing |

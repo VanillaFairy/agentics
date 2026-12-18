@@ -1706,8 +1706,13 @@ dropped entry gives it up — and, in a planner-written spec, every decision its
 realises listed by one of its sub-efforts or tasks, traced by preflight's `trace` over the nodes
 compile would build), and refuses with the file and the line. Approval refuses a spec with any
 such problem, and so do preparation (`prepare_refused`) and compile (`compile_refused`), which
-route a planner's spec back to its planner: compile never meets an unrealised decision, and a
-planner's gap never reaches preflight's `blocking_gaps`.
+route a planner's spec back to its planner: compile never builds an unrealised decision, and a
+planner's gap never reaches preflight's `blocking_gaps`. One problem is the run's to carry, not a
+refusal: a decision a re-approved parent entry hands a planner-written folder that its plan does not
+realise yet. Compile keeps that folder's plan as it stands, gives its node what the entry now says,
+and parks it `spec_changed` with the decisions named, a park no ruling spares; the folder is then
+stale, so preflight traces it as frontier, and its planner re-derives the plan with the decision
+placed. The session never edits a planner's plan to carry a decision down.
 
 Approval is a ledger line holding the spec's hash: `fnv1a` over its text, with `\r\n` read as
 `\n` and a byte-order mark dropped, so a checkout's line endings never read as an edit.
@@ -1837,7 +1842,12 @@ latest approval ([The user's word](#the-users-word)), and puts each of the user'
 makes to the ruler as a unit of its own (`userBound`): `decision:<id>` for a Decisions row added,
 changed or removed, `contract:<entry>` for the contracts an entry provides changed, `park:<node>`
 for a `needs_decision` or `contract_changed` park it clears. Of a question answered more than once,
-only the latest answer is held. The `rule` program hands the brief, with the repository's guidance, to one ruler as its
+only the latest answer is held. With answers in the brief, the ruler also names in `untouched` each
+decision or plan entry an answer bears on that the change left as it was, in a spec the user wrote
+that the brief holds, as `<its path>#<the decision's id or the entry's name>`, with the answers it
+cites and its `fix` or `question`; code resolves each to such a spec's decision or entry and to
+answers the brief held, or refuses it. A brief with no answer asks for none.
+The `rule` program hands the brief, with the repository's guidance, to one ruler as its
 prompt, pointing it at no file; the ruler returns a ruling per unit (`ruler_respec`) — `unaffected`;
 `answered`, citing the answers that settle how the change moves it; or `affected`, with the
 question its owner must answer, and a `fix` when the new text itself dictates the edit — and the
@@ -1854,13 +1864,15 @@ it was ruled against. The brief and
 the rulings file are named by it, so when any of that moves on there are no rulings to settle
 from and the change is briefed and ruled again. Settling (`respecSettle`, as the `rule` program
 runs it) takes the rulings only whole and records them as a `ruled` ledger line, a new one
-whenever the basis or a ruling differs. When no unit is `affected`, it records the approval —
+whenever the basis, a ruling or what is left untouched differs. When no unit is `affected` and
+nothing is left untouched, it records the approval —
 `by: answer`, naming the answers it rests on, when a unit was ruled `answered`; `by: ruling`
 otherwise — naming that line, and compiles. Compile reads the
 ruling the approval names and spares every node it found `unaffected` or `answered` the
 `spec_changed` and `contract_changed` parks (`spared` in its result), so any compile of that text
 honours it and no stop is written only to be released. Otherwise settle returns `needs_user` with
-each `affected` unit and approves nothing: the session makes each `fix` in the spec that owns the
+each `affected` unit and each thing left untouched as a unit `untouched:<at>`, and approves
+nothing: the session makes each `fix` in the spec that owns the
 unit and has that spec ruled the same way, asks the user the questions left in one batch, records
 their answers, carries them into the specs they reach and rules again. An approval recorded and not
 yet compiled is compiled by the next `settle`, or by any compile.
@@ -1873,7 +1885,10 @@ ruler that returned and one over a moved basis rules the spec as it now stands.
 What cannot be ruled is refused with what to do next (`next`): a spec never compiled, or whose
 compiled text was not kept or cannot be diffed, is the user's to approve; one with problems is
 edited; one whose parent spec is edited waits for the parent; a planner's spec is re-derived, or,
-edited by the session, reviewed and prepared by the next execution tick.
+edited by the session, reviewed and prepared by the next execution tick. A decision the change
+hands a planner-written folder through its entry is no problem of the change: the preview compiles
+it as compile does, that folder parked for its planner ([Specs, approval and
+compile](#specs-approval-and-compile)).
 
 **Why:** most edits to an approved spec move nothing built on it, and the ones that move a decision
 or a contract are the user's answer written into a spec. Asking the user to approve that edit asks
@@ -1884,7 +1899,10 @@ session that made the edit does not rule on it, and code approves only when no r
 `affected`. What was approved this way is on the ledger — the `answered` lines in the user's words,
 the `ruled` line with every ruling and the stops the approval released, the `approved` line that
 names both, the brief and the kept text on disk — so it can be read back and overturned by another
-edit.
+edit. An answer usually moves only the entry that asked, but sometimes a neighbouring entry or an older
+decision too, and the session that carried it judged that reach alone: the ruler already reads the
+change beside the answers, so it names what the edit missed in the same call, no stage or climb
+through other specs added, and the approval waits until that is carried.
 
 ### The ledger
 
@@ -5286,6 +5304,14 @@ sub-effort). None of these chooses anything the spec leaves open; `review_not_co
 and every stop that does go to the user. **Why:** a question whose answer the spec or the mechanism already
 gives costs the user a decision they have made, and the run a stop it did not need.
 
+**What a session writes on the user's word.** A Decisions row develop's session writes from an
+answer holds the user's words and what the option they chose said, and nothing of the session's: a
+clause it adds is a decision nobody made. A recommendation it makes to drop something (a test, a
+criterion, a section, a task) says what relies on it; "nothing" names a check that would fail
+without it if anything did. **Why:** a run that passes with the thing in place shows it does no
+harm, not that nothing needs it, and a recommendation the user takes on that ground drops a guard
+they were never told they had.
+
 A skill file holds the router and the steps; step detail lives in reference files loaded when the
 step is reached. A contract several files must state identically is a verbatim block, placed only
 in the files whose reader acts on it.
@@ -5632,9 +5658,10 @@ answers?, renamed_from?}` (`rules` the spec rules in force when it was written, 
 first approval alone, [Specs, approval and compile](#specs-approval-and-compile); `ruled` is the `seq` of the ruling it rests on, which compile reads;
 `answers`, on an approval `by: answer`, the seqs of the `answered` lines it rests on) · `ruled
 {folder, hash, from, basis, rulings[{node, ruling: unaffected | answered | affected, why, question,
-fix, answers?}], standing[], clears[{node, status, why}], answers[], brief, by: ruler}` (`from` is the compiled hash the text was diffed against; a ruling's `node` is a
-node id or a unit of the user's, `decision:`, `contract:` or `park:`; `answers` the seqs the brief
-held) · `asked {nodes[]}` (a question opened; its token
+fix, answers?}], untouched?[{at, answers[], why, question, fix}], standing[], clears[{node, status, why}], answers[], brief, by: ruler}` (`from` is the compiled hash the text was diffed against; a ruling's `node` is a
+node id or a unit of the user's, `decision:`, `contract:` or `park:`; `untouched` what an answer
+bears on that the change left as it was, `at` a `<spec path>#<decision id or entry name>`, read as
+none where absent; `answers` the seqs the brief held) · `asked {nodes[]}` (a question opened; its token
 is `answer <effort>#<seq>`) · `answered {asked, nodes[], answers[{question, answer}], by: user |
 terminal, at?, typed?}` (`at` the transcript line the batch was read from; `typed` with `asked: 0` for an
 instruction typed with no question) · `delegation {text, by, at}` (a sentence of the user's handing a class of
@@ -5705,12 +5732,13 @@ answer, written[], released[], retired[], flagged[], spared[], parked[], answere
 (`relaunched` the effort's stopped executions the approval started again, each as `run.mjs` prints
 a start, recorded as a step so a relaunched `rule` run names them and starts none again), `{status: needs_user,
 folder, hash, ruled, affected[{node, why, question, fix}]}` (`affected` the units no answer
-settles, a node or a `decision:`, `contract:` or `park:` unit), `{status: compile_refused, folder,
+settles, a node or a `decision:`, `contract:` or `park:` unit, and `untouched:<at>` for what an
+answer bears on that the change left as it was), `{status: compile_refused, folder,
 hash, ruled, problems[]}` or `{status: refused, next: user_approves | fix_spec | rule_parent_first
 | rule_it | shrink_brief | planner | nothing, why, problems[]}`, each with its coverage block: a ruler that
 returned nothing, or whose rulings settling refused the same way twice, fails `ruler`. The ruler
 returns `ruler_respec`, `{rulings: [{node, ruling: unaffected | answered | affected, why, question,
-fix, answers?}]}`, one per unit of the brief.
+fix, answers?}], untouched?: [{at, answers, why, question, fix}]}`, one ruling per unit of the brief.
 
 ### State and journal lines
 

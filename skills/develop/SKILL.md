@@ -139,12 +139,11 @@ Three questions decide what the root spec's plan holds (`docs/DESIGN.md#triage`)
 
 **A removal is tasks, never a sub-effort**, however many files it spans (`docs/DESIGN.md#removals`).
 An item that only deletes what nothing reads once it is gone — with the tests, docs, imports and
-registrations that name it, and any guard whose target goes with it — is planned as one `verify`
-task proving the premise, then `trivial` delete tasks, one per concern, each `after` it. The verify
-task's criteria: for every name the deletions remove, ``! git grep -nwF -e <name> -- . ':(exclude)<path>'``
-over the tree outside the deleted paths, plus the build and the suite. A name built at runtime
-escapes the grep: say so in Evidence. A deletion that takes away behaviour something still reaches
-is not a removal.
+registrations that name it, and any guard whose target goes with it — is one `verify` task proving
+the premise, then `trivial` delete tasks, one per concern, each `after` it. The verify task's
+criteria: ``! git grep -nwF -e <name> -- . ':(exclude)<path>'`` for every name removed, over the
+tree outside the deleted paths, plus the build and the suite; a name built at runtime escapes the
+grep: say so in Evidence. A deletion of behaviour something still reaches is not a removal.
 
 The mode: **inline** when every task would be `verify`, `trivial`, `tests-only` or `tdd`, the files
 it changes are known, the intent settled, nothing is irreversible, and the tasks' summed fit (the task skill's
@@ -210,8 +209,7 @@ characters. Ask once, with the name: may the run count on the user being there (
 (`--mode autonomous`)? It is their word, changed at any moment with
 `node "${CLAUDE_PLUGIN_ROOT}/lib/effort.mjs" mode . <e> --mode <mode> --text "<their words>"`.
 
-Write its root spec, `.agentics/<name>/DESIGN.md`. There is no Grill and no challenge here: a
-settled request is its own design, and the user approves the spec before anything is built.
+Write its root spec, `.agentics/<name>/DESIGN.md`. A settled request is its own design: no Grill.
 
 ```markdown
 # <the change, as an imperative>
@@ -246,8 +244,7 @@ settled request is its own design, and the user approves the spec before anythin
 No survey ran: the request named its ground.
 ```
 
-- **Decisions** are the request's items, one per item, `D1`…`Dn`, in the user's words and nothing
-  added. Every `Dn` is realised by an entry.
+- **Decisions** are the request's items, `D1`…`Dn`, in the user's words, nothing added, each realised by an entry.
 - **Plan**: a `task` for each item triage found atomic with known ground, rigor per
   `docs/DESIGN.md#rigor`, `lines` the lines its change is expected to add and delete, `dispatch` its producer's model and effort (opus where the task designs or reasons across modules, sonnet where the code already shows its shape), every criterion naming its check (the tests the change clearly affects,
   and from the gray area fast tests only, never big ones) or starting `HUMAN:`, and in `runs` each project
@@ -261,18 +258,21 @@ Check it until it prints no problems:
 node "${CLAUDE_PLUGIN_ROOT}/lib/spec.mjs" check --repo . --effort <e> --folder .
 ```
 
-Show the spec to the user in full, then the price line `lib/status.mjs price --repo . --effort <e>` prints, as it
+**A plan that hands a sub-effort to the planner** is reviewed first, and `state` gives no token
+until it is: `Skill({ skill: 'agentics:design', args: '<e>' })` resumes the spec at its Review,
+settles what the probe finds with the user, has it approved, and its Move on brings it to step 3.
+
+Otherwise show the spec to the user in full, then the price line `lib/status.mjs price --repo . --effort <e>` prints, as it
 stands, and ask with `AskUserQuestion`, the `token` that
 `node "${CLAUDE_PLUGIN_ROOT}/lib/approval.mjs" state --repo . --effort <e> --folder .` prints in the
 question's own text and exactly the options `Approve` and `Change it`, nothing added to either
 label. A change is an edit and a new ask, with the token `state` prints then. While `state` prints
-`problems` its token is empty: fix them before asking. On `Approve`:
+`problems` its token is empty: fix them before asking. On `Approve`, run this; it refuses unless that
+token's answer chose `Approve` on the spec as it stands, and step 3 compiles it:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/lib/approval.mjs" approve --repo . --effort <e> --folder .
 ```
-
-It refuses unless that token's answer chose `Approve` on the spec as it stands; step 3 compiles it.
 
 ## Step 3 — Launch
 

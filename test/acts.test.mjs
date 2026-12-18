@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { actToken, approvalState, approveAct, keepWholeAct, recordApproval } from '../lib/approval.mjs'
+import { actToken, approvalState, approveAct, keepWholeAct, recordApproval, recordReviewed } from '../lib/approval.mjs'
 import { land, landAct } from '../lib/boundary.mjs'
 import { append, readLog } from '../lib/ledger.mjs'
 import { canonical, fnv1a } from '../lib/plan-digest.mjs'
@@ -97,9 +97,11 @@ function specRepo(t, text) {
   if (text !== undefined) writeSpec(repo, text)
   return repo
 }
+// Its plan hands a sub-effort to the planner, so each text is reviewed whole before it is approved.
 function writeSpec(repo, text) {
   mkdirSync(dirname(specPath(repo, E, '.')), { recursive: true })
   writeFileSync(specPath(repo, E, '.'), text)
+  assert.equal(recordReviewed(repo, E, '.', { complete: true }).ok, true)
 }
 const approvedLines = (repo) => readLog(repo, E, 'ledger').entries.filter((l) => l.kind === 'approved')
 
@@ -631,7 +633,7 @@ test('keepWholeAct keeps the folder whole when the session chose Keep it whole o
   assert.equal(kept.ok, true, JSON.stringify(kept))
   assert.deepEqual(keptLines(repo).map((l) => [l.folder, l.hash, l.by]), [['.', hash, 'user']])
   assert.equal((await approveAct(repo, E, '.', { env, stdinIsTTY: false })).ok, true)
-  assert.deepEqual(approvedLines(repo)[0].rules, ['goal_forms', 'decision_sources'])
+  assert.deepEqual(approvedLines(repo)[0].rules, ['goal_forms', 'decision_sources', 'delegation_read'])
 })
 
 test('keepWholeAct refuses not_approved when the session chose Split it, and the approval keeps split_by_size', async (t) => {

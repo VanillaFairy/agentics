@@ -348,6 +348,7 @@ function answered(t, token, answer) {
 
 test('the CLI approves and reads state under its digest', (t) => {
   const repo = effort({ '.': ROOT })
+  assert.equal(recordReviewed(repo, E, '.', { complete: true }).ok, true)
   const env = answered(t, approvalState(repo, E, '.').token, 'Approve')
   const approved = JSON.parse(execFileSync(process.execPath, [CLI, 'approve', '--repo', repo, '--effort', E, '--folder', '.'], {
     encoding: 'utf8', env, input: '',
@@ -365,7 +366,7 @@ test('the CLI approves and reads state under its digest', (t) => {
   const whole = cli('reviewed', '--repo', repo, '--effort', E, '--folder', '.', '--complete', 'true', '--remaining', '', '--ambiguities', 'Iaaaaaaaa,Ibbbbbbbb')
   assert.equal(whole.payload.ok, true)
   assert.deepEqual(ledger(repo).filter((l) => l.kind === 'reviewed').map((l) => [l.complete, l.remaining, l.ambiguities]),
-    [[false, ['growth', 'yagni'], []], [true, [], ['Iaaaaaaaa', 'Ibbbbbbbb']]])
+    [[true, [], []], [false, ['growth', 'yagni'], []], [true, [], ['Iaaaaaaaa', 'Ibbbbbbbb']]])
   const gate = cli('gate', '--repo', repo, '--effort', E, '--folder', '.')
   assert.deepEqual([gate.payload.ratifiable, gate.payload.open], [false, ['Iaaaaaaaa', 'Ibbbbbbbb']])
 })

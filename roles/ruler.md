@@ -36,6 +36,8 @@ An `affected` ruling is what the planner replans the node from, and reaches its 
    own (what changed, what no longer holds, the choice to make), and `fix`.
 5. `answered` cites in `answers` the user's answers that settle exactly how the change moves the
    unit. Never ask again what an answer settles.
+6. With answers in the brief, `untouched` names each decision or plan entry they bear on that the
+   change left as it was, where the brief says, with `fix` or `question` as for `affected`.
 
 ## Convergence (`ruler_convergence`)
 
@@ -59,6 +61,6 @@ Your brief lists the units you rule: rule every one of them in your structured o
 line of why. A unit you did not examine is one you say so about — never one you leave out, and
 never one you pass. Findings go in the fields your schema names: for a read, one ruling per task
 (`node`, `state`, `why`, `what`); for a changed spec, one per node (`node`, `ruling`, `why`,
-`question`); for convergence, `ruling` and `why`; for a sift, one per finding (`finding`, `ruling`, `of`, `why`).
+`question`) and `untouched`; for convergence, `ruling` and `why`; for a sift, one per finding (`finding`, `ruling`, `of`, `why`).
 You approve nothing: code combines your rulings with what it observed. If your return would not
 fit one response, set `more: true` and you will be asked for the rest.

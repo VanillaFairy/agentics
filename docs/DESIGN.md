@@ -1842,7 +1842,12 @@ latest approval ([The user's word](#the-users-word)), and puts each of the user'
 makes to the ruler as a unit of its own (`userBound`): `decision:<id>` for a Decisions row added,
 changed or removed, `contract:<entry>` for the contracts an entry provides changed, `park:<node>`
 for a `needs_decision` or `contract_changed` park it clears. Of a question answered more than once,
-only the latest answer is held. The `rule` program hands the brief, with the repository's guidance, to one ruler as its
+only the latest answer is held. With answers in the brief, the ruler also names in `untouched` each
+decision or plan entry an answer bears on that the change left as it was, in a spec the user wrote
+that the brief holds, as `<its path>#<the decision's id or the entry's name>`, with the answers it
+cites and its `fix` or `question`; code resolves each to such a spec's decision or entry and to
+answers the brief held, or refuses it. A brief with no answer asks for none.
+The `rule` program hands the brief, with the repository's guidance, to one ruler as its
 prompt, pointing it at no file; the ruler returns a ruling per unit (`ruler_respec`) — `unaffected`;
 `answered`, citing the answers that settle how the change moves it; or `affected`, with the
 question its owner must answer, and a `fix` when the new text itself dictates the edit — and the
@@ -1859,13 +1864,15 @@ it was ruled against. The brief and
 the rulings file are named by it, so when any of that moves on there are no rulings to settle
 from and the change is briefed and ruled again. Settling (`respecSettle`, as the `rule` program
 runs it) takes the rulings only whole and records them as a `ruled` ledger line, a new one
-whenever the basis or a ruling differs. When no unit is `affected`, it records the approval —
+whenever the basis, a ruling or what is left untouched differs. When no unit is `affected` and
+nothing is left untouched, it records the approval —
 `by: answer`, naming the answers it rests on, when a unit was ruled `answered`; `by: ruling`
 otherwise — naming that line, and compiles. Compile reads the
 ruling the approval names and spares every node it found `unaffected` or `answered` the
 `spec_changed` and `contract_changed` parks (`spared` in its result), so any compile of that text
 honours it and no stop is written only to be released. Otherwise settle returns `needs_user` with
-each `affected` unit and approves nothing: the session makes each `fix` in the spec that owns the
+each `affected` unit and each thing left untouched as a unit `untouched:<at>`, and approves
+nothing: the session makes each `fix` in the spec that owns the
 unit and has that spec ruled the same way, asks the user the questions left in one batch, records
 their answers, carries them into the specs they reach and rules again. An approval recorded and not
 yet compiled is compiled by the next `settle`, or by any compile.
@@ -1892,7 +1899,10 @@ session that made the edit does not rule on it, and code approves only when no r
 `affected`. What was approved this way is on the ledger — the `answered` lines in the user's words,
 the `ruled` line with every ruling and the stops the approval released, the `approved` line that
 names both, the brief and the kept text on disk — so it can be read back and overturned by another
-edit.
+edit. An answer usually moves only the entry that asked, but sometimes a neighbouring entry or an older
+decision too, and the session that carried it judged that reach alone: the ruler already reads the
+change beside the answers, so it names what the edit missed in the same call, no stage or climb
+through other specs added, and the approval waits until that is carried.
 
 ### The ledger
 
@@ -5640,9 +5650,10 @@ answers?, renamed_from?}` (`rules` the spec rules in force when it was written, 
 first approval alone, [Specs, approval and compile](#specs-approval-and-compile); `ruled` is the `seq` of the ruling it rests on, which compile reads;
 `answers`, on an approval `by: answer`, the seqs of the `answered` lines it rests on) · `ruled
 {folder, hash, from, basis, rulings[{node, ruling: unaffected | answered | affected, why, question,
-fix, answers?}], standing[], clears[{node, status, why}], answers[], brief, by: ruler}` (`from` is the compiled hash the text was diffed against; a ruling's `node` is a
-node id or a unit of the user's, `decision:`, `contract:` or `park:`; `answers` the seqs the brief
-held) · `asked {nodes[]}` (a question opened; its token
+fix, answers?}], untouched?[{at, answers[], why, question, fix}], standing[], clears[{node, status, why}], answers[], brief, by: ruler}` (`from` is the compiled hash the text was diffed against; a ruling's `node` is a
+node id or a unit of the user's, `decision:`, `contract:` or `park:`; `untouched` what an answer
+bears on that the change left as it was, `at` a `<spec path>#<decision id or entry name>`, read as
+none where absent; `answers` the seqs the brief held) · `asked {nodes[]}` (a question opened; its token
 is `answer <effort>#<seq>`) · `answered {asked, nodes[], answers[{question, answer}], by: user |
 terminal, at?, typed?}` (`at` the transcript line the batch was read from; `typed` with `asked: 0` for an
 instruction typed with no question) · `delegation {text, by, at}` (a sentence of the user's handing a class of
@@ -5713,12 +5724,13 @@ answer, written[], released[], retired[], flagged[], spared[], parked[], answere
 (`relaunched` the effort's stopped executions the approval started again, each as `run.mjs` prints
 a start, recorded as a step so a relaunched `rule` run names them and starts none again), `{status: needs_user,
 folder, hash, ruled, affected[{node, why, question, fix}]}` (`affected` the units no answer
-settles, a node or a `decision:`, `contract:` or `park:` unit), `{status: compile_refused, folder,
+settles, a node or a `decision:`, `contract:` or `park:` unit, and `untouched:<at>` for what an
+answer bears on that the change left as it was), `{status: compile_refused, folder,
 hash, ruled, problems[]}` or `{status: refused, next: user_approves | fix_spec | rule_parent_first
 | rule_it | shrink_brief | planner | nothing, why, problems[]}`, each with its coverage block: a ruler that
 returned nothing, or whose rulings settling refused the same way twice, fails `ruler`. The ruler
 returns `ruler_respec`, `{rulings: [{node, ruling: unaffected | answered | affected, why, question,
-fix, answers?}]}`, one per unit of the brief.
+fix, answers?}], untouched?: [{at, answers, why, question, fix}]}`, one ruling per unit of the brief.
 
 ### State and journal lines
 

@@ -6421,7 +6421,10 @@ needs_decision | blocked, dispositions[{finding, outcome: incorporated | discard
 `open` a finding that waits on the user's answer, honest only beside `needs_decision`, which records no disposition.
 `questions[{question, options[{option, scenario}], recommendation, kind: A | B, rests_on[],
 nearest{quote, why_not}, from_answer}]` is a `needs_decision` return's questions, sorted by
-`sortQuestions` ([Items](#items)). Reading the user's answer to its question, in the same session:
+`sortQuestions` ([Items](#items)). On a new spec the planner asks before it drafts: every choice of
+purpose, product, taste or priority the folder needs that no decision above states, all in one
+`needs_decision`, writing nothing (`roles/planner.md`); a later round asks only what its work newly
+found. Reading the user's answer to its question, in the same session:
 `planner_answer {state: settled | not_settled | different_point, reading, open, questions?}`.
 Rewriting the tasks of a folder the user wrote, in a session of its own: `planner_recompose {status:
 recomposed | needs_decision | blocked, entries[{op: add | replace | drop, name, title?, intent?,

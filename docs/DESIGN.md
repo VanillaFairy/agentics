@@ -2306,7 +2306,8 @@ and no path from any plan of the effort — both of role `none`, one of them und
 one rigor that fits the work of both. Parallelism is the only reason to split independent work, so
 tasks that do not wait on each other are never merged; only a task that waits on another may share
 it. A red, green or audit task is never merged: its cycle's judges are separate on purpose
-([L3](#l3--separate-judges)). A task that merged is past sizing, as neighbour too. The planner's
+([L3](#l3--separate-judges)). Nor is a `verify` task: it changes nothing, and its failure is a
+finding for the parent, which merged into its neighbour would become that neighbour's fix round. A task that merged is past sizing, as neighbour too. The planner's
 brief states both numbers (`specBounds`). The rule binds from a folder's first approval or
 preparation (`rulesOf`); a folder approved before it, or kept whole on the user's word, is held to
 no task size, since these are the plugin's own numbers and hold none of the user's work. A size is

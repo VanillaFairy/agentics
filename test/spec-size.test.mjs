@@ -113,7 +113,7 @@ test('a small task its neighbour alone waits on is sent back to be merged with i
   assert.match(sizeOf(big).join(), new RegExp('task a is expected to change ' + CEILING * 2 + ' lines, and a task changes at most ' + CEILING + ': split it'))
 })
 
-test('independent tasks, a chain that would pass the ceiling, and a red and its green are never merged', (t) => {
+test("independent tasks, a chain that would pass the ceiling, a red and its green, and a verify task are never merged", (t) => {
   const apart = world(t, { '.': body('Root', [task('a', small), task('b', small)].join('\n')) })
   assert.deepEqual(sizeOf(apart), [], 'neither waits on the other: they run side by side')
   const shared = world(t, { '.': body('Root', [task('a', small), task('b', small, { after: ['a'] }), task('c', small, { after: ['a'] })].join('\n')) })
@@ -124,6 +124,8 @@ test('independent tasks, a chain that would pass the ceiling, and a red and its 
   assert.deepEqual(sizeOf(full), [], 'merged they would pass the ceiling')
   const pair = world(t, { '.': body('Root', [task('r', small, { rigor: 'tdd-pair', role: 'red' }), task('g', small, { after: ['r'], rigor: 'tdd-pair', role: 'green' })].join('\n')) })
   assert.deepEqual(sizeOf(pair), [], 'a red and its green have separate judges')
+  const probe = world(t, { '.': body('Root', [task('a', small), task('v', 0, { after: ['a'], rigor: 'verify' })].join('\n')) })
+  assert.deepEqual(sizeOf(probe), [], 'a verify task changes nothing, and its failure is a finding, not a fix round of its neighbour')
 })
 
 test('a task the planner wrote states its size under task_size; one the user wrote may', (t) => {

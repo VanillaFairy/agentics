@@ -306,7 +306,7 @@ Read the effort's `seq` first, so the watch misses nothing raised meanwhile:
 `node "${CLAUDE_PLUGIN_ROOT}/lib/status.mjs" list --repo .` prints `seq <n>` on its line. Start the run:
 
 ```bash
-node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" execute --repo . --detach --effort <e> --folder <id> --commands-file <file> [--pace <pace>] [--base-ref <branch>] [--plan-only] [--pause] [--confirmed <seq>]
+node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" execute --repo . --detach --effort <e> --folder <id> --commands-file <file> [--pace <pace>] [--base-ref <branch>] [--plan-only] [--pause] [--resume] [--confirmed <seq>]
 ```
 
 - `--folder`: `.` for the root, else its path from the root; a task or group runs with its folder's.
@@ -317,8 +317,8 @@ node "${CLAUDE_PLUGIN_ROOT}/lib/run.mjs" execute --repo . --detach --effort <e> 
 It prints `{run, pid, log, result_file}` at once: keep `run` (`<e>.<stamp>`, the execution's
 stamp after the dot) and `result_file`. A `run_live` refusal names a run already going on this
 folder: watch that `run` instead. `launch_failed` is a plugin fault: say so and start the same
-command once more; the same refusal again is a plugin defect (`self-improve`). Any other
-refusal names the argument it refused: fix it and start again.
+command once more; the same refusal again is a plugin defect (`self-improve`). `paused` says when
+`--resume` lifts the pause. Any other refusal names the argument it refused: fix it and start again.
 
 The execution works on `agentics/<effort>` and branches and worktrees it owns; it never touches
 the user's branch or tree. Uncommitted edits in the user's tree are not in its base — say so when
@@ -355,8 +355,8 @@ stands: act on each once. Hold each line to `self-improve`'s signals: it decides
 
 **Pausing a live run**, when the user asks or a plugin fix must land before more work starts: what
 runs finishes and records, nothing new starts, and the run ends `stopped: pause`. The pause stands
-over any relaunch until `resume`, which starts a run that has ended again with its own arguments
-and prints its `{run, pid, log, result_file}`; arm the watch on it as after a start.
+over every start but one with `--resume` until `resume`, which starts a run that has ended again
+with its own arguments and prints its `{run, pid, log, result_file}`; arm the watch on it as after a start.
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/lib/boundary.mjs" pause --repo . --run <run>

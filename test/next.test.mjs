@@ -354,7 +354,7 @@ test('a stop quotes the lead of its dispatch\'s stored return (rule 2)', () => {
   assert.ok(nextAction(r, 'e1').why.includes('(needs_decision); the spec to edit is'), 'a return never stored says nothing more')
 })
 
-test('an open execution names a live run to watch apart from a stopped one to relaunch (rule 1)', () => {
+test('an open execution names a live run to watch apart from a stopped one to relaunch and a paused one to build (rule 1)', () => {
   const r = repo()
   write(r, 'e1', '.', spec({ plan: task('x', ['D1']) }))
   openExecution(r, 'e1', '.')
@@ -367,6 +367,10 @@ test('an open execution names a live run to watch apart from a stopped one to re
   assert.ok(live.why.endsWith('is running as run ' + run + ': watch it'), live.why)
   meta(DEAD_PID)
   assert.match(nextAction(r, 'e1').why, /is stopped: relaunch it$/, 'a run whose process is gone')
+  event(r, 'e1', { kind: 'paused', node: '', by: 'session' })
+  const paused = nextAction(r, 'e1')
+  assert.deepEqual([paused.rule, paused.command], [1, '/agentics:develop e1'])
+  assert.ok(paused.why.includes('is paused'), 'a stopped run the pause holds is never one to relaunch: ' + paused.why)
 })
 
 test('the next CLI refuses a value that is not a handle, and a flag it does not take', () => {

@@ -147,7 +147,7 @@ describe('the execute program', { concurrency: 4 }, () => {
     assert.equal(pauseRun(rig.repo, rig.run).already, true, 'a standing pause is not written again')
 
     const held = await w.start(['--effort', E])
-    assert.equal(held.result.stopped, 'pause', 'a plain relaunch while the pause stands starts nothing')
+    assert.equal(held.error && held.error.kind, 'paused', 'a plain start while the pause stands is refused: ' + JSON.stringify(held))
     assert.equal(dispatchedOf(rig, 'b').length, 0)
 
     let relaunched = null

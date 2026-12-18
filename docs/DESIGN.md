@@ -645,7 +645,10 @@ otherwise a new run is minted, `<stamp>-<program>`, numbered `-2`, `-3`… when 
 program may name its run's home instead (`homeOf(args, {repo, now})`, asked inside the claim's
 lock, `now` the launch's own time, so the program never reads the clock). `execute`'s is the latest
 open execution of its effort whose root is its folder, else a new execution stamped from `now`
-(`-2`, `-3`… when taken); its run id is `<effort>.<stamp>`. A live home refuses `run_live`; a
+(`-2`, `-3`… when taken); its run id is `<effort>.<stamp>`. A live home refuses `run_live`; then a
+program that exports `admit(args, {repo, run})` is asked, inside the lock, whether the home may
+start: `execute`'s refuses `paused` while the session's pause stands on the execution, but for a
+start given `--resume`, which lifts it ([Session calls](#session-calls)); a
 stopped one whose current run recorded nothing since its `run` line refuses `launch_failed`, but
 for a relaunch (`relaunchRun` in `lib/boundary.mjs`), which records that start's `launch_failed` and
 goes on;
@@ -1319,7 +1322,8 @@ over the effort's calls, `effortCalls` in `lib/run.mjs`).
 A veto, a permission, a draft or a park's accept is answered like a question, one of its choices, and `lib/answers.mjs close
 --effort <e> --item <id> --answered <seq>` closes it on that recorded answer (`closeItem`), refusing
 an answer that picks none of its choices (`not_a_choice`) or an item not open (`unknown_item`).
-Under the items, the list shows each unit that is growing ([Reactions](#reactions)) as one line,
+Above the items, the list says of each execution the session's pause holds that it is paused and
+that nothing starts until the user asks to build it. Under the items, it shows each unit that is growing ([Reactions](#reactions)) as one line,
 "<unit> growing: n open, $x since launch on this unit": it holds nothing, and it is what the
 user's ceiling is read against.
 
@@ -1378,7 +1382,9 @@ met it for longer than its one retry, and an answer starts the run again: `retry
 every compile of an approval that wrote or released nodes — the compile CLI's and the `rule`
 program's, an approval on the user's answers (`relaunchCompiled`) — start every stopped execution of
 the effort with the arguments it was given (`relaunchHolding`) and name the starts in `relaunched`,
-so nobody types a command for what their word released.
+so nobody types a command for what their word released. One the session paused on the user's word
+stays stopped: the answer makes it ready, and the user's word to build starts it
+([Session calls](#session-calls)).
 
 **The mode** is the user's word on whether the run may count on them being there (L4): `overseen`, a
 question of theirs is shown at once and only what rests on it waits; `autonomous`, it is queued with
@@ -5316,7 +5322,9 @@ is the one part recorded.
 node and event logs and its executions. First match wins:
 
 1. an open execution → `/agentics:develop <folder>`: watch it while its run is live, relaunch it
-   when the run is stopped;
+   when the run is stopped; one the session's pause holds is "paused (#seq): nothing starts until
+   you ask to build it, and this starts it", the start the user's word lifts the pause by
+   ([Session calls](#session-calls));
 2. a parked or escalated node → what it waits on and the spec to edit: `/agentics:design <node>`
    for a `needs_design` park, `/agentics:develop <folder>` otherwise;
 3. a spec the user writes that has a `blocking` question or is not approved →
@@ -6124,7 +6132,16 @@ the session's, called as CLIs:
   or review and again once its slot is open, and a merge batch once its branch lock is held
   (`pausedNow` in `lib/boundaries/execution.mjs`, the one reader): a wait never carries a unit past a pause; what runs finishes and records, nothing
   new is launched, a merge included, and the run ends `stopped: pause` once nothing runs, resumable.
-  The pause stands over a relaunch until `resume`. Prints `{ok, paused, already, run, live}`
+  The pause stands over every start until `resume`, or until a start the session makes on the
+  user's word to build now: the claim refuses a start of a paused execution `paused {run, paused}`
+  (`admit` in `lib/programs/execute.mjs`), its message naming the pause and that the user's word
+  to build ends it, their `/agentics:develop` included, by a start given `--resume`, which writes the
+  `resumed` event and goes on. A relaunch never carries `--resume` (`relaunchArgv`), so the run's
+  own starts — an approval's, a retry's, a ceiling's (`relaunchHolding`) — start nothing on a paused
+  execution and name none in `relaunched`; a session's start after a stop, a fault or an answer
+  is no word to build either. `lib/status.mjs list` reads such an execution `paused #<seq>`, its
+  items list says so above the items, and the Next line names the start
+  ([The Next line](#the-next-line)). Prints `{ok, paused, already, run, live}`
   (`paused` the event's seq) or `{ok: false, error}`: `unknown_run`, `not_an_execution`, `closed`.
 - **resume** — `resume --repo <r> --run <run>`: first the commands file the run's run.json records,
   when it is still there, handed to its execution as preflight hands one a resumed execution (what it
@@ -6358,7 +6375,8 @@ directory; `sessions` every session the search's thread ran in; `rounds` each ro
 
 - **`execute`** — takes `effort` (required), `folder` (a folder with a spec, default the effort's
   root), `pace` (`frugal | balanced |
-  fast`, default `balanced`), `plan_only`, `pause`, `confirmed` (the
+  fast`, default `balanced`), `plan_only`, `pause`, `resume` (the session's start on the user's word
+  to build now, which lifts the session's pause; never relaunched), `confirmed` (the
   `seq` of the checkpoint line the user confirmed past; 0 none), `base_ref` (the base branch's
   name, kept in the envelope so a later preflight sees the base move) and `commands_file` (the
   session's commands, `{setup, build, typecheck, lint, suite, suite_fast, test_one, absent, replace}`, read on a

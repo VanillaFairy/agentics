@@ -338,18 +338,6 @@ test('a decision a dropped entry gives up is accepted from compile, and from no 
   assert.equal(addNodes(r, 'e1', dropped, compiled({}, { accepted: new Set(['D1']) })).ok, true)
 })
 
-test('a node a writer writes may carry no criterion whose check reads commit history', () => {
-  const r = repo()
-  seedTree(r, 'e1', [root(), leaf('a')])
-  const write = (check) => addNodes(r, 'e1', [leaf('a', { acceptance: [{ text: 'it holds', check, decisions: ['D1'] }] })], { by: 'planner', dry: true })
-  for (const check of ['git --no-pager log -1 --format=%s', "node -e \"require('child_process').spawnSync('git', ['merge-base', '--is-ancestor', 'abc', 'HEAD'])\""]) {
-    assert.match(write(check).problems.map((p) => p.problem).join(), /checks commit history/, check)
-  }
-  for (const check of ['! git grep -nw old -- src', 'git diff --exit-code -- src', 'npm test']) {
-    assert.equal(write(check).ok, true, check)
-  }
-})
-
 test('compile may not empty a node\'s decisions without an approved entry for it', () => {
   const r = repo()
   const part = { id: 'p', kind: 'composite', title: 'p', decisions: ['D1'], defines: [{ id: 'p.D1', text: 'mine' }] }

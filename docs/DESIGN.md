@@ -2196,9 +2196,9 @@ any fails:
    test runner's config, shared test setup, a module nearly everything imports): these checks are
    all the testing a leaf gets before it merges ([Verification](#verification)).
    A check reads the work, never how it was committed: the run owns its branches, merges into them
-   and cuts them again ([Role rules](#role-rules)), so `addNodes` refuses a node it writes whose check
-   runs a git command that walks commit history (`historyChecks` in `lib/tree.mjs`: `log`,
-   `rev-list`, `merge-base`, `show` and their kin; `grep`, `diff` and `ls-files` read the tree).
+   and cuts them again ([Role rules](#role-rules)), so `addNodes` refuses a node the run writes (a planner's spec, a
+   recomposition) whose check runs a git command that walks commit history (`historyChecks` in `lib/tree.mjs`: `log`,
+   `rev-list`, `merge-base`, `show` and their kin; `grep`, `diff` and `ls-files` read the tree). A spec the user wrote checks what they choose.
 5. **Green when done.** After it merges, the tree builds and the suites pass — except the declared
    failing tests of a `red` leaf, which never reach the effort branch without their green.
 6. **Decided.** Its brief carries every decision and contract the executor builds to; how it builds

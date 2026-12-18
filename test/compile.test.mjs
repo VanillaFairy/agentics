@@ -538,6 +538,24 @@ test('--folder compiles a prepared planner sub-effort alone, from its parent ent
   assert.equal(approvalState(repo, E, 'tuning').compiled_hash, hashSpec(TUNING))
 })
 
+test('a planner\'s spec may carry no criterion whose check reads commit history; a spec the user wrote may', () => {
+  const LOG = 'git --no-pager log -1 --format=%s'
+  const repo = effort({ '.': ROOT, api: API.replace('node --test test/parse.test.js', LOG) })
+  approve(repo, '.')
+  approve(repo, 'api')
+  compiled(repo)
+  const tuning = (check) => PARSE.replace(/realises: D1/g, 'realises: D2').replace('node --test test/tokens.test.js', check)
+  for (const check of [LOG, "node -e \"require('child_process').spawnSync('git', ['merge-base', '--is-ancestor', 'abc', 'HEAD'])\""]) {
+    write(repo, 'tuning', tuning(check))
+    prepare(repo, 'tuning')
+    const out = compileEffort(repo, E, { folder: 'tuning' })
+    assert.match(out.problems.map((p) => p.problem).join(), /checks commit history/, check)
+  }
+  write(repo, 'tuning', tuning('! git grep -nw old -- src && git diff --exit-code -- src'))
+  prepare(repo, 'tuning')
+  compiled(repo, { folder: 'tuning' })
+})
+
 test('--folder compiles a promoted task\'s folder alone, from the task\'s entry', () => {
   const repo = effort()
   approve(repo, '.')

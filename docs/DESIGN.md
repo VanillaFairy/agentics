@@ -47,7 +47,7 @@ returns. No model carries another program's output, and no session starts an age
 | `.agentics/permissions.md` | The user's permissions for every effort of the project, a line each, appended only on their answer and theirs to edit ([Items](#items)) |
 | `.claude/worktrees/` | Integration and leaf worktrees, the throwaway worktrees of an inline review and of an execution's investigator while they run, and the trees an execution's searches are pinned to (`search-<effort>-<sha8>`) |
 | `refs/agentics/review/<run>` | An inline review's snapshot of the working tree, kept as the record its result names ([The simple task](#the-simple-task)) |
-| `refs/agentics/kept/<effort>--<task>/<sha>` | A task branch's head that leaf-open cut the branch again past, kept as the record its `recut` message names ([Role rules](#role-rules)) |
+| `refs/agentics/kept/<effort>--<task>/<sha>` | A task branch's head that leaf-open cut the branch again past, kept as the record its `recut` message names ([Role rules](#role-rules)), and removed with that branch when [landing](#landing-and-drift) sweeps it |
 
 Everything under `.agentics/` and `.claude/worktrees/` is local to the machine. `.agentics/`
 sits in the main checkout, where a writer in a linked worktree also lands, and it ignores itself:
@@ -4871,7 +4871,7 @@ effort has no `landed` record — a landing killed before it, a merge made by ha
 `landed` with that `HEAD` and its own `by`, and one landed before keeps its record. The same call
 then sweeps: every branch of the effort that the landed head holds, and the clean worktree still
 on it — composites' integration worktrees; a leaf's went with its merge — is removed, with `git
-branch -d` and never `-D`, after a `git worktree prune`. It sweeps from the checkout that took the
+branch -d` and never `-D`, after a `git worktree prune`, and its kept heads (`keptOf`, [Role rules](#role-rules)) with it. It sweeps from the checkout that took the
 merge because that is the one call that holds it: "merged" is read against that checkout's `HEAD`,
 and a sweep run elsewhere would read it against a head that never took the merge. What it keeps — a
 branch git does not see merged, a dirty worktree, one git would not remove — it names with why. A

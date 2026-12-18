@@ -2620,7 +2620,8 @@ session makes the same pass over its own diff before it verifies.
   each with its own branch, todo, review and resume action. Green is cut from red's branch and
   receives red's committed tests as artifacts, never red's return. A red too large for one leaf is
   split into reds that each depend on the one before and are cut from its branch; the green depends
-  on the last (`predecessorOf`, `cycleOf` in `lib/tree.mjs`). A red lands only through its cycle's
+  on the last (`predecessorOf`, `cycleOf` in `lib/tree.mjs`). Every red is followed by exactly one
+  member, its green or the next red, or the tree is refused (`treeProblems`). A red lands only through its cycle's
   tip, so a cycle whose last member is still a red waits for its green and never merges (`schedule`). No agent authors both a
   behaviour's tests and its code. Red writes the test files and, where the repository's typecheck
   covers tests, the files green builds: red writes those as signatures whose bodies throw, so its

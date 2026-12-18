@@ -22,6 +22,10 @@ user's gates; programs and lib CLIs own everything else. This index lives in `do
   exact text, so ask with the choices `status.mjs items` prints.
 - Running a program's command again resumes its stopped run only with the same arguments; a changed
   argument starts a fresh run that re-buys its dispatches.
+- `develop`'s settled-request path asks for approval directly only when no plan entry is
+  `author: planner`; otherwise it hands the spec to `design`'s Review, because `approval.mjs state`
+  prints no token until a delegation read is ratifiable (`owesDelegationRead`). Asking with that
+  empty token loops on a refused approve.
 - `search-for-existing-solutions-before-building` is `user-invocable: false`, because only `design`
   reaches it. It is not dead code.
 - Paths go through `${CLAUDE_PLUGIN_ROOT}`, because the skill runs from the installed plugin cache,

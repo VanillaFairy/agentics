@@ -56,6 +56,13 @@ put back where it started.
 - A rebase round's merge in progress is left in the leaf's worktree on purpose: `ensureLeaf` takes
   it as the round's refresh, and leaf-close measures nothing until the producer concludes it. A
   `git merge --abort` anywhere on a leaf worktree throws that round's work away.
+- `leafOpen` decides the round and whether it is a reopened one before `ensureLeaf`, because only a
+  new round may cut the branch again (`cutting`); a reopened round keeps the branch its call works
+  on. A round that cut records `recut` in place of `predecessor_moved`, and `ruleMoved` reads a
+  `recut` as a write mark, so the same role change does not cut twice.
+- `flipsPark` (leaf-review) reads every round since the leaf's last `spec_defect` park, not since
+  `voidedAt`: a replan, retry or split between rounds would otherwise hide the case that flips. It
+  runs before any convergence ruling (`ruleLoop`), so no ruler is bought for what records show.
 - A conflict's rebase counts as sent once a `rebase` message names the conflict's head (`replay`),
   whichever batch sent it: the loop guard dedupes a second one at the same round, so checking for a
   message newer than the batch line would send none and never take the conflict up.

@@ -60,6 +60,16 @@ programs. `lib/programs/` and `lib/boundaries/` orchestrate over these; skills c
 - A folder is held to the `SPEC_RULES` its first `approved` or `prepared` line records in `rules`
   (`rulesOf` in `spec.mjs`), and to every rule while it has none. An approval line written without
   `rules` exempts its folder from every spec rule for good.
+- `owesDelegationRead` (`spec.mjs`) has two readers that must agree: `approval.mjs` withholds the
+  token (`review_owed`) until a review of the text is ratifiable, and `programs/probe.mjs` adds
+  `DELEGATION_AXES` to that review. A gate change on one side alone either blocks approval for good
+  or ratifies a review that never read the planner entries for the user's choices.
+- `compileEffort` keeps a folder whose every problem is `carried` (`carriedProblems` in `spec.mjs`)
+  and parks it `spec_changed` for its planner instead of refusing. `carried` on any other problem
+  turns a real refusal into a silent park.
+- `addNodes` (`tree.mjs`) refuses a criterion whose check walks commit history (`HISTORY`) on nodes
+  the run wrote: any `by` but `user`, and under compile only the ids in `planned` (a prepared
+  folder's). A compile call that omits `planned` lets a planner's spec judge how the run committed.
 - `SOURCES` and `READ_STATES` keys (`reach.mjs`) are stored state: every `marked` names its
   `source`, every `read` its `state`. A renamed state reads every old read as `not read` and drops a
   standing `gone` (`goneStands`); a renamed `base` makes `movedUnder` (preflight) mark again from the
@@ -75,10 +85,14 @@ programs. `lib/programs/` and `lib/boundaries/` orchestrate over these; skills c
   `VETO_CHOICES` every veto item offers (`reactions.mjs`). `standingRecompositions` reads the same
   text off stored `item_closed` records, so rewording a choice ships a migration.
 - A cause's line (`lineOf`) and key (`causeOf`, a hash over `ASKED`) are stored on `recomposed`,
-  `parked` and `reopened` records and recomputed from each new request. A renamed request kind
+  `answered`, `parked` and `reopened` records and recomputed from each new request. A renamed request kind
   (`REQUEST_KINDS` in `schemas.mjs`) or a changed `nameKey` spelling splits every open line, which
   starts again at the planner rung; a changed `ASKED` leaves no stored key equal to a new one, so
   `asked_equal` and `key_returns` never end a line open across it.
+- Both answer records (`ANSWERS` in `reactions.mjs`) end a failure's line at its next failure
+  (`failed_again`), and `answerOn` keeps a failure on the line of the answer whose `change` wrote its
+  task. An answer record written without `change` lets a loop split onto a new task start again at
+  the planner rung, so the planner answers the same non-converging loop without end.
 - A new request kind needs a row in each table that reads it, since each defaults silently: with no
   `CHECKS` row (`reactions.mjs`) its unmet check reads "the check of"; missing from `REVISES`
   (`programs/execute/folder.mjs`) it reaches the planner as a fresh answer brief, and any spec edit
@@ -116,8 +130,10 @@ calls inside one run (`programs/common.mjs`).
 
 `integration.mjs` creates node branches and worktrees under `.claude/worktrees/` lazily and
 idempotently. `adopt.mjs` creates a handed-over leaf's branch, which leaf-open attaches through
-`ensureLeaf`: an `ensureLeaf` that re-cut an existing branch would discard hand-started work. Only `boundary.mjs land` touches the user's
-branch; its sweep deletes only branches git sees merged and keeps dirty worktrees. A detached run
+`ensureLeaf`. It re-cuts an existing branch only through `cutAgain`, which first keeps the old head
+under `keptRef` (`store.mjs`); a reset anywhere else discards hand-started work. Only `boundary.mjs land` touches the user's
+branch; its `sweep` deletes only branches git sees merged, each with its kept refs (`keptOf`), and
+keeps dirty worktrees; kept refs of a branch git refuses to delete stay. A detached run
 (`run.mjs --detach`) outlives its session; its heart file, read by `runState`, tells live from stopped.
 
 ## DEPENDENCIES

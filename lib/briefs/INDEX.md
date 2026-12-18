@@ -25,6 +25,9 @@ into it (P2).
 - `LADDER` (`probe.mjs`) is a hand copy of the skills' `design-severity-ladder` block, outside the
   markers `test/fast/verbatim-blocks.test.mjs` compares, so nothing fails when the two drift: edit
   both.
+- The `key`s of `DELEGATION_AXES` (`probe.mjs`), `delegated-choices` and `premises`, are named in
+  `skills/design/SKILL.md`'s rule for settling their findings. Rename one and the session settles
+  those findings by the generic rule, with no error.
 - A `## ` heading is owned by its exact text in `OWNERS` (`size.mjs`). A heading added or renamed
   without its row is code's, so an oversized one is refused as its builder's defect instead of
   being named to the user or planner who could cut it.

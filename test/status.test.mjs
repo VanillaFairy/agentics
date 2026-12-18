@@ -182,8 +182,8 @@ test('the efforts list derives root status, counts, executions and the last seq'
   assert.equal(e.counts.planned, 9)
   assert.equal(e.counts.active, 3, 'a/impl, a and the root')
   assert.deepEqual(e.executions, [
-    { stamp: X1, root: '.', closed: true, status: 'done', batches: 0, merged: 0, bisected: 0 },
-    { stamp: X2, root: 'b', closed: false, status: 'checkpoint', batches: 0, merged: 0, bisected: 0 },
+    { stamp: X1, root: '.', closed: true, paused: 0, status: 'done', batches: 0, merged: 0, bisected: 0 },
+    { stamp: X2, root: 'b', closed: false, paused: 0, status: 'checkpoint', batches: 0, merged: 0, bisected: 0 },
   ])
   assert.equal(e.seq_max, TREE.length + 3, 'node lines, one event, two state lines — one counter across every log')
 
